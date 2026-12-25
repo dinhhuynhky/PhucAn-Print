@@ -76,3 +76,5 @@ src/hp_p1006_blob.c
 
 host/*_host
 host/out/
+PhucAn-Print-Nap-Firmware.html
+node_modules/

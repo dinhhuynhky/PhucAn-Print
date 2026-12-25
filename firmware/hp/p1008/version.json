@@ -1,0 +1,10 @@
+{
+  "profile": "hp_p1008",
+  "model": "p1008",
+  "name": "HP LaserJet P1008 TEST ESP 32",
+  "version": "25/12/2026.2",
+  "file": "firmware.bin",
+  "size": 2184401,
+  "sha256": "72eae028572d01f5699dc41e0603febbf54fb919028a8ede244d334c780ba21a",
+  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+}

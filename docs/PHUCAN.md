@@ -12,6 +12,12 @@ cập nhật sẽ tự nạp**, kể cả mạch của khách. In thử trên m�
 
 Repo phải public thì OTA mới chạy. Giao mạch cho khách phải kèm giấy phép và mã nguồn đúng bản đó.
 
+## Trang nạp
+
+Mã ở `flasher/`. `npm run build` tạo `docs/index.html` cho GitHub Pages (nguồn: nhánh `main`, thư mục
+`/docs`), trang này luôn tải firmware mới nhất trong repo. `npm run offline` tạo một file HTML chứa sẵn cả 6 bản.
+Thêm mã máy in: sửa `flasher/models.js`.
+
 ## Giao diện
 
 - Web panel: `web/src`. Màu và kiểu chung ở `web/src/app.css`, chữ ở `web/src/lib/i18n.svelte.ts`.

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nạp firmware Phúc An Print</title>
+<style>
+:root{--text:#17252d;--muted:#586a74;--line:#dde4e6;--line2:#b9c5c9;--soft:#f4f7f7;--accent:#0b7663;--dark:#085c4d;--tint:#e3f2ee;--warn:#8a5a00;--warnbg:#fdf3dc;--err:#b3302a;--errbg:#fcebe9;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+main{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:72px;max-width:1080px;margin:0 auto;padding:0 24px 64px;align-items:start}
+header{max-width:1080px;margin:0 auto;padding:36px 24px 32px}
+h1{margin:0 0 6px;font-size:2rem;line-height:1.2;letter-spacing:-.02em}
+h2{margin:0 0 14px;font-size:1.2rem}
+p{margin:0}
+.muted,#version{color:var(--muted)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+input[type=search]{width:100%;height:48px;padding:0 14px;border:1px solid var(--line2);border-radius:8px;background:#fff}
+#found{list-style:none;margin:0;padding:0}
+#found li{border-bottom:1px solid var(--line)}
+#found button{width:100%;min-height:48px;padding:10px 14px;border:0;background:none;text-align:left}
+#found button:hover{background:var(--soft)}
+#found .no{color:var(--muted)}
+.none{padding:12px 14px;color:var(--muted)}
+#editions{display:grid;grid-template-columns:1fr 1fr;margin-top:18px;border-top:1px solid var(--line)}
+#editions button{display:grid;align-content:start;gap:2px;min-height:78px;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+#editions button:hover{background:var(--soft)}
+#editions button[aria-pressed=true]{background:var(--tint);color:var(--dark)}
+#editions b{font-weight:600}
+#editions span{color:var(--muted);font-size:.9rem}
+.note{margin-top:16px;padding:12px 14px;border-radius:8px;background:var(--soft)}
+.note.warn{background:var(--warnbg);color:var(--warn)}
+.note.err{background:var(--errbg);color:var(--err)}
+.busy #editions,.busy #q{opacity:.45;pointer-events:none}
+/* máy in: tờ giấy ra dần theo tiến độ nạp */
+.printer{overflow:hidden;padding:0 22px}
+.slot{position:relative;z-index:1;height:12px;margin:0 -22px;border-radius:6px;background:var(--text)}
+#sheet{--out:0;position:relative;display:grid;justify-items:center;align-content:center;gap:14px;min-height:290px;padding:26px 20px;border:1px solid var(--line2);border-top:0;text-align:center}
+#sheet::before{content:"";position:absolute;inset:0;background:var(--tint);transform:scaleY(var(--out));transform-origin:top;transition:transform .3s}
+#sheet>*{position:relative}
+#chosen{font-size:1.15rem;font-weight:650}
+#chosen:empty::before{content:"Chọn máy in trước";color:var(--muted);font-weight:400}
+#flash{min-height:52px;padding:0 26px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:600}
+#flash:hover:enabled{background:var(--dark)}
+#flash:disabled{opacity:.4;cursor:not-allowed}
+#phase{min-height:1.5em;max-width:36ch}
+#phase.ok{color:var(--accent);font-weight:600}
+#phase.err{color:var(--err)}
+progress{position:absolute;width:1px;height:1px;opacity:0}
+label.check{display:flex;gap:10px;align-items:start;margin-top:18px}
+label.check input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--accent)}
+ol{margin:0;padding-left:1.3em}
+li+li{margin-top:6px}
+section+section,details{margin-top:32px}
+summary{cursor:pointer;font-weight:600}
+pre{max-height:220px;overflow:auto;padding:12px;border-radius:8px;background:var(--soft);font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{max-width:1080px;margin:0 auto;padding:20px 24px 48px;border-top:1px solid var(--line);color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:40px}h1{font-size:1.6rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Nạp firmware Phúc An Print</h1>
+  <p class="muted">Cho mạch ESP32-S3 N16R8. <span id="version"></span></p>
+  <p id="unsupported" class="note err" hidden></p>
+</header>
+<main>
+  <section>
+    <h2>1. Chọn máy in</h2>
+    <input id="q" type="search" placeholder="Gõ mã máy, ví dụ 2900, P1102, L2321" aria-label="Tìm mã máy in" autocomplete="off">
+    <ul id="found"></ul>
+    <p id="note" class="note" role="status" hidden></p>
+    <div id="editions"></div>
+  </section>
+  <div>
+    <section>
+      <h2>2. Cắm mạch và nạp</h2>
+      <div class="printer">
+        <div class="slot"></div>
+        <div id="sheet">
+          <p id="chosen"></p>
+          <button id="flash" type="button">Nạp firmware</button>
+          <p id="phase" role="status"></p>
+          <progress id="bar" max="1" value="0" aria-label="Tiến độ nạp"></progress>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="wipe"><span>Xóa Wi-Fi, IP và tên máy in đã lưu<br><span class="muted">Chọn khi mạch từng dùng ở nơi khác.</span></span></label>
+      <details id="details" hidden><summary>Chi tiết lỗi cho kỹ thuật</summary><pre id="log"></pre></details>
+    </section>
+    <section id="done" hidden>
+      <h2>3. Cài Wi-Fi cho mạch</h2>
+      <p id="kept" class="muted">Mạch đã có Wi-Fi từ trước thì tự vào lại, bỏ qua bước này.</p>
+      <ol>
+        <li>Rút mạch khỏi máy tính, cắm máy in vào cổng USB OTG và cấp nguồn.</li>
+        <li>Trên điện thoại, vào Wi-Fi <b>PhucAn-Print-XXXX</b>.</li>
+        <li>Mở <b>http://192.168.4.1/setup</b>, chọn Wi-Fi 2.4 GHz và nhập mật khẩu.</li>
+      </ol>
+    </section>
+    <details>
+      <summary>Không thấy cổng hoặc nạp lỗi</summary>
+      <ol>
+        <li>Dùng cáp USB có truyền dữ liệu, cắm vào cổng ghi UART hoặc COM trên mạch.</li>
+        <li>Giữ nút BOOT, nhấn nhả RST, thả BOOT rồi bấm nạp lại.</li>
+        <li>Windows chưa nhận cổng thì cài driver CH343 hoặc CP210x theo chip trên mạch.</li>
+      </ol>
+    </details>
+  </div>
+</main>
+<footer>Phúc An Computer, 173 Lý Thái Tổ, P. Long Xuyên, An Giang. <a href="tel:0947353622">0947353622</a><br>Phần mềm tự do theo giấy phép GPL-3.0. Mã nguồn được cung cấp kèm theo mạch.</footer>
+<!--FIRMWARE-->
+<script>/*APP*/</script>
+</body>
+</html>

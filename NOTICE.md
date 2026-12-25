@@ -10,4 +10,5 @@ GPL và MIT yêu cầu giữ thông tin này khi phân phối.
 | CAPT / Hi-SCoA | ValdikSS/captdriver (Alexey Galakhov và cộng sự) | GPL-3.0-or-later, `components/capt/` |
 | XQX, JBIG | OpenPrinting/foo2zjs, jbigkit (Markus Kuhn) | `components/xqx/UPSTREAM.md` |
 | Brother | brlaser (Peter De Wachter) | GPL-2.0-or-later, `components/brlaser/UPSTREAM.md` |
+| Trang nạp (`docs/index.html`) | espressif/esptool-js | Apache-2.0 |
 | puff | zlib (Mark Adler) | `components/hp_bootstrap/UPSTREAM.md` |

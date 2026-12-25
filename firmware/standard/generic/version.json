@@ -1,0 +1,10 @@
+{
+  "profile": "standard",
+  "model": "generic",
+  "name": "USB Printer PCL5 PS Brother ESP 32",
+  "version": "25/12/2026.2",
+  "file": "firmware.bin",
+  "size": 2169991,
+  "sha256": "432b7df4eae3d7c9f40211d1019f9157508d10b4bc30009f879ee78357206b37",
+  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+}

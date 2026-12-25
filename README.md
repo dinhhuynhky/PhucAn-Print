@@ -7,7 +7,10 @@ Phúc An Computer, 173 Lý Thái Tổ, P. Long Xuyên, An Giang. Điện thoại
 
 ## Nạp firmware
 
-File cho Canon LBP nằm ở `firmware/canon/lbp2900/`:
+Cách dễ nhất: mở trang nạp bằng Chrome hoặc Edge trên máy tính, chọn máy in, cắm mạch, bấm nạp.
+Trên mạng: https://dinhhuynhky.github.io/PhucAn-Print/. Bản một file, không cần mạng: `cd flasher && npm ci && npm run offline`.
+
+Nạp tay thì lấy file trong `firmware/<hãng>/<máy>/`, ví dụ Canon LBP ở `firmware/canon/lbp2900/`:
 
 | File | Địa chỉ |
 |---|---|

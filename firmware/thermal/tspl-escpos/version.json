@@ -1,0 +1,10 @@
+{
+  "profile": "thermal",
+  "model": "tspl-escpos",
+  "name": "Thermal TSPL ESC-POS ESP 32",
+  "version": "25/12/2026.2",
+  "file": "firmware.bin",
+  "size": 2162279,
+  "sha256": "de96e1aad245c6b8f6a01093bda2885a11797e0f9abf802b1983e22b739fb6ec",
+  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+}

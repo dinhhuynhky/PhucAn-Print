@@ -1,0 +1,10 @@
+{
+  "profile": "hp",
+  "model": "p1006",
+  "name": "HP LaserJet P1102 / P1006 ESP 32",
+  "version": "25/12/2026.2",
+  "file": "firmware.bin",
+  "size": 2202640,
+  "sha256": "4f600273f6109af626abcd5e261759f8ce1c8359ce14978def4ce69ad9ba70bd",
+  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+}
