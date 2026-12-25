@@ -1,0 +1,28 @@
+{
+  "name": "Phúc An Print — Canon LBP CAPT ESP 32",
+  "version": "25/12/2026.2",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "https://raw.githubusercontent.com/dinhhuynhky/PhucAn-Print/main/firmware/canon/lbp2900/bootloader.bin",
+          "offset": 0
+        },
+        {
+          "path": "https://raw.githubusercontent.com/dinhhuynhky/PhucAn-Print/main/firmware/canon/lbp2900/partitions.bin",
+          "offset": 32768
+        },
+        {
+          "path": "https://raw.githubusercontent.com/dinhhuynhky/PhucAn-Print/main/firmware/canon/lbp2900/ota_data_initial.bin",
+          "offset": 61440
+        },
+        {
+          "path": "https://raw.githubusercontent.com/dinhhuynhky/PhucAn-Print/main/firmware/canon/lbp2900/firmware.bin",
+          "offset": 131072
+        }
+      ]
+    }
+  ]
+}
