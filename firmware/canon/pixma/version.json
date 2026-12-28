@@ -2,9 +2,9 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "25/12/2026.2",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2171772,
-  "sha256": "d4bd3d735382583f5facc90b68c7d14c16536aa607465361fe851ff5c0fc42aa",
-  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+  "size": 2199329,
+  "sha256": "503423c46e42392af8e59b45ef7fb71b07849dd63255fd5987eca898e3b5094d",
+  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
 }

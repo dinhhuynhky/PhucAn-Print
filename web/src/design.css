@@ -1,6 +1,6 @@
-/* Phúc An design system (PRINT-UX-003). One file for the three web surfaces: device UI and
+/* Phúc An design system (PRINT-UX-003, UI v3). One file for the three web surfaces: device UI and
    setup wizard (both through app.css) and the web installer (flasher/build.mjs inlines it).
-   The orange is a mark for "here" and "in progress", never a large field. The official logo
+   Orange is for the main action, the choice made and progress, never a page's ground. The official logo
    is not recoloured or redrawn. System fonts, no CDN.
    Dark mode is html[data-theme=dark], set before the first paint by theme-boot.js, then lib/theme.ts. */
 :root {
@@ -16,11 +16,11 @@
   --border-strong: #c0c6d0;
   --text: var(--primary);
   --muted: #5b6370;
-  /* text on the brand orange is ink, and orange text needs this deeper shade to be readable */
-  --accent: #98500c;
-  --accent-soft: #fdf2e4;
-  --fill: var(--primary);
-  --fill-strong: #353b46;
+  /* #ee9a3a is too light for words: orange text and buttons with white text use deeper shades */
+  --accent: #b84d06;
+  --accent-soft: #fff3e6;
+  --fill: #c45208;
+  --fill-strong: #a94605;
   --fill-text: #ffffff;
 
   /* a status has a mark (dots, icons), a text colour and a soft ground */
@@ -38,6 +38,9 @@
   --err-soft: #fdecec;
 
   --seg-on: #ffffff;
+  --hero: linear-gradient(170deg, #dfe9f9, #f3f6fc 70%);
+  --info-soft: #edf3fd;
+  --sky: #3aa2ee;
 
   --s1: 4px;
   --s2: 8px;
@@ -51,13 +54,6 @@
   --shadow-lg: 0 16px 48px rgba(16, 19, 24, 0.22);
   --scrim: rgba(16, 19, 24, 0.5);
   --paper: #ffffff; /* sheets stay white in the dark */
-
-  /* printer drawings: components/PrinterArt.svelte */
-  --art-1: #ffffff;
-  --art-2: #e9ecf1;
-  --art-3: #d3d8e0;
-  --art-4: #3a414d;
-  --art-line: #aab2bf;
 
   --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
@@ -82,10 +78,13 @@
   --muted: #a4acb9;
   --accent: #f3b068;
   --accent-soft: #36291a;
-  --fill: #f1f3f6;
-  --fill-strong: #ffffff;
-  --fill-text: var(--primary);
+  --fill: #c45208;
+  --fill-strong: #d65f12;
+  --fill-text: #ffffff;
   --seg-on: #505a69;
+  --hero: linear-gradient(170deg, #2b3546, #20262f 70%);
+  --info-soft: #1f2836;
+  --sky: #62b6f3;
   --success: #2fbf66;
   --ok: #58d488;
   --ok-soft: #16301f;
@@ -99,11 +98,6 @@
   --shadow: none;
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.55);
   --scrim: rgba(0, 0, 0, 0.62);
-  --art-1: #4a5260;
-  --art-2: #3b424e;
-  --art-3: #2e343e;
-  --art-4: #13161a;
-  --art-line: #5d6676;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -140,8 +134,8 @@ button, input, select { font: inherit; color: inherit; }
 }
 .btn:hover:not(:disabled) { background: var(--surface-2); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.primary { background: var(--fill); border-color: var(--fill); color: var(--fill-text); }
-.btn.primary:hover:not(:disabled) { background: var(--fill-strong); border-color: var(--fill-strong); }
+.btn.primary { background: linear-gradient(#d65f0b, #c45208); border-color: transparent; color: var(--fill-text); }
+.btn.primary:hover:not(:disabled) { background: var(--fill-strong); }
 .btn:active:not(:disabled) { transform: scale(0.985); }
 .btn.danger { color: var(--err); }
 .btn.danger:hover:not(:disabled) { background: var(--err-soft); }
@@ -193,6 +187,16 @@ button, input, select { font: inherit; color: inherit; }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* numbered steps with names: setup wizard, web installer. The page marks li.on and li.past */
+.stepper { display: flex; list-style: none; margin: 0; padding: 0; }
+.stepper li { position: relative; flex: 1; display: grid; justify-items: center; gap: var(--s1); margin: 0; color: var(--muted); font-size: 0.8125rem; font-weight: 500; line-height: 1.25; text-align: center; }
+.stepper li::before { content: attr(data-n); z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface-3); font-size: 0.925rem; font-weight: 700; }
+.stepper li + li::after { content: ''; position: absolute; top: 15px; right: calc(50% + 20px); width: calc(100% - 40px); height: 2px; border-radius: 1px; background: var(--surface-3); }
+.stepper .on, .stepper .past { color: var(--text); }
+.stepper .on { color: var(--accent); font-weight: 700; }
+.stepper .on::before, .stepper .past::before { background: var(--fill); color: #fff; }
+.stepper .on::after, .stepper .past::after { background: var(--brand) !important; }
 
 /* on/off */
 .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 14px; background: var(--border-strong); cursor: pointer; transition: background 0.18s; }

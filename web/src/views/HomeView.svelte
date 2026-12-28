@@ -3,6 +3,7 @@
   import Copy from '@lucide/svelte/icons/copy';
   import FileText from '@lucide/svelte/icons/file-text';
   import Layers from '@lucide/svelte/icons/layers';
+  import Wifi from '@lucide/svelte/icons/wifi';
   import ScanLine from '@lucide/svelte/icons/scan-line';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -14,6 +15,7 @@
   import InkRows from '../components/InkRows.svelte';
   import PrinterArt from '../components/PrinterArt.svelte';
   import StatusPill from '../components/StatusPill.svelte';
+  import Network from '@lucide/svelte/icons/network';
   import WifiBars from '../components/WifiBars.svelte';
   import { board, watchBoard } from '../lib/board.svelte';
   import { caps } from '../lib/caps.svelte';
@@ -62,13 +64,17 @@
 
 <div class="home">
   <div class="col">
-    <section class="card device">
-      <div class="art"><PrinterArt /></div>
+    <section class="device">
+      <div class="art"><PrinterArt kind={caps.kind} dark={caps.dark} {status} /></div>
       <div class="info">
         <StatusPill />
-        <h1>{p?.name || t('defaultStation')}</h1>
-        {#if caps.model}<p class="muted">{caps.model}</p>{/if}
-
+        <a class="name" href="#/printer-info">
+          <span class="grow">
+            <h1>{p?.name || t('defaultStation')}</h1>
+            {#if caps.model}<span class="muted">{caps.model} · USB</span>{/if}
+          </span>
+          <ChevronRight size={22} />
+        </a>
         {#if active}
           <div class="job">
             <span class="grow">
@@ -82,43 +88,46 @@
         {#each extra as r (r)}
           <p class="note {r.endsWith('-error') ? 'err' : 'warn'}">{reasonText(r)}</p>
         {/each}
-
-        <button class="btn primary big main" onclick={() => {
-            input.click();
-            void loadDocs().catch(() => {}); // while the user is choosing
-          }} disabled={!ready}>
-          <Printer size={20} />
-          {t('btnPickPrint')}
-        </button>
-        <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={picked} />
-      </div>
-      <div class="where">
-        <WifiBars bars={signal.bars} />
-        <span class="grow">
-          <b>{wifi?.connected ? wifi.ssid || '—' : board.status?.ap ? board.status.ap_name : '—'}</b>
-          {#if strength}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)}</span>{/if}
-        </span>
-        {#if ip}
-          <button class="ip mono" onclick={() => copyAddress(`http://${ip}/`)} aria-label={L(`Chép địa chỉ IP ${ip}`, `Copy the IP address ${ip}`)}>{ip} <Copy size={16} /></button>
-        {/if}
       </div>
     </section>
 
-    <section class="acts" aria-label={L('Thao tác nhanh', 'Quick actions')}>
-      <button onclick={test} disabled={!ready || testing}><FileText size={22} /> {L('In thử', 'Test page')}</button>
-      <a href="#/process"><Layers size={22} /> {L('Ghép PDF', 'Combine PDF')}</a>
-      {#if caps.scanner}<a href="#/scanner"><ScanLine size={22} /> {t('tabScanner')}</a>{/if}
+    <section class="acts" class:three={caps.scanner} aria-label={L('Thao tác nhanh', 'Quick actions')}>
+      <button class="btn primary big main" onclick={() => {
+          input.click();
+          void loadDocs().catch(() => {}); // while the user is choosing
+        }} disabled={!ready}>
+        <Printer size={22} />
+        {L('In tài liệu', 'Print a document')}
+      </button>
+      <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={picked} />
+      <button class="act" onclick={test} disabled={!ready || testing}><FileText size={26} /><b>{L('In thử', 'Test page')}</b><span>{L('Trang kiểm tra', 'Check the print')}</span></button>
+      <a class="act" href="#/process"><Layers size={26} /><b>{L('Ghép PDF', 'Combine PDF')}</b><span>{L('Ghép, xoay, in', 'Join, turn, print')}</span></a>
+      {#if caps.scanner}<a class="act" href="#/scanner"><ScanLine size={26} /><b>{t('tabScanner')}</b><span>{L('Lưu ảnh, PDF', 'To image, PDF')}</span></a>{/if}
     </section>
-
-    {#if recent.length}
-      <section>
-        <h2>{L('Lệnh in gần đây', 'Recent jobs')}</h2>
-        <JobRows jobs={recent} />
-      </section>
-    {/if}
   </div>
 
-  <div class="col">
+  <div class="col side">
+    <section>
+      <h2>{L('Kết nối', 'Connection')}</h2>
+      <ul class="rows">
+        <li class="line">
+          <span class="chip"><Wifi size={20} /></span>
+          <span class="grow">
+            <b>{wifi?.connected ? wifi.ssid || '—' : board.status?.ap ? board.status.ap_name : '—'}</b>
+            {#if strength}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)} ({signal.rssi} dBm)</span>{/if}
+          </span>
+          <span class="bars" class:good={signal.bars > 2}><WifiBars bars={signal.bars} /></span>
+        </li>
+        {#if ip}
+          <li class="line">
+            <span class="chip"><Network size={20} /></span>
+            <b class="grow mono">{ip}</b>
+            <button class="icon-btn" onclick={() => copyAddress(`http://${ip}/`)} aria-label={L('Chép địa chỉ IP', 'Copy the IP address')}><Copy size={20} /></button>
+          </li>
+        {/if}
+      </ul>
+    </section>
+
     {#if caps.ink.length}
       <section>
         <h2>{t('suppliesTitle')}</h2>
@@ -133,7 +142,7 @@
           {@const Icon = ICONS[s.id] ?? Laptop}
           <li>
             <a class="line" href={`#/connect/${s.id}`}>
-              <Icon size={20} />
+              <span class="chip"><Icon size={20} /></span>
               <span class="grow"><b>{s.name}</b><span class="muted small">{i18n.lang === 'en' ? s.en.short : s.vi.short}</span></span>
               <ChevronRight size={18} />
             </a>
@@ -160,46 +169,76 @@
       </ul>
     </details>
   </div>
+
+  {#if recent.length}
+    <section class="recent">
+      <h2>{L('Lệnh in gần đây', 'Recent jobs')}</h2>
+      <JobRows jobs={recent} />
+    </section>
+  {/if}
 </div>
 
 <style>
   .home {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-rows: auto 1fr;
     gap: 24px;
     align-items: start;
+  }
+  .side {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .recent {
+    grid-column: 1;
   }
   .col {
     display: grid;
     gap: 24px;
     min-width: 0;
   }
+  .col:first-child {
+    gap: 16px;
+  }
   .device {
     display: grid;
-    grid-template-columns: minmax(200px, 5fr) minmax(0, 6fr);
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 1fr);
     overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
   }
   .art {
     display: grid;
     place-items: center;
     padding: 24px;
-    background: var(--surface-2);
+    background: var(--hero);
   }
-  .art :global(svg) {
-    max-width: 290px;
+  .art :global(> svg) {
+    max-width: 320px;
   }
   .info {
     display: grid;
     align-content: center;
     gap: 12px;
     min-width: 0;
-    padding: 32px 24px;
+    min-height: 264px;
+    padding: 24px;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .name :global(svg) {
+    flex: none;
   }
   h1 {
-    overflow-wrap: anywhere;
-  }
-  h1 + p {
-    margin-top: -8px;
+    font-size: 1.5rem;
   }
   .job {
     display: flex;
@@ -210,85 +249,81 @@
     display: block;
     overflow-wrap: anywhere;
   }
-  .main {
-    margin-top: 4px;
-  }
-  .where {
-    grid-column: 1 / -1;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 56px;
-    padding: 4px 4px 4px 16px;
-    border-top: 1px solid var(--border);
-  }
-  .where .grow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 8px;
-    line-height: 1.3;
-  }
-  .ip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: none;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .ip :global(svg) {
-    color: var(--muted);
-  }
-  .ip:hover {
-    background: var(--surface-2);
-  }
   .acts {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
-    gap: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
   }
-  .acts > * {
+  .acts.three {
+    grid-template-columns: 1fr 1fr 1fr;
+    column-gap: 12px;
+  }
+  .main {
+    grid-column: 1 / -1;
+    min-height: 58px;
+    border-radius: 14px;
+    font-size: 1.125rem;
+  }
+  .act {
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 8px;
-    min-height: 84px;
-    padding: 12px 4px;
+    gap: 4px;
+    min-height: 112px;
+    padding: 12px 8px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);
     box-shadow: var(--shadow);
     color: var(--text);
-    font-size: 0.925rem;
-    font-weight: 600;
+    line-height: 1.3;
     text-align: center;
     text-decoration: none;
     cursor: pointer;
   }
-  .acts > :hover:not(:disabled) {
-    border-color: var(--border-strong);
-  }
-  .acts > :disabled {
+  .act span {
     color: var(--muted);
-    box-shadow: none;
-    background: none;
-    cursor: not-allowed;
+    font-size: 0.875rem;
   }
-  .acts :global(svg) {
+  .act :global(svg) {
+    margin-bottom: 4px;
     color: var(--accent);
   }
-  .acts > :disabled :global(svg) {
+  .act:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+  .act:disabled {
+    background: none;
+    box-shadow: none;
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+  .act:disabled :global(svg) {
     color: inherit;
   }
   h2 {
     margin-bottom: 12px;
+  }
+  .line {
+    min-height: 64px;
+  }
+  .chip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface-2);
+  }
+  .bars {
+    padding-inline: 11px;
+  }
+  .icon-btn {
+    margin-right: 0;
+  }
+  .good {
+    color: var(--success);
   }
   a.line {
     color: inherit;
@@ -297,14 +332,17 @@
   a.line:hover {
     background: var(--surface-2);
   }
-  a.line :global(svg) {
+  a.line > :global(svg) {
     flex: none;
     color: var(--muted);
   }
-  /* tablets and phones: one column; the card keeps its two halves while they fit */
+  /* one column: tablets, phones */
   @media (max-width: 1080px) {
     .home {
-      grid-template-columns: minmax(0, 1fr);
+      display: block;
+    }
+    .home > * + * {
+      margin-top: 24px;
     }
   }
   @media (max-width: 600px) {
@@ -312,13 +350,14 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .art {
-      padding: 16px;
+      padding: 12px 16px 8px;
     }
-    .art :global(svg) {
-      max-width: 196px;
+    .art :global(> svg) {
+      max-width: 252px;
     }
     .info {
-      padding: 16px;
+      min-height: 0;
+      padding: 12px 16px 16px;
     }
   }
 </style>

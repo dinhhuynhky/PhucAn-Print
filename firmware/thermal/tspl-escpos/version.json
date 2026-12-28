@@ -2,9 +2,9 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "25/12/2026.2",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2162279,
-  "sha256": "de96e1aad245c6b8f6a01093bda2885a11797e0f9abf802b1983e22b739fb6ec",
-  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+  "size": 2189836,
+  "sha256": "1c0078a5aa0e972e19c005a3ac49e6c81043010a02bd2fb646eb7c19ec446a7b",
+  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
 }

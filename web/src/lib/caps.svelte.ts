@@ -28,6 +28,10 @@ export const caps = {
     if (this.scanner) return 'multifunction';
     return p.supplies.length ? 'inkjet' : 'laser'; // only the inkjet drivers send ink tanks
   },
+  /** Lines sold with a black case, for the drawing. */
+  get dark() {
+    return /P1102|HL-L2/i.test(model());
+  },
   get scanner() {
     return Boolean(device.scan?.scanner);
   },

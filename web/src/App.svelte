@@ -2,6 +2,8 @@
   import { BRAND } from './lib/brand';
   import { onMount } from 'svelte';
   import { AudioAlerts } from './lib/audio-alerts';
+  import Bell from '@lucide/svelte/icons/bell';
+  import BellOff from '@lucide/svelte/icons/bell-off';
   import House from '@lucide/svelte/icons/house';
   import Printer from '@lucide/svelte/icons/printer';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
@@ -215,6 +217,12 @@
 <div class="app" data-tab={tab}>
   <header>
     <a class="brand" href="#/home"><span class="plate"><img src={logoP} alt="" width="22" height="25" /></span>{BRAND}</a>
+    {#if audioSupported}
+      {@const label = audioEnabled ? L('Tắt âm báo', 'Turn sounds off') : L('Bật âm báo khi in xong hoặc hết giấy', 'Turn on sounds for finished jobs and missing paper')}
+      <button class="icon-btn" class:ring={audioEnabled} onclick={toggleAudio} disabled={audioPending} aria-pressed={audioEnabled} aria-label={label} title={label}>
+        {#if audioEnabled}<Bell size={22} />{:else}<BellOff size={22} />{/if}
+      </button>
+    {/if}
   </header>
 
   <nav class="main-nav" aria-label={t('navMain')}>
@@ -321,8 +329,11 @@
     position: fixed;
     inset: 0 auto auto 0;
     z-index: 21;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     width: var(--side);
-    padding: 16px;
+    padding: 16px 8px 16px 16px;
   }
   .brand {
     display: inline-flex;
@@ -346,6 +357,9 @@
   }
   .plate img {
     display: block;
+  }
+  .ring {
+    color: var(--accent);
   }
   .main-nav {
     position: fixed;
@@ -376,8 +390,8 @@
     background: var(--surface-2);
   }
   .main-nav a.on {
-    background: var(--surface-2);
-    color: var(--text);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   /* orange only marks where you are */
   .main-nav a.on::before {
@@ -457,7 +471,7 @@
       position: sticky;
       top: 0;
       width: auto;
-      padding: calc(4px + env(safe-area-inset-top)) var(--pad) 4px;
+      padding: calc(4px + env(safe-area-inset-top)) 8px 4px var(--pad);
       border-bottom: 1px solid var(--border);
       background: var(--surface);
     }

@@ -14,12 +14,10 @@ const before = `<script>Object.defineProperty(navigator,'serial',{value:{},confi
 addEventListener('message',(e)=>{if(e.source===parent&&/^(light|dark)$/.test(e.data?.theme))document.documentElement.dataset.theme=e.data.theme});parent.postMessage({ready:true},'*')</script>`;
 const after = `<script>{
 const $=(id)=>document.getElementById(id),wait=(ms)=>new Promise((r)=>setTimeout(r,ms));
-$('flash').onclick=async()=>{$('flash').disabled=true;$('done').hidden=true;$('phase').className='';
-$('phase').textContent='Đang kết nối với mạch…';await wait(900);
-for(let i=0;i<=20;i++){$('sheet').style.setProperty('--out',i/20);$('bar').value=i/20;$('phase').textContent='Đang nạp '+i*5+'%, đừng rút cáp…';await wait(130)}
-$('phase').textContent='Đã nạp xong bản 25/12/2026.2';$('phase').className='ok';$('done').hidden=false;$('kept').hidden=$('wipe').checked;$('flash').disabled=false};
-$('find').onclick=async()=>{$('where').className='';$('where').textContent='Đang hỏi mạch, có thể mất tới 30 giây…';await wait(1500);
-$('where').className='ok';$('where').innerHTML='Mạch đang ở <a>http://192.168.1.45/</a>. Máy tính cần ở cùng mạng để mở.'}
+const go=(n)=>{document.body.dataset.step=n;[...$('stepper').children].forEach((li,i)=>{li.className=i+1<n?'past':i+1===n?'on':''})};
+$('flash').onclick=async()=>{go(3);$('phase').textContent='Đang nạp, đừng rút cáp…';
+for(let i=0;i<=20;i++){$('sheet').style.setProperty('--out',i/20);$('pct').textContent=i*5+'%';await wait(130)}
+$('fin').textContent='Bản xem thử: đã nạp xong.';go(4)};
 }</script>`;
 const html = readFileSync(out, 'utf8');
 const cut = html.lastIndexOf('</body>');

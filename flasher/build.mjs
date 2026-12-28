@@ -18,7 +18,7 @@ const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
 const SRC = '../web/src/';
 const css = readFileSync(SRC + 'design.css', 'utf8');
 const theme = readFileSync(SRC + 'theme-boot.js', 'utf8').trim();
-const logo = readFileSync(SRC + 'brand/phucan-logo-ngang-mau.svg', 'utf8').replace('<svg', '<svg role="img" aria-label="Cửa hàng máy tính Phúc An"');
+const logo = readFileSync(SRC + 'brand/phucan-logo-P.svg', 'utf8').replace('<svg', '<svg role="img" aria-label="Phúc An"');
 let html = readFileSync('index.html', 'utf8').replace('/*DESIGN*/', () => css).replace('/*THEME*/', () => theme).replace('<!--LOGO-->', () => logo).replace('/*APP*/', () => js);
 let fw = '';
 if (out && !process.argv.includes('--no-firmware')) {

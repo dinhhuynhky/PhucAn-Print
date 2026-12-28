@@ -2,9 +2,9 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "25/12/2026.2",
+  "version": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2174190,
-  "sha256": "d3600e91d022fb8d1540600a0e8b2a2b7b9896b942066fb73ceaf74edda85c95",
-  "notes": "25/12/2026.2 — Giao diện mới sáng và gọn, thêm mã lỗi cho kỹ thuật. Chưa thử trên máy in thật."
+  "size": 2204147,
+  "sha256": "49f0e91694e60950d652f03674a56c385f90e4ff14847c4083b34584aacb1133",
+  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
 }

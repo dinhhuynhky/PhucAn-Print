@@ -648,9 +648,9 @@
     transition: background 0.14s, color 0.14s, border-color 0.14s;
   }
   .toggle-chip.on {
-    background: var(--fill);
+    background: var(--accent-soft);
     border-color: var(--fill);
-    color: var(--fill-text);
+    color: var(--accent);
   }
   .paper-group {
     display: grid;
@@ -684,9 +684,9 @@
     background: var(--surface-2);
   }
   .paper-btn.on {
-    background: var(--fill);
+    background: var(--accent-soft);
     border-color: var(--fill);
-    color: var(--fill-text);
+    color: var(--accent);
   }
   .pname {
     font-weight: 600;

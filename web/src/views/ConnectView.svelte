@@ -61,8 +61,8 @@
   }
   nav a[aria-current] {
     border-color: var(--fill);
-    background: var(--fill);
-    color: var(--fill-text);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   ol {
     margin: 0 0 16px;

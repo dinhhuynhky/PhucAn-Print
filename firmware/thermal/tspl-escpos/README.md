@@ -1,3 +1,13 @@
+# Thermal TSPL ESC-POS ESP 32 — 29/12/2026
+
+**Profile** `thermal` · **Model** `tspl-escpos`
+
+29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật.
+
+Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
+
+---
+
 # Phúc An Print
 
 Biến máy in USB thành máy in Wi-Fi bằng mạch ESP32-S3 N16R8: in từ iPhone, Android, Mac, Windows
@@ -33,4 +43,4 @@ Quy ước phát triển, mã lỗi và kế hoạch màn hình: [docs/PHUCAN.md
 ## Giấy phép
 
 GPL-3.0-or-later, xem [LICENSE](LICENSE). Giao diện web do Phúc An làm mới ngày 25/12/2026.
-Phần lõi in được sửa đổi từ các dự án mã nguồn mở, ghi ở [NOTICE.md](../../../NOTICE.md).
+Phần lõi in được sửa đổi từ các dự án mã nguồn mở, ghi ở [NOTICE.md](NOTICE.md).

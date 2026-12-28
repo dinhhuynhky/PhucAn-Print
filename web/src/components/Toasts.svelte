@@ -39,8 +39,8 @@
     gap: 8px;
     padding: 8px 8px 8px 16px;
     border-radius: 12px;
-    background: var(--fill);
-    color: var(--fill-text);
+    background: #20242b;
+    color: #fff;
     box-shadow: var(--shadow-lg);
     animation: up 0.18s ease-out;
     font-weight: 500;

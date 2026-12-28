@@ -67,7 +67,7 @@
       ondrop={drop}
     >
       {#if active}
-        <div class="art"><PrinterArt /></div>
+        <div class="art"><PrinterArt kind={caps.kind} dark={caps.dark} {status} /></div>
         <b class="name">{active.name}</b>
         <p class="muted">
           {active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}
@@ -82,7 +82,7 @@
         <p class="muted small">{t('dropDesc')}</p>
         <button class="btn ghost" onclick={saved} disabled={!ready}>{t('btnSavedFiles')}</button>
       {:else}
-        <div class="art"><PrinterArt /></div>
+        <div class="art"><PrinterArt kind={caps.kind} dark={caps.dark} {status} /></div>
       {/if}
     </div>
     <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={picked} />
