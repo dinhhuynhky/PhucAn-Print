@@ -14,7 +14,17 @@ export interface Toast {
   actions: ToastAction[];
 }
 
+export interface Ask {
+  title: string;
+  body?: string;
+  ok: string;
+  danger?: boolean;
+  value?: string; // set: a text field starting with this
+  resolve: (answer: string | null) => void;
+}
+
 class Ui {
+  ask = $state.raw<Ask | null>(null);
   toasts = $state<Toast[]>([]);
   printFile = $state.raw<StoredFile | null>(null);
   viewFile = $state.raw<StoredFile | null>(null);
@@ -33,6 +43,15 @@ export function toast(text: string, kind: Toast['kind'] = 'info', actions: Toast
 
 export function dismiss(id: number) {
   ui.toasts = ui.toasts.filter((t) => t.id !== id);
+}
+
+/** The app's own dialog: phones style confirm() badly and some captive portals block it. */
+export function askConfirm(q: { title: string; body?: string; ok: string; danger?: boolean }): Promise<boolean> {
+  return new Promise((r) => (ui.ask = { ...q, resolve: (a) => r(a !== null) }));
+}
+
+export function askText(q: { title: string; ok: string; value: string }): Promise<string | null> {
+  return new Promise((r) => (ui.ask = { ...q, resolve: r }));
 }
 
 export function openPrint(f: StoredFile) {

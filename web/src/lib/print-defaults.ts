@@ -1,0 +1,29 @@
+// Starting values of the print dialog. The board has no print settings of its
+// own: these stay in this browser, under the key the dialog has always used.
+import type { PaperId } from './layout';
+import type { MarginMode } from './print-options';
+
+export interface PrintDefaults {
+  paper?: PaperId;
+  gray?: boolean;
+  marginMode?: MarginMode;
+  darkness?: number;
+  contrast?: number;
+  dpi?: 300 | 600;
+}
+
+export function loadPrintDefaults(): PrintDefaults {
+  try {
+    return JSON.parse(localStorage.getItem('printSettings.v3') || localStorage.getItem('printSettings.v2') || '{}');
+  } catch {
+    return {};
+  }
+}
+
+export function savePrintDefaults(d: PrintDefaults) {
+  try {
+    localStorage.setItem('printSettings.v3', JSON.stringify(d));
+  } catch {
+    /* private mode */
+  }
+}

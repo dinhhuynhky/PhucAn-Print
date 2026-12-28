@@ -34,18 +34,13 @@
   } from '../lib/print-options';
   import { batchPrintPlan, renderJob, sendJob, type PrintOptions } from '../lib/print';
   import { whiteCanvas, type Source } from '../lib/source';
+  import { loadPrintDefaults, savePrintDefaults } from '../lib/print-defaults';
   import { toast } from '../lib/ui.svelte';
   import { i18n, t } from '../lib/i18n.svelte';
 
   let { file, onclose }: { file: StoredFile; onclose: () => void } = $props();
 
-  const saved = (() => {
-    try {
-      return JSON.parse(localStorage.getItem('printSettings.v3') || localStorage.getItem('printSettings.v2') || '{}');
-    } catch {
-      return {};
-    }
-  })();
+  const saved = loadPrintDefaults();
 
   let src = $state.raw<Source | null>(null);
   let loadError = $state('');
@@ -53,7 +48,7 @@
   let range = $state('');
   let subset = $state<PageSubset>('all');
   let reverse = $state(false);
-  let paper = $state<PaperId>(saved.paper in PAPERS ? saved.paper : defaultPaper());
+  let paper = $state<PaperId>(saved.paper && saved.paper in PAPERS ? saved.paper : defaultPaper());
   let orientation = $state<Orientation>('auto');
   // svelte-ignore state_referenced_locally
   let fit = $state<Fit>(file.source === 'scan' && file.dpi ? 'actual' : 'fit');
@@ -120,14 +115,7 @@
   });
 
   $effect(() => {
-    try {
-      localStorage.setItem(
-        'printSettings.v3',
-        JSON.stringify({ paper, gray, marginMode, darkness, contrast, dpi: isCanon ? saved.dpi : dpi }),
-      );
-    } catch {
-      /* private mode */
-    }
+    savePrintDefaults({ paper, gray, marginMode, darkness, contrast, dpi: isCanon ? saved.dpi : dpi });
   });
 
   $effect(() => {
@@ -572,8 +560,8 @@
     width: 100%;
     display: flex;
     justify-content: space-between;
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.82rem;
+    font-weight: 600;
     color: var(--muted);
   }
   .preview {
@@ -632,7 +620,7 @@
     gap: 12px;
   }
   .more summary {
-    min-height: 44px;
+    min-height: 48px;
     align-content: center;
     font-weight: 600;
     cursor: pointer;
@@ -645,7 +633,7 @@
   .stepper .input {
     width: 66px;
     text-align: center;
-    font-weight: 700;
+    font-weight: 600;
   }
   .subset-row {
     margin-top: 4px;
@@ -654,17 +642,18 @@
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--muted);
-    padding: 7px 12px;
-    border-radius: 9px;
-    font-size: 0.84rem;
+    min-height: 44px;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
     transition: background 0.14s, color 0.14s, border-color 0.14s;
   }
   .toggle-chip.on {
-    background: var(--accent);
-    border-color: transparent;
-    color: #fff;
+    background: var(--fill);
+    border-color: var(--fill);
+    color: var(--fill-text);
   }
   .paper-group {
     display: grid;
@@ -673,7 +662,7 @@
   }
   .grp-tag {
     font-size: 0.85rem;
-    font-weight: 700;
+    font-weight: 600;
     color: var(--muted);
   }
   .paper-grid {
@@ -698,20 +687,20 @@
     background: var(--surface-2);
   }
   .paper-btn.on {
-    background: var(--accent);
-    border-color: transparent;
-    color: #fff;
+    background: var(--fill);
+    border-color: var(--fill);
+    color: var(--fill-text);
   }
   .pname {
-    font-weight: 700;
+    font-weight: 600;
     font-size: 0.83rem;
   }
   .pmm {
-    font-size: 0.7rem;
+    font-size: 0.82rem;
     color: var(--muted);
   }
   .paper-btn.on .pmm {
-    color: rgba(255, 255, 255, 0.85);
+    color: inherit;
   }
   .paper-note {
     margin-top: 4px;
@@ -735,8 +724,8 @@
     background: var(--surface);
     padding: 3px 8px;
     border-radius: 6px;
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.82rem;
+    font-weight: 600;
     cursor: pointer;
   }
   .slider-row {
@@ -752,7 +741,7 @@
   .val {
     text-align: right;
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .progress {
     display: grid;

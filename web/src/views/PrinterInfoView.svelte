@@ -1,21 +1,21 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { board, watchBoard } from '../lib/board.svelte';
   import { device } from '../lib/device.svelte';
   import { identifyPrinter } from '../lib/ipp';
   import { PAPERS, type PaperId } from '../lib/layout';
-  import { sendJob } from '../lib/print';
-  import { renderTestSheet } from '../lib/test-sheet';
-  import { copyText } from '../lib/clipboard';
+  import { copyAddress, printTestPage } from '../lib/actions';
   import { toast } from '../lib/ui.svelte';
-  import { t } from '../lib/i18n.svelte';
+  import { L, t } from '../lib/i18n.svelte';
 
   const p = $derived(device.printer);
   const papers = $derived(
     (Object.keys(PAPERS) as PaperId[]).filter((id) => p?.papers?.includes(PAPERS[id].pwg)).map((id) => PAPERS[id].name),
   );
   const isCapt = $derived(/LBP\d{4}/i.test(p?.model || ''));
-  const host = location.hostname;
-  const ipp = `http://${host}:631/ipp/print`;
+  const host = $derived(board.status?.ip || location.hostname);
+  const ipp = $derived(`http://${host}:631/ipp/print`);
+  onMount(watchBoard);
 
   let draft = $state('');
   let saving = $state(false);
@@ -42,22 +42,9 @@
     }
   }
   async function testPage() {
-    if (!p) return;
     testing = true;
-    try {
-      const doc = await renderTestSheet({
-        printerName: p.name,
-        model: p.model,
-        paper: 'a4',
-        dpi: p.resolutions?.includes(300) || p.model.includes('LBP2900') ? 300 : 600,
-      });
-      const r = await sendJob(doc, 'Phuc An Print Test Page', () => {}, new AbortController().signal);
-      toast(r.queued ? t('testQueued', { id: r.jobId }) : t('testSent'), 'ok');
-    } catch (e) {
-      toast(t('testFail', { err: (e as Error).message }), 'error');
-    } finally {
-      testing = false;
-    }
+    await printTestPage();
+    testing = false;
   }
   async function identify() {
     try {
@@ -67,12 +54,9 @@
       toast(t('failedMsg', { err: (e as Error).message }), 'error');
     }
   }
-  async function copy(text: string) {
-    toast((await copyText(text)) ? t('copiedAddr') : t('copyFail'), 'ok');
-  }
 </script>
 
-<h1>{t('setPrinter')}</h1>
+<h1>{L('Máy in và kết nối', 'Printer and connection')}</h1>
 <p class="muted">{p?.model || t('waitingUsb')}</p>
 
 <div class="stack">
@@ -118,16 +102,26 @@
     <ul class="rows">
       <li class="line">
         <span class="grow"><b>IPP</b><span class="muted small addr">{ipp}</span></span>
-        <button class="btn" onclick={() => copy(ipp)}>{t('copyBtn')}</button>
+        <button class="btn" onclick={() => copyAddress(ipp)}>{t('copyBtn')}</button>
       </li>
       {#if !isCapt}
         <li class="line">
           <span class="grow"><b>TCP 9100</b><span class="muted small addr">{host}:9100</span></span>
-          <button class="btn" onclick={() => copy(`${host}:9100`)}>{t('copyBtn')}</button>
+          <button class="btn" onclick={() => copyAddress(`${host}:9100`)}>{t('copyBtn')}</button>
         </li>
       {/if}
     </ul>
   </section>
+
+  {#if /P100\d|P1505|M1005|M1120/i.test(p?.model || '')}
+    <section>
+      <h2>{L('Tệp .dl của HP', 'HP .dl file')}</h2>
+      <p class="muted">
+        {L('P1005, P1006, P1007, P1008, P1505, M1005 và M1120 cần nạp tệp này một lần.', 'P1005, P1006, P1007, P1008, P1505, M1005 and M1120 need this file once.')}
+        <a href="/hp-firmware">{L('Mở trang nạp tệp', 'Open the upload page')}</a>
+      </p>
+    </section>
+  {/if}
 
   {#if papers.length}
     <section>

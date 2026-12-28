@@ -1,0 +1,270 @@
+// A pretend board, for looking at the design in a browser without firmware.
+// Same routes and JSON shapes as src/*.c and components/airprint/events.c.
+// The surrounding page (shell.html) picks the scene with postMessage.
+import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
+
+type Scene = 'ready' | 'printing' | 'paper' | 'usb' | 'offline' | 'scanner' | 'wrong-password' | 'lost';
+let scene: Scene = 'ready';
+
+const now = () => Math.floor(Date.now() / 1000);
+let name = 'Canon LBP2900 ESP 32';
+let auto = true;
+let mode = 'dhcp';
+let next = 12;
+let mine: Job[] = [];
+const past: Job[] = [
+  { id: 11, name: 'Hop dong thue nha.pdf', user: 'iPhone', state: 'completed', reason: '', pages: 4, bytes: 812000, time: now() - 540 },
+  { id: 10, name: 'Phieu giao hang 2812.pdf', user: 'Web browser', state: 'completed', reason: '', pages: 1, bytes: 201000, time: now() - 4100 },
+  { id: 9, name: 'Bang gia muc in.pdf', user: 'Windows', state: 'canceled', reason: '', pages: 0, bytes: 0, time: now() - 9300 },
+];
+
+function printer(): PrinterState {
+  const running = mine.find((j) => j.state === 'processing');
+  const demo: Job | null =
+    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 2, bytes: 640000, time: now() } : null;
+  const active = demo ?? running ?? null;
+  const connected = scene !== 'usb';
+  const pixma = scene === 'scanner';
+  return {
+    name,
+    model: connected ? (pixma ? 'Canon MG2500 series' : 'Canon LBP2900') : '',
+    connected,
+    state: active ? 'processing' : 'idle',
+    message: '',
+    reasons: scene === 'paper' ? ['media-empty-error'] : connected ? [] : ['offline-report'],
+    papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'iso_a5_148x210mm'],
+    resolutions: pixma ? [300, 600] : [600],
+    supplies: pixma ? [{ name: 'Đen', color: '#000000', level: 60 }, { name: 'Màu', color: '#17669e', level: 35 }] : [],
+    active: active?.id ?? 0,
+    jobCount: 0,
+    jobLimit: 4,
+    jobs: [...(demo ? [demo] : []), ...mine, ...past],
+  };
+}
+function scan(): ScanState {
+  return {
+    scanner: scene === 'scanner', state: 'idle', mode: 'last', id: '', source: 'web', dpi: 150, paper: 'a4', width: 0, height: 0, lines: 0,
+    bytes: 0, elapsed: 0, recent: false, error: '', last: 0, last_id: '', last_paper: '', last_dpi: 0, button: { dpi: 150, paper: 'a4' },
+  };
+}
+
+// --- /events
+const streams = new Set<PretendEvents>();
+class PretendEvents extends EventTarget {
+  static CLOSED = 2;
+  readyState = 1;
+  onerror: (() => void) | null = null;
+  constructor() {
+    super();
+    streams.add(this);
+    setTimeout(() => this.push(), 150);
+  }
+  push() {
+    if (scene !== 'offline') this.dispatchEvent(new MessageEvent('state', { data: JSON.stringify({ printer: printer(), scan: scan() }) }));
+    else this.onerror?.();
+  }
+  close() {
+    streams.delete(this);
+  }
+}
+const push = () => streams.forEach((s) => s.push());
+Object.assign(window, { EventSource: PretendEvents });
+
+// --- Wi-Fi setup
+let joining = 0;
+let joined = !location.pathname.endsWith('setup.html');
+let wifi = 'PhucAn Shop';
+let failed = 0;
+let wanted = '';
+function setupStatus() {
+  if (joining && Date.now() - joining > 5000) {
+    joining = 0;
+    if (scene === 'wrong-password') failed = 3;
+    else {
+      joined = true;
+      wifi = wanted;
+    }
+  }
+  return {
+    connected: joined && !joining, pending: !!joining, ap: !joined, busy: false, error: failed,
+    ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '25/12/2026.2', hostname: 'canon-lbp2900-esp32',
+  };
+}
+
+// --- update
+let checked = false;
+const update = () => ({
+  current: '25/12/2026.2', latest: checked ? '25/12/2026.2' : '', profile: 'canon', model: 'lbp2900', auto, state: 'idle',
+  message: checked ? 'Đã là bản mới nhất.' : '', notes: '', busy: false, progress: 0, available: false,
+});
+
+const LOG = `ESP32 print server diagnostic report
+Firmware: 25/12/2026.2; built Dec 25 2026 21:10:44; ESP-IDF: v5.5
+Mode: normal; uptime: 8123 s; reset: power on
+USB attached: yes; VID:PID: 04a9:2676; printer: Canon LBP2900
+Selected driver: canon_lbp2900; supported: yes; busy: no
+Wi-Fi passwords and document contents are not included.
+
+=== Recent log ===
+I (1204) main: ready
+I (4310) wifi_sta: connected, IP 192.168.1.45
+I (4702) main: printer ready: Canon LBP2900
+(nhật ký mẫu của bản xem trước)`;
+
+const reply = (body: unknown, status = 200) =>
+  new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': typeof body === 'string' ? 'text/plain' : 'application/json' } });
+
+/** An IPP answer: status 0, job-id, job-state (3 = pending). */
+function ipp(id: number): Uint8Array {
+  const out = [2, 0, 0, 0, 0, 0, 0, 1, 0x02];
+  const int = (tag: number, key: string, v: number) => out.push(tag, 0, key.length, ...new TextEncoder().encode(key), 0, 4, v >>> 24, (v >> 16) & 255, (v >> 8) & 255, v & 255);
+  int(0x21, 'job-id', id);
+  int(0x23, 'job-state', 3);
+  out.push(0x03);
+  return new Uint8Array(out);
+}
+function printed(job: string) {
+  const j: Job = { id: next++, name: job, user: 'Web browser', state: 'processing', reason: '', pages: 0, bytes: 0, time: now() };
+  mine = [j, ...mine];
+  push();
+  setTimeout(() => {
+    mine = mine.map((x) => (x.id === j.id && x.state === 'processing' ? { ...x, state: 'completed', pages: 1, time: now() } : x));
+    push();
+  }, 6000);
+  return j.id;
+}
+
+const real = window.fetch.bind(window);
+window.fetch = async (input, init) => {
+  const url = String(input instanceof Request ? input.url : input);
+  const path = new URL(url, location.href).pathname;
+  const post = init?.method === 'POST';
+  if (!/^\/(api|ipp|scan|diagnostics)/.test(path)) return real(input, init);
+  await new Promise((r) => setTimeout(r, path === '/api/setup/scan' ? 1100 : 180));
+  if (scene === 'offline' || (scene === 'lost' && joining && path.startsWith('/api/setup/status'))) throw new TypeError('Failed to fetch');
+  const body = post && typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+  switch (path) {
+    case '/api/setup/status':
+      return reply(setupStatus());
+    case '/api/setup/scan':
+      return reply({
+        networks: [
+          { ssid: 'PhucAn Shop', rssi: -48, channel: 6 },
+          { ssid: 'Nha Tro 173', rssi: -63, channel: 1 },
+          { ssid: 'TP-Link_8C2A', rssi: -71, channel: 11 },
+          { ssid: 'Cafe Goc Pho', rssi: -84, channel: 6 },
+        ],
+      });
+    case '/api/setup':
+      wanted = body.ssid;
+      failed = 0;
+      joining = Date.now();
+      return reply({ message: 'Đang kết nối, vui lòng chờ tối đa 30 giây…' }, 202);
+    case '/api/setup/handover':
+      return reply({ message: 'Giữ BOOT 5 giây trên mạch rồi bấm lại.' }, 403);
+    case '/api/wifi-signal':
+      return reply({ connected: true, rssi: -52, ssid: wifi });
+    case '/api/network':
+      if (post) {
+        mode = body.mode;
+        return reply({ message: mode === 'static' ? 'Đã lưu địa chỉ đang dùng làm IP tĩnh. ESP sẽ khởi động lại sau vài giây.' : 'Đã lưu DHCP.' });
+      }
+      return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
+    case '/api/printer-name':
+      if (post) {
+        name = body.name || 'Canon LBP2900 ESP 32';
+        push();
+      }
+      return reply({ name, default: 'Canon LBP2900 ESP 32' });
+    case '/api/update':
+      if (post) {
+        if (body.action === 'auto') auto = body.enabled;
+        if (body.action === 'check') checked = true;
+        return reply({ message: body.action === 'auto' ? (auto ? 'Đã bật tự cập nhật.' : 'Đã tắt tự cập nhật.') : 'Đang kiểm tra…' });
+      }
+      return reply(update());
+    case '/api/reboot':
+      return reply({ ok: true });
+    case '/diagnostics.txt':
+      return reply(LOG);
+    case '/ipp/print':
+      mine = mine.map((j) => (j.state === 'processing' ? { ...j, state: 'canceled' } : j));
+      if (scene === 'printing') scene = 'ready';
+      push();
+      return new Response(ipp(0) as BodyInit);
+    default:
+      return reply({ message: 'Bản xem trước không có chức năng này.' }, 409);
+  }
+};
+
+// the print dialog posts with XMLHttpRequest, to follow the upload
+class PretendXhr {
+  status = 200;
+  response: ArrayBuffer | null = null;
+  responseType = '';
+  upload: { onprogress: ((e: unknown) => void) | null } = { onprogress: null };
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  open() {}
+  setRequestHeader() {}
+  abort() {
+    clearInterval(this.timer);
+    this.onabort?.();
+  }
+  async send(doc: Blob) {
+    const head = new TextDecoder().decode(await doc.slice(0, 600).arrayBuffer());
+    const job = head.split('job-name')[1]?.slice(2).split('I\u0000\u000fdocument-format')[0] || 'Tệp in';
+    let done = 0;
+    this.timer = setInterval(() => {
+      done = Math.min(1, done + 0.25);
+      this.upload.onprogress?.({ lengthComputable: true, loaded: done, total: 1 });
+      if (done < 1) return;
+      clearInterval(this.timer);
+      this.response = ipp(printed(job)).buffer as ArrayBuffer;
+      this.onload?.();
+    }, 250);
+  }
+}
+Object.assign(window, { XMLHttpRequest: PretendXhr });
+
+addEventListener('message', (e) => {
+  if (e.source !== parent || typeof e.data?.scene !== 'string') return;
+  scene = e.data.scene;
+  push();
+});
+parent.postMessage({ ready: true }, '*');
+
+// Two sample files, so that Tài liệu does not open empty.
+if (!location.pathname.endsWith('setup.html')) {
+  setTimeout(async () => {
+    try {
+      const { addFile, files, loadFiles } = await import('../src/lib/files.svelte');
+      await loadFiles();
+      if (files.list.length) return;
+      const text = 'BT /F1 30 Tf 70 740 Td (Phieu giao hang mau) Tj /F1 14 Tf 0 -44 Td (Tep mau cua ban xem truoc) Tj ET';
+      const pdf = `%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
+4 0 obj<</Length ${text.length}>>stream
+${text}
+endstream endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold>>endobj
+trailer<</Root 1 0 R>>`;
+      await addFile({ name: 'Phieu giao hang mau.pdf', blob: new Blob([pdf], { type: 'application/pdf' }), source: 'upload' });
+      const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 900 });
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#ee9a3a';
+      g.fillRect(0, 0, 1200, 900);
+      g.fillStyle = '#262626';
+      g.font = '600 90px sans-serif';
+      g.fillText('Ảnh mẫu', 120, 480);
+      const blob = await new Promise<Blob>((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.9));
+      await addFile({ name: 'Anh mau.jpg', blob, source: 'upload' });
+    } catch {
+      /* no storage here: the page shows its own message */
+    }
+  }, 600);
+}

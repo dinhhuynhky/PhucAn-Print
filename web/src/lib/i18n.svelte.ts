@@ -705,3 +705,8 @@ export function t(key: I18nKey, vars?: Record<string, string | number>): string 
   }
   return s;
 }
+
+/** For text used in one place: both languages side by side at the call. */
+export function L(vi: string, en: string): string {
+  return i18n.lang === 'en' ? en : vi;
+}

@@ -25,7 +25,7 @@
   } from '../lib/files.svelte';
   import { addFilesToWork, exportPdf, pageItems } from '../lib/process.svelte';
   import { device } from '../lib/device.svelte';
-  import { go, openPrint, openViewer, toast } from '../lib/ui.svelte';
+  import { askText, askConfirm, go, openPrint, openViewer, toast } from '../lib/ui.svelte';
   import { i18n, t } from '../lib/i18n.svelte';
 
   const hasScanner = $derived(Boolean(device.scan?.scanner));
@@ -121,7 +121,7 @@
 
   async function bulkDelete() {
     const n = chosen.length;
-    if (!confirm(t('confirmDelMany', { n }))) return;
+    if (!(await askConfirm({ title: t('confirmDelMany', { n }), ok: t('actDelete'), danger: true }))) return;
     busy = true;
     try {
       for (const f of chosen) await removeFile(f.id);
@@ -164,12 +164,12 @@
   }
 
   async function del(f: StoredFile) {
-    if (!confirm(t('confirmDelOne', { name: f.name }))) return;
+    if (!(await askConfirm({ title: t('confirmDelOne', { name: f.name }), ok: t('actDelete'), danger: true }))) return;
     await removeFile(f.id);
   }
 
   async function rename(f: StoredFile) {
-    const name = prompt(t('promptRename'), f.name);
+    const name = await askText({ title: t('promptRename'), ok: t('renameSave'), value: f.name });
     if (name) await renameFile(f.id, name);
   }
 
@@ -205,7 +205,6 @@
 >
   <div class="head row wrap">
     <div class="title">
-      <h1>{t('filesTitle')}</h1>
       <p class="muted small">{t('filesSub', { n: files.list.length, size: formatSize(total) })}</p>
     </div>
     {#if files.list.length}
@@ -396,7 +395,7 @@
     font-weight: 600;
   }
   .btns .btn {
-    min-height: 34px;
+    min-height: 44px;
   }
   .more {
     position: relative;
@@ -458,9 +457,9 @@
     opacity: 1;
   }
   .day-check.on {
-    background: var(--accent);
+    background: var(--fill);
     border-color: var(--accent);
-    color: var(--accent-text);
+    color: var(--fill-text);
     opacity: 1;
   }
   .pick {
@@ -479,8 +478,8 @@
   }
   .picked .pick {
     border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--fill);
+    color: var(--fill-text);
   }
   .tile.picked {
     outline: 2px solid var(--accent);

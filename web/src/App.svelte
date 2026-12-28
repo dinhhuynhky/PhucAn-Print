@@ -2,11 +2,17 @@
   import { BRAND } from './lib/brand';
   import { onMount, type Component } from 'svelte';
   import { AudioAlerts } from './lib/audio-alerts';
+  import House from '@lucide/svelte/icons/house';
   import Printer from '@lucide/svelte/icons/printer';
-  import ScanLine from '@lucide/svelte/icons/scan-line';
   import FolderOpen from '@lucide/svelte/icons/folder-open';
-  import Layers from '@lucide/svelte/icons/layers';
   import Settings from '@lucide/svelte/icons/settings';
+  import logoP from './brand/phucan-logo-P.svg';
+  import AskDialog from './components/AskDialog.svelte';
+  import HomeView from './views/HomeView.svelte';
+  import ConnectView from './views/ConnectView.svelte';
+  import PrintDefaultsView from './views/PrintDefaultsView.svelte';
+  import GeneralView from './views/GeneralView.svelte';
+  import AboutView from './views/AboutView.svelte';
   import Toasts from './components/Toasts.svelte';
   import PrintDialog from './components/PrintDialog.svelte';
   import Viewer from './components/Viewer.svelte';
@@ -18,34 +24,19 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import FilesView from './views/FilesView.svelte';
   import ProcessView from './views/ProcessView.svelte';
-  import SystemView, { type SystemTab } from './views/SystemView.svelte';
+  import SystemView from './views/SystemView.svelte';
+  import { board } from './lib/board.svelte';
   import { connect, device, onState } from './lib/device.svelte';
   import { loadFiles } from './lib/files.svelte';
   import { loadWork } from './lib/process.svelte';
   import { ui, toast } from './lib/ui.svelte';
-  import { i18n, t } from './lib/i18n.svelte';
+  import { i18n, L, t } from './lib/i18n.svelte';
 
-  const ROUTES = ['printer', 'scanner', 'files', 'process', 'settings', 'printer-info', 'guide', 'setup', 'network', 'update', 'diagnostics'] as const;
+  const DOCS = ['files', 'process', 'scanner'] as const;
+  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'guide', 'diagnostics', 'general', 'about'] as const;
+  const ROUTES = ['home', 'connect', 'printer', ...DOCS, ...SETTINGS] as const;
   type Route = (typeof ROUTES)[number];
-
-  function isSystemTab(r: Route): r is SystemTab {
-    return r === 'setup' || r === 'network' || r === 'update' || r === 'diagnostics';
-  }
-
-  const routeTitle = (r: Route): string => {
-    switch (r) {
-      case 'printer':
-        return t('tabPrinter');
-      case 'scanner':
-        return t('tabScanner');
-      case 'files':
-        return t('tabFiles');
-      case 'process':
-        return t('tabProcessTitle');
-      default:
-        return t('tabSettings');
-    }
-  };
+  type Tab = 'home' | 'printer' | 'files' | 'settings';
 
   const hasScanner = $derived(Boolean(device.scan?.scanner));
   let ScannerComp = $state.raw<Component | null>(null);
@@ -66,12 +57,16 @@
     }
   });
 
-  const dockItems = $derived([
-    { id: 'printer' as Route, label: t('dockPrint'), icon: Printer },
-    ...(hasScanner ? [{ id: 'scanner' as Route, label: t('dockScan'), icon: ScanLine }] : []),
-    { id: 'files' as Route, label: t('dockFiles'), icon: FolderOpen },
-    { id: 'process' as Route, label: t('dockProcess'), icon: Layers },
-    { id: 'settings' as Route, label: t('tabSettings'), icon: Settings },
+  const tabs = $derived([
+    { id: 'home' as Tab, label: L('Tổng quan', 'Overview'), icon: House },
+    { id: 'printer' as Tab, label: t('tabPrinter'), icon: Printer },
+    { id: 'files' as Tab, label: L('Tài liệu', 'Documents'), icon: FolderOpen },
+    { id: 'settings' as Tab, label: t('tabSettings'), icon: Settings },
+  ]);
+  const docs = $derived([
+    { id: 'files' as Route, label: t('tabFiles') },
+    { id: 'process' as Route, label: L('Ghép PDF', 'Combine PDF') },
+    ...(hasScanner ? [{ id: 'scanner' as Route, label: t('tabScanner') }] : []),
   ]);
 
   let audioEnabled = $state(false);
@@ -166,30 +161,28 @@
     return unsubscribe;
   });
 
-  let firmware = $state('');
-  onMount(() => {
-    fetch('/api/setup/status', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        firmware = j?.firmware || '—';
-      })
-      .catch(() => {
-        firmware = '—';
-      });
-  });
-
   let hash = $state(location.hash);
 
+  const path = $derived(hash.replace(/^#\/?/, '').split('/'));
   const current = $derived.by((): Route => {
-    const r = hash.replace(/^#\/?/, '').split('/')[0];
-    if (!(ROUTES as readonly string[]).includes(r)) return 'printer';
-    if (r === 'scanner' && !hasScanner) return 'printer';
+    const r = path[0];
+    if (!(ROUTES as readonly string[]).includes(r)) return 'home';
+    if (r === 'scanner' && !hasScanner) return 'files';
     return r as Route;
   });
+  const inDocs = $derived((DOCS as readonly string[]).includes(current));
+  const inSettings = $derived((SETTINGS as readonly string[]).includes(current));
+  const tab = $derived<Tab>(inSettings ? 'settings' : inDocs ? 'files' : current === 'printer' ? 'printer' : 'home');
 
-  // settings pages open from the settings list, which stays the current tab
-  const inSettings = $derived(!['printer', 'scanner', 'files', 'process', 'settings'].includes(current));
-  const tab = $derived(inSettings ? 'settings' : current);
+  // Wide screens show the settings list and a page side by side; phones one at a time.
+  const wide = matchMedia('(min-width: 1080px)');
+  let split = $state(wide.matches);
+  onMount(() => {
+    const on = () => (split = wide.matches);
+    wide.addEventListener('change', on);
+    return () => wide.removeEventListener('change', on);
+  });
+  const page = $derived<Route>(current === 'settings' && split ? 'printer-info' : current);
 
   onMount(() => {
     const onHash = () => {
@@ -206,50 +199,88 @@
   $effect(() => {
     void i18n.lang;
     const devName = device.printer?.name?.trim();
-    const label = routeTitle(current);
+    const label = tabs.find((x) => x.id === tab)!.label;
     if (devName) {
-      document.title = current !== 'printer' ? `${devName} · ${label}` : `${devName} · ${BRAND}`;
+      document.title = tab !== 'home' ? `${devName} · ${label}` : `${devName} · ${BRAND}`;
     } else {
       document.title = `${label} · ${BRAND}`;
     }
   });
 </script>
 
-<header class="top">
-  <a class="brand" href="#/printer">{BRAND}</a>
-  <nav aria-label={t('navMain')}>
-    {#each dockItems as d (d.id)}
+<div class="app" data-tab={tab}>
+  <header>
+    <a class="brand" href="#/home"><span class="plate"><img src={logoP} alt="" width="26" height="30" /></span>{BRAND}</a>
+  </header>
+
+  <nav class="main-nav" aria-label={t('navMain')}>
+    {#each tabs as d (d.id)}
       {@const Icon = d.icon}
       <a href={'#/' + d.id} class:on={tab === d.id} aria-current={tab === d.id ? 'page' : undefined}>
-        <Icon size={22} strokeWidth={1.8} />
+        <span class="ico"><Icon size={22} strokeWidth={1.9} /></span>
         <span>{d.label}</span>
       </a>
     {/each}
+    <p class="net small">
+      {#if device.loaded && !device.online}
+        <b>{t('stOffline')}</b>
+      {:else if board.wifi?.connected}
+        <b>{board.wifi.ssid}</b><span class="muted">{board.status?.ip}</span>
+      {/if}
+    </p>
   </nav>
-</header>
 
-<main class:reading={tab === 'settings'}>
-  {#if inSettings}
-    <a class="back" href="#/settings"><ArrowLeft size={18} /> {t('tabSettings')}</a>
-  {/if}
-  {#if current === 'printer'}
-    <PrintView />
-  {:else if current === 'scanner' && hasScanner && ScannerComp}
-    <ScannerComp />
-  {:else if current === 'files'}
-    <FilesView />
-  {:else if current === 'process'}
-    <ProcessView />
-  {:else if current === 'settings'}
-    <SettingsView {firmware} audio={audioEnabled} {audioSupported} {toggleAudio} />
-  {:else if current === 'printer-info'}
-    <PrinterInfoView />
-  {:else if current === 'guide'}
-    <GuideView />
-  {:else if isSystemTab(current)}
-    <SystemView tab={current} />
-  {/if}
-</main>
+  <main class:split={inSettings && split} class:reading={(inSettings && !split) || current === 'connect'}>
+    {#if inSettings}
+      {#if split || current === 'settings'}
+        <SettingsView current={split ? page : ''} />
+      {:else}
+        <a class="back" href="#/settings"><ArrowLeft size={18} /> {t('tabSettings')}</a>
+      {/if}
+      {#if page !== 'settings'}
+        <div class="detail">
+          {#if page === 'printer-info'}
+            <PrinterInfoView />
+          {:else if page === 'setup' || page === 'network'}
+            <SystemView tab="setup" />
+            <div class="next"><SystemView tab="network" /></div>
+          {:else if page === 'print-defaults'}
+            <PrintDefaultsView />
+          {:else if page === 'update' || page === 'diagnostics'}
+            <SystemView tab={page} />
+          {:else if page === 'guide'}
+            <GuideView />
+          {:else if page === 'general'}
+            <GeneralView audio={audioEnabled} {audioSupported} {toggleAudio} />
+          {:else}
+            <AboutView />
+          {/if}
+        </div>
+      {/if}
+    {:else if current === 'connect'}
+      <a class="back" href="#/home"><ArrowLeft size={18} /> {L('Tổng quan', 'Overview')}</a>
+      <ConnectView system={path[1] ?? ''} />
+    {:else if current === 'printer'}
+      <PrintView />
+    {:else if inDocs}
+      <h1>{L('Tài liệu', 'Documents')}</h1>
+      <nav class="sub" aria-label={L('Tài liệu', 'Documents')}>
+        {#each docs as d (d.id)}
+          <a href={'#/' + d.id} aria-current={current === d.id ? 'page' : undefined}>{d.label}</a>
+        {/each}
+      </nav>
+      {#if current === 'files'}
+        <FilesView />
+      {:else if current === 'process'}
+        <ProcessView />
+      {:else if ScannerComp}
+        <ScannerComp />
+      {/if}
+    {:else}
+      <HomeView />
+    {/if}
+  </main>
+</div>
 
 {#if ui.printFile}
   <PrintDialog file={ui.printFile} onclose={() => (ui.printFile = null)} />
@@ -260,55 +291,101 @@
 {#if ui.picker}
   <FilePicker {...ui.picker} onclose={() => (ui.picker = null)} />
 {/if}
+{#if ui.ask}
+  <AskDialog />
+{/if}
 <Toasts />
 
 <style>
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 0 24px;
-    min-height: 68px;
+  .app {
+    --pad: 48px;
+    --pad-top: 40px;
+    min-height: 100vh;
+    padding-left: 248px;
+  }
+  header {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 21;
+    width: 248px;
+    padding: 24px 20px;
   }
   .brand {
-    color: var(--text);
-    font-size: 1.1rem;
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    font-size: 1.125rem;
+    font-weight: 600;
     text-decoration: none;
   }
-  nav {
-    display: flex;
-    gap: 4px;
+  .plate {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: #fff;
   }
-  nav a {
+  .plate img {
+    display: block;
+  }
+  .main-nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 248px;
+    padding: 104px 14px 20px;
+    border-right: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+  .main-nav a {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-height: 44px;
+    gap: 12px;
+    min-height: 48px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
     color: var(--muted);
-    font-weight: 550;
+    font-weight: 600;
     text-decoration: none;
   }
-  @media (hover: hover) {
-    nav a:hover {
-      background: var(--surface-2);
-    }
+  .main-nav a:hover {
+    background: var(--surface-3);
   }
-  nav a.on {
-    color: var(--accent);
+  .main-nav a.on {
+    background: var(--brand-orange);
+    color: var(--brand-ink);
+  }
+  .ico {
+    display: grid;
+  }
+  .net {
+    display: grid;
+    margin-top: auto;
+    padding: 0 12px;
+    overflow-wrap: anywhere;
   }
   main {
-    max-width: 1080px;
-    margin: 0 auto;
-    padding: 28px 24px 64px;
+    max-width: 1140px;
+    padding: var(--pad-top) var(--pad) 64px;
   }
   main.reading {
-    max-width: 680px;
+    max-width: 740px;
+  }
+  main.split {
+    display: grid;
+    grid-template-columns: 330px minmax(0, 620px);
+    gap: 56px;
+    align-items: start;
+  }
+  .next {
+    margin-top: 40px;
+    padding-top: 32px;
+    border-top: 1px solid var(--border);
   }
   .back {
     display: inline-flex;
@@ -316,33 +393,89 @@
     gap: 6px;
     min-height: 44px;
     margin-bottom: 8px;
+    font-weight: 600;
     text-decoration: none;
   }
-  @media (max-width: 760px) {
-    .top {
-      padding: 0 18px;
-      min-height: 52px;
+  .sub {
+    display: flex;
+    gap: 24px;
+    margin: 10px 0 22px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sub a {
+    display: grid;
+    align-items: center;
+    min-height: 48px;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .sub a[aria-current] {
+    border-color: var(--brand-orange);
+    color: var(--text);
+  }
+  @media (max-width: 860px) {
+    .app {
+      --pad: 18px;
+      --pad-top: 16px;
+      padding-left: 0;
     }
-    main {
-      padding: 12px 18px calc(96px + env(safe-area-inset-bottom));
+    header {
+      position: static;
+      width: auto;
+      padding: max(10px, env(safe-area-inset-top)) var(--pad) 10px;
     }
-    nav {
-      position: fixed;
+    .plate {
+      width: 40px;
+      height: 40px;
+    }
+    /* the overview's orange sign starts at the top of the screen */
+    [data-tab='home'] header {
+      background: var(--brand-orange);
+    }
+    .app:not([data-tab='home']) header {
+      border-bottom: 1px solid var(--border);
+    }
+    .main-nav {
       inset: auto 0 0;
-      z-index: 20;
+      flex-direction: row;
       gap: 0;
-      padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+      width: auto;
+      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--border);
-      background: var(--bg);
+      border-right: 0;
+      background: #fff;
     }
-    nav a {
+    .main-nav a {
       flex: 1;
       flex-direction: column;
       justify-content: center;
       gap: 2px;
-      min-height: 52px;
+      min-height: 54px;
       padding: 0;
-      font-size: 0.75rem;
+      font-size: 0.8rem;
+    }
+    .main-nav a:hover,
+    .main-nav a.on {
+      background: none;
+    }
+    .main-nav a.on {
+      color: var(--text);
+    }
+    .ico {
+      padding: 3px 18px;
+      border-radius: 15px;
+    }
+    .on .ico {
+      background: var(--brand-orange);
+    }
+    .net {
+      display: none;
+    }
+    main {
+      padding-bottom: calc(100px + env(safe-area-inset-bottom));
     }
   }
 </style>

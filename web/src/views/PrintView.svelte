@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { device, type Job } from '../lib/device.svelte';
-  import { cancelJob, statusOk, statusText } from '../lib/ipp';
-  import { addFile, isSupported } from '../lib/files.svelte';
+  import JobRows from '../components/JobRows.svelte';
+  import { cancelPrint, openToPrint } from '../lib/actions';
+  import { device } from '../lib/device.svelte';
   import { reasonText, printerStatus } from '../lib/printer-status';
   import { openPrint, pickFiles, toast } from '../lib/ui.svelte';
-  import { t, type I18nKey } from '../lib/i18n.svelte';
+  import { t } from '../lib/i18n.svelte';
 
   const p = $derived(device.printer);
   const status = $derived(printerStatus());
@@ -18,71 +18,27 @@
   let input: HTMLInputElement;
   let dragging = $state(false);
 
-  async function open(file?: File) {
-    if (!file) return;
-    if (!isSupported(file.type, file.name)) return toast(t('errOnlyPdfImg'), 'error');
-    try {
-      openPrint(await addFile({ name: file.name, blob: file, source: 'upload' }));
-    } catch (e) {
-      toast(t('errOpenFile', { name: file.name, err: (e as Error).message }), 'error');
-    }
-  }
   function picked() {
     const file = input.files?.[0];
     input.value = '';
-    void open(file);
+    void openToPrint(file);
   }
   function drop(e: DragEvent) {
     e.preventDefault();
     dragging = false;
     if (!ready) return toast(t('errNoUsb'), 'error');
-    void open(e.dataTransfer?.files[0]);
+    void openToPrint(e.dataTransfer?.files[0]);
   }
   async function saved() {
     const [f] = await pickFiles(t('pickToPrint'), false);
     if (f) openPrint(f);
-  }
-  async function cancel(id: number) {
-    try {
-      const r = await cancelJob(id);
-      if (!statusOk(r.status)) throw new Error(statusText(r));
-      toast(t('cancelSent'));
-    } catch (e) {
-      toast(t('cancelFail', { err: (e as Error).message }), 'error');
-    }
-  }
-
-  const STATES: Record<Job['state'], I18nKey> = {
-    pending: 'jsPending',
-    held: 'jsHeld',
-    processing: 'jsProcessing',
-    completed: 'jsCompleted',
-    canceled: 'jsCanceled',
-    aborted: 'jsAborted',
-  };
-  function jobLine(j: Job): string {
-    if (j.receiving) return t('receiving');
-    if (j.queuePosition) return t('queuedPos', { n: j.queuePosition });
-    const parts = [t(STATES[j.state])];
-    if (j.pages) parts.push(t('pagesCount', { n: j.pages }));
-    const when = ago(j.time);
-    if (when) parts.push(when);
-    return parts.join(', ');
-  }
-  function ago(ts: number): string {
-    if (ts < 1.6e9) return ''; // the board has no clock yet
-    const s = Math.max(0, Date.now() / 1000 - ts);
-    if (s < 60) return t('justNow');
-    if (s < 3600) return t('minsAgo', { n: Math.round(s / 60) });
-    if (s < 86400) return t('hoursAgo', { n: Math.round(s / 3600) });
-    return t('daysAgo', { n: Math.round(s / 86400) });
   }
 </script>
 
 <div class="page">
   <section class="station">
     <header>
-      <h1>{p?.name || t('defaultStation')}</h1>
+      <h1>{t('tabPrinter')}</h1>
       <p class="state {status.tone}" role="status">
         {status.text}{#if status.code}<span class="code">{t('errCode', { code: status.code })}</span>{/if}
       </p>
@@ -112,7 +68,7 @@
           <p class="muted">
             {active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}
           </p>
-          <button class="btn danger" onclick={() => cancel(active.id)}>{t('cancelJob')}</button>
+          <button class="btn danger" onclick={() => cancelPrint(active.id)}>{t('cancelJob')}</button>
         </div>
       {:else}
         <div class="sheet">
@@ -133,19 +89,7 @@
   <section class="jobs">
     <h2>{t('jobsTitle')}</h2>
     {#if history.length}
-      <ul class="rows">
-        {#each history as j (j.id)}
-          <li class="line">
-            <div class="grow">
-              <div class="ellipsis">{j.name}</div>
-              <div class="small {j.state === 'aborted' ? 'err' : 'muted'}">{jobLine(j)}</div>
-            </div>
-            {#if j.state === 'pending'}
-              <button class="btn" onclick={() => cancel(j.id)}>{t('btnCancel')}</button>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+      <JobRows jobs={history} />
     {:else}
       <p class="muted">{t('jobsEmpty')}</p>
     {/if}
@@ -170,9 +114,11 @@
     font-size: 1.1rem;
     color: var(--muted);
   }
-  .state.ok,
+  .state.ok {
+    color: var(--ok);
+  }
   .state.busy {
-    color: var(--accent);
+    color: var(--busy);
   }
   .state.warn {
     color: var(--warn);

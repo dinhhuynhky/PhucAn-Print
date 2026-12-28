@@ -2,18 +2,19 @@
   import { onDestroy } from 'svelte';
   import CloudDownload from '@lucide/svelte/icons/cloud-download';
   import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+  import NetworkList, { type Network } from '../components/NetworkList.svelte';
   import Download from '@lucide/svelte/icons/download';
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { i18n, t } from '../lib/i18n.svelte';
-  import { toast } from '../lib/ui.svelte';
+  import { i18n, L, t } from '../lib/i18n.svelte';
+  import { askConfirm, toast } from '../lib/ui.svelte';
 
   export type SystemTab = 'setup' | 'network' | 'update' | 'diagnostics';
   let { tab }: { tab: SystemTab } = $props();
 
   // --- Wi-Fi Setup state ---
   let wifiStatus = $state<{ connected: boolean; ap: boolean; busy: boolean; pending: boolean; ip: string; ap_name: string } | null>(null);
-  let networks = $state<{ ssid: string; rssi: number; channel: number }[]>([]);
+  let networks = $state<Network[]>([]);
   let scanningWifi = $state(false);
   let ssid = $state('');
   let password = $state('');
@@ -94,7 +95,7 @@
       const r = await fetch('/api/setup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ssid: ssid.trim(), password, mode: 'dhcp' }),
+        body: JSON.stringify({ ssid, password, mode: 'dhcp' }),
       });
       const j = await r.json();
       if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
@@ -110,7 +111,7 @@
   }
 
   async function handoverWifi() {
-    if (!confirm(t('sysWifiHandoverConfirm'))) return;
+    if (!(await askConfirm({ title: t('sysWifiHandoverConfirm'), ok: t('sysWifiHandoverBtn'), danger: true }))) return;
     try {
       const r = await fetch('/api/setup/handover', { method: 'POST' });
       const j = await r.json();
@@ -254,21 +255,7 @@
       </div>
 
       {#if networks.length}
-        <label class="field">
-          <span class="label">{t('sysWifiPick')}</span>
-          <select
-            class="input"
-            onchange={(e) => {
-              const v = (e.currentTarget as HTMLSelectElement).value;
-              if (v) ssid = v;
-            }}
-          >
-            <option value="">{t('sysWifiPickPlaceholder')}</option>
-            {#each networks as n (n.ssid)}
-              <option value={n.ssid}>{n.ssid} ({n.rssi > -60 ? t('wifiStrong') : n.rssi > -75 ? t('wifiFair') : t('wifiWeak')})</option>
-            {/each}
-          </select>
-        </label>
+        <NetworkList {networks} picked={ssid} onpick={(v) => (ssid = v)} />
       {/if}
 
       <label class="field">
@@ -307,7 +294,7 @@
 {:else if tab === 'network'}
   <div class="sys-wrap">
     <div class="sys-head">
-      <h1>{t('sysNetTitle')}</h1>
+      <h2>{t('sysNetTitle')}</h2>
       <p class="muted small">{t('sysNetDesc')}</p>
     </div>
 
@@ -344,7 +331,7 @@
 {:else if tab === 'update'}
   <div class="sys-wrap">
     <div class="sys-head">
-      <h1>{t('sysOtaTitle')}</h1>
+      <h1>{L('Hệ thống và cập nhật', 'System and updates')}</h1>
       <p class="muted small">{t('sysOtaDesc')}</p>
     </div>
 
@@ -446,7 +433,7 @@
   .check input {
     width: 22px;
     height: 22px;
-    accent-color: var(--accent);
+    accent-color: var(--fill);
   }
   .reset {
     border-top: 1px solid var(--border);

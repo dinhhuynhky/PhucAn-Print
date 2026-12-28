@@ -1,6 +1,7 @@
 import { ESPLoader, Transport } from 'esptool-js';
 import { ESP32S3ROM } from './node_modules/esptool-js/lib/targets/esp32s3.js';
 import { EDITIONS, MODELS } from './models.js';
+import { findBoard } from './improv.js';
 
 // esptool-js 0.8.0: ESP32-S3 thừa hưởng getChipRevision của ESP32 đời đầu và đọc địa chỉ
 // không có trên S3, làm ROM treo. Đọc đúng eFuse của S3, trả về major * 100 + minor.
@@ -85,6 +86,7 @@ const phase = (text, tone = '') => { $('phase').textContent = text; $('phase').c
 const progress = (f) => { $('sheet').style.setProperty('--out', f); $('bar').value = f; };
 function refresh() {
   $('flash').disabled = !edition || busy || !navigator.serial;
+  $('find').disabled = busy || !navigator.serial;
   document.body.classList.toggle('busy', busy);
 }
 function explain(e) {
@@ -148,6 +150,28 @@ async function flash() {
   }
 }
 $('flash').onclick = flash;
+
+// ---- tìm mạch còn nhớ Wi-Fi cũ
+const where = (tone, ...text) => { $('where').className = tone; $('where').replaceChildren(...text); };
+$('find').onclick = async () => {
+  busy = true;
+  where('');
+  try {
+    const port = await navigator.serial.requestPort();
+    refresh();
+    where('', 'Đang hỏi mạch, có thể mất tới 30 giây…');
+    const { url, state } = await findBoard(port);
+    if (url) where('ok', 'Mạch đang ở ', Object.assign(document.createElement('a'), { href: url, textContent: url, target: '_blank', rel: 'noopener' }), '. Máy tính cần ở cùng mạng để mở.');
+    else if (state) where('err', 'Mạch đang chạy nhưng chưa vào được Wi-Fi nào. Chờ khoảng 1 phút, mạch sẽ phát PhucAn-Print-XXXX để cài lại.');
+    else where('err', 'Cổng này không trả lời. Cắm vào cổng ghi UART hoặc COM trên mạch, nhấn RST rồi tìm lại. Mạch phải đang chạy firmware Phúc An.');
+  } catch (e) {
+    console.error(e);
+    where('err', e?.name === 'NotFoundError' ? 'Chưa chọn cổng nào. Cắm mạch rồi bấm tìm lại.' : explain(e));
+  } finally {
+    busy = false;
+    refresh();
+  }
+};
 addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
 
 if (!navigator.serial) {

@@ -9,7 +9,7 @@
   import { download, fileSource, formatSize, removeFile, type StoredFile } from '../lib/files.svelte';
   import { addFilesToWork } from '../lib/process.svelte';
   import { renderPage } from '../lib/source';
-  import { go, openPrint, toast } from '../lib/ui.svelte';
+  import { askConfirm, go, openPrint, toast } from '../lib/ui.svelte';
   import { t } from '../lib/i18n.svelte';
 
   let { file, onclose }: { file: StoredFile; onclose: () => void } = $props();
@@ -59,7 +59,7 @@
   }
 
   async function del() {
-    if (!confirm(t('confirmDelOne', { name: file.name }))) return;
+    if (!(await askConfirm({ title: t('confirmDelOne', { name: file.name }), ok: t('actDelete'), danger: true }))) return;
     await removeFile(file.id);
     onclose();
   }

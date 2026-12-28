@@ -1,0 +1,45 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import logo from '../brand/phucan-logo-ngang-mau.svg';
+  import { board, watchBoard } from '../lib/board.svelte';
+  import { SHOP, SHOP_ADDR, SHOP_TEL } from '../lib/brand';
+  import { L, t } from '../lib/i18n.svelte';
+
+  onMount(watchBoard);
+</script>
+
+<h1>{L('Thông tin và hỗ trợ', 'About and support')}</h1>
+<img src={logo} alt="Cửa hàng máy tính Phúc An" width="260" height="69" />
+<address>
+  <b>{SHOP}</b><br />
+  {SHOP_ADDR}
+</address>
+<a class="btn primary big" href={`tel:${SHOP_TEL}`}>{L('Gọi', 'Call')} {SHOP_TEL.replace(/(\d{4})(\d{3})(\d{3})/, '$1.$2.$3')}</a>
+<p class="muted">
+  {t('versionLabel')} {board.status?.firmware || '—'}. {t('licenseNote')}
+</p>
+<p class="muted small">
+  {L(
+    'Phần lõi in dựa trên các dự án của Vũ Tuyển, Xuan-Son Nguyen, captdriver, foo2zjs và brlaser. Danh sách đầy đủ ở tệp NOTICE.md trong mã nguồn.',
+    'The printing core builds on projects by Vũ Tuyển and Xuan-Son Nguyen, captdriver, foo2zjs and brlaser. The full list is in NOTICE.md in the source.',
+  )}
+  <a href="https://github.com/dinhhuynhky/PhucAn-Print">{L('Xem mã nguồn', 'Source code')}</a>
+</p>
+
+<style>
+  img {
+    display: block;
+    height: auto;
+    margin: 28px 0 22px;
+  }
+  address {
+    margin-bottom: 20px;
+    font-style: normal;
+  }
+  p {
+    margin-top: 22px;
+  }
+  p + p {
+    margin-top: 10px;
+  }
+</style>

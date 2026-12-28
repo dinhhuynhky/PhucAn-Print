@@ -20,7 +20,8 @@ Thêm mã máy in: sửa `flasher/models.js`.
 
 ## Giao diện
 
-- Web panel: `web/src`. Màu và kiểu chung ở `web/src/app.css`, chữ ở `web/src/lib/i18n.svelte.ts`.
+- Web panel: `web/src`. Màu, phông, nút dùng chung với trang nạp và trang thiết lập ở `web/src/design.css`; phần riêng của web panel ở `web/src/app.css`; chữ ở `web/src/lib/i18n.svelte.ts`.
+- Bản xem thử không cần mạch: `cd web && npm run preview:ui`. Trạng thái và việc còn lại: `docs/UX-001.md`.
 - Trang nằm trong firmware (cài Wi-Fi lần đầu, IP, cập nhật, nhật ký): `src/page_style.h`.
 - Tên và địa chỉ tiệm: `src/brand.h` và `web/src/lib/brand.ts`, sửa cả hai.
 

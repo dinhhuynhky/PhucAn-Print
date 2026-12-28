@@ -1,144 +1,25 @@
-/* Paper, ink and the green of a toner drum. Flat: hairlines separate, nothing floats
-   except dialogs. Every colour used by the app is defined here. */
-:root {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-solid: #ffffff;
-  --surface-2: #f4f7f7;
-  --surface-3: #eaeff0;
-  --border: #dde4e6;
-  --border-strong: #b9c5c9;
-  --text: #17252d;
-  --muted: #586a74;
-  --accent: #0b7663;
-  --accent-strong: #085c4d;
-  --accent-text: #ffffff;
-  --accent-soft: #e3f2ee;
-  --ok: #0b7663;
-  --warn: #8a5a00;
-  --warn-soft: #fdf3dc;
-  --err: #b3302a;
-  --err-soft: #fcebe9;
-  --shadow: none;
-  --shadow-lg: 0 10px 40px rgba(23, 37, 45, 0.18);
-  --radius: 12px;
-  --radius-sm: 8px;
-  --paper: #ffffff;
-  --mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Menlo, Consolas, monospace;
-  color-scheme: light;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--text);
-  background: var(--bg);
-  -webkit-tap-highlight-color: transparent;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); }
-h1, h2, h3 { margin: 0; font-weight: 650; line-height: 1.25; }
-h1 { font-size: 1.6rem; letter-spacing: -0.015em; }
-h2 { font-size: 1.1rem; }
-h3 { font-size: 1rem; }
-p { margin: 0; }
-a { color: var(--accent); }
-button, input, select { font: inherit; color: inherit; }
-.mono { font-variant-numeric: tabular-nums; }
-.muted { color: var(--muted); }
-.small { font-size: 0.875rem; }
-.err { color: var(--err); }
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5em;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 550;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.btn:hover:not(:disabled) { background: var(--surface-2); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.btn.primary:hover:not(:disabled) { background: var(--accent-strong); }
-.btn.danger { color: var(--err); }
-.btn.danger:hover:not(:disabled) { background: var(--err-soft); }
-.btn.ghost { border-color: transparent; background: transparent; }
-.btn.big { min-height: 50px; padding: 0 1.4rem; }
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.icon-btn:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
-.icon-btn:disabled { opacity: 0.35; }
-
+@import './design.css';
+/* Only the device UI and the wizard need these. */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .card-pad { padding: 18px; }
 
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--surface-3); }
 .seg button {
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 550;
+  font-size: 0.925rem;
+  font-weight: 600;
   cursor: pointer;
 }
-.seg button.on { background: var(--surface); color: var(--accent-strong); }
+.seg button.on { background: var(--surface); color: var(--text); }
 .seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.field { display: grid; gap: 6px; min-width: 0; }
-.field > .label, .label { font-size: 0.9rem; font-weight: 600; }
-/* 16px text: iOS zooms the page into smaller inputs */
-.input {
-  width: 100%;
-  min-width: 0;
-  height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-.input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-
-.bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.bar > div { height: 100%; background: var(--accent); transition: width 0.3s; }
-.note { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.9rem; }
-.note.warn { background: var(--warn-soft); color: var(--warn); }
-.note.err { background: var(--err-soft); }
-
-/* grouped rows: settings, addresses, key/value */
-.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
-.rows > li { border-bottom: 1px solid var(--border); }
-.line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 10px 0; }
 .stack { display: grid; gap: 18px; }
-
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .empty { display: grid; justify-items: start; gap: 12px; padding: 24px; color: var(--muted); }
 .empty b { color: var(--text); }
-.row { display: flex; align-items: center; gap: 10px; }
-.wrap { flex-wrap: wrap; }
-.grow { flex: 1; min-width: 0; }
-.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}

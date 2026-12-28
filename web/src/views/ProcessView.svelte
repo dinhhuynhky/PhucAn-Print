@@ -28,7 +28,7 @@
     type ExportPaper,
     type Item,
   } from '../lib/process.svelte';
-  import { go, openPrint, openViewer, pickFiles, toast } from '../lib/ui.svelte';
+  import { askConfirm, go, openPrint, openViewer, pickFiles, toast } from '../lib/ui.svelte';
   import { t } from '../lib/i18n.svelte';
 
   let paper = $state<ExportPaper>(defaultPaper());
@@ -80,8 +80,8 @@
     setItems(work.items.filter((x) => x.id !== id));
   }
 
-  function clear() {
-    if (confirm(t('confirmClearWork'))) setItems([]);
+  async function clear() {
+    if (await askConfirm({ title: t('confirmClearWork'), ok: t('btnClearAll'), danger: true })) setItems([]);
   }
 
   async function exportIt() {
@@ -106,7 +106,6 @@
 
 <div class="head row wrap">
   <div class="grow">
-    <h1>{t('tabProcessTitle')}</h1>
     <p class="muted small">{t('procDesc')}</p>
   </div>
 </div>
@@ -266,8 +265,8 @@
     gap: 4px;
     padding: 2px 8px;
     border-radius: 12px;
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--fill);
+    color: var(--fill-text);
     font-size: 0.72rem;
     font-weight: 700;
   }
@@ -277,9 +276,12 @@
     padding: 4px;
     gap: 0;
   }
+  .tools {
+    flex-wrap: wrap;
+  }
   .tools .icon-btn {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 44px;
   }
   .export {
     display: flex;

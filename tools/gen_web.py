@@ -40,7 +40,7 @@ TYPES = {
     ".wasm": "application/wasm",
     ".woff2": "font/woff2",
 }
-SOURCES = ("src", "public", "index.html", "package.json", "package-lock.json", "vite.config.ts", "svelte.config.js",
+SOURCES = ("src", "public", "index.html", "setup.html", "package.json", "package-lock.json", "vite.config.ts", "svelte.config.js",
            "tsconfig.json")
 
 

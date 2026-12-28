@@ -121,8 +121,8 @@
     width: 22px;
     height: 22px;
     border-radius: 50%;
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--fill);
+    color: var(--fill-text);
   }
   .empty {
     padding: 30px;

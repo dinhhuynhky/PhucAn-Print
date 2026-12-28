@@ -1,17 +1,22 @@
 // node build.mjs            -> ../docs/index.html (GitHub Pages, tải firmware mới nhất từ repo)
 // node build.mjs <file>     -> một file HTML chứa sẵn firmware, dùng không cần mạng
+// node build.mjs <file> --no-firmware -> trang tải firmware từ repo, ghi ra <file> (bản xem trước)
 import { build } from 'esbuild';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { EDITIONS } from './models.js';
 process.chdir(new URL('.', import.meta.url).pathname);
-const r = await build({ entryPoints: ['app.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'chrome110' });
+const r = await build({ absWorkingDir: process.cwd(), entryPoints: ['app.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'chrome110' });
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
-let html = readFileSync('index.html', 'utf8').replace('/*APP*/', () => js);
+// Màu, chữ, nút lấy từ design system chung; font nhúng thẳng để bản một file chạy không cần mạng.
+const SRC = '../web/src/';
+const css = readFileSync(SRC + 'design.css', 'utf8').replace(/url\('\.\/(fonts\/[^']+)'\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(SRC + f).toString('base64')})`);
+const logo = readFileSync(SRC + 'brand/phucan-logo-ngang-mau.svg', 'utf8').replace('<svg', '<svg role="img" aria-label="Cửa hàng máy tính Phúc An"');
+let html = readFileSync('index.html', 'utf8').replace('/*DESIGN*/', () => css).replace('<!--LOGO-->', () => logo).replace('/*APP*/', () => js);
 const out = process.argv[2];
 let fw = '';
-if (out) {
+if (out && !process.argv.includes('--no-firmware')) {
   const all = {};
   for (const [id, e] of Object.entries(EDITIONS)) {
     const dir = `../firmware/${e.dir}/`;
