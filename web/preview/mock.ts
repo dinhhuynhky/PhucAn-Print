@@ -121,8 +121,8 @@ function setupStatus() {
 // --- update
 let checked = false;
 const update = () => ({
-  current: '25/12/2026.2', latest: checked ? '25/12/2026.2' : '', profile: 'canon', model: 'lbp2900', auto, state: 'idle',
-  message: checked ? 'Đã là bản mới nhất.' : '', notes: '', busy: false, progress: 0, available: false,
+  current: '3.0.0-RC1', currentReleased: '29/12/2026', latest: checked ? '3.0.0-RC2' : '', latestReleased: checked ? '05/01/2027' : '', profile: 'canon', model: 'lbp2900', auto, state: 'idle',
+  message: checked ? 'Đã phát hiện phiên bản mới trên GitHub! Bạn có thể bấm Tải & cài đặt ngay.' : '', notes: checked ? '- Mục thử một của bản xem thử.\n- Mục thử hai của bản xem thử.' : '', busy: false, progress: 0, available: checked,
 });
 
 const LOG = `ESP32 print server diagnostic report

@@ -2,9 +2,10 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "29/12/2026",
+  "version": "3.0.0-RC1",
+  "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2197468,
-  "sha256": "3ec834accc245bb55d67da216a903020480ccbae556da5a7c68c875cfbf91e0a",
-  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
+  "size": 2198260,
+  "sha256": "f821b832e85db12c5a9e14a6ce5f6d71d873ba861ec283897046b615d7f7722c",
+  "notes": "- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành \"Print Server ESP 32\".\n- Tên mạng mới: phucan-print.local.\n- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.\n- Trang Tổng quan gọn hơn.\n- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.\n- Chưa in thử trên máy thật."
 }

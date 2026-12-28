@@ -1,4 +1,4 @@
-// [hãng và dòng máy, bản firmware, ghi chú]. host: tên mạng trong tools/gen_local_config.py. Bản null: mạch ESP32 không in được.
+// [hãng và dòng máy, bản firmware, ghi chú]. host: tên mạng của bản 25/12/2026.2 trở về trước. Bản null: mạch ESP32 không in được.
 export const EDITIONS = {
   canon: { icon: 'laser', name: 'Canon LBP', dir: 'canon/lbp2900', host: 'canon-lbp2900-esp32', hint: 'LBP2900, 3000, 3300, 6000…' },
   hp: { icon: 'laser', name: 'HP LaserJet', dir: 'hp/p1006', host: 'hp-p1006-esp32', hint: 'P1102, P1005, P1006, M1132…' },

@@ -56,8 +56,8 @@ function choose(id, text = '') {
 // Phiên bản và cỡ firmware thật của bản đang chọn
 const seen = new Map();
 async function about(id) {
-  let text = 'Chọn máy in để xem bản firmware';
-  if (embedded && id) text = `Firmware ${embedded[id].version}, nằm sẵn trong file này`;
+  let text = 'Chọn máy in để xem bản firmware', notes = embedded && id ? embedded[id].notes : '';
+  if (embedded && id) text = `Phiên bản ${embedded[id].version}, nằm sẵn trong file này`;
   else if (id) {
     try {
       if (!seen.has(id)) {
@@ -67,13 +67,17 @@ async function about(id) {
         seen.set(id, await r.json());
       }
       const v = seen.get(id);
-      text = `Firmware ${v.version} · ${(v.size / 1048576).toFixed(1)} MB`;
+      text = `Phiên bản ${v.version}${v.released ? ` · Phát hành ${v.released}` : ''} · ${(v.size / 1048576).toFixed(1)} MB`;
+      notes = v.notes || '';
     } catch (e) {
       console.error(e);
       text = 'Chưa đọc được bản firmware. Kiểm tra Internet.';
     }
   }
-  if (id === edition) $('version').textContent = text;
+  if (id !== edition) return;
+  $('version').textContent = text;
+  $('changes').hidden = !notes;
+  $('notes').textContent = notes.replace(/^- /gm, '• ');
 }
 // Hình nét theo loại máy
 const ICONS = {

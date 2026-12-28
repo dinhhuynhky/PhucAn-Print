@@ -4,7 +4,9 @@
 import { EDITIONS } from './models.js';
 
 export const canScan = () => isSecureContext && 'targetAddressSpace' in Request.prototype;
-const names = Object.values(EDITIONS).map((e) => e.host + '.local');
+// Tên mạng (HOSTNAME trong .env.example). Mạch thứ hai trong cùng mạng tự thêm -2, -3…
+// Các tên sau là của bản cũ, tới 29/12/2026.
+const names = ['phucan-print', 'phucan-print-2', 'phucan-print-3', 'print-server-esp32', ...Object.values(EDITIONS).map((e) => e.host)].map((n) => n + '.local');
 // Dải mạng hay gặp ở router Việt Nam, dò cổng .1 và .254 để biết mình đang ở dải nào
 const NETS = ['192.168.1', '192.168.0', '192.168.100', '192.168.10', '192.168.2', '192.168.3', '192.168.18', '192.168.31', '192.168.50',
   '192.168.68', '192.168.88', '192.168.110', '192.168.123', '192.168.8', '192.168.5', '192.168.20', '10.0.0', '172.16.0'];

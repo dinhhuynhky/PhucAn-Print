@@ -14,6 +14,7 @@
 #include "mbedtls/sha256.h"
 #include "nvs.h"
 #include "usb_printer.h"
+#include "version_cmp.h"
 #include "wifi.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,7 +37,7 @@ static int progress;
 static int64_t allowed_until;
 static char state[24] = "idle",
             message[320] = "Bấm kiểm tra hoặc để máy tự kiểm tra bản mới từ GitHub.",
-            latest[32] = "", notes[640] = "";
+            latest[32] = "", released[16] = "", notes[640] = "";
 
 static void status(const char *s, const char *m, int pct) {
   taskENTER_CRITICAL(&lock);
@@ -91,38 +92,6 @@ static esp_err_t save_auto_setting(bool en) {
     err = nvs_commit(h);
   nvs_close(h);
   return err;
-}
-
-// Compares DD/MM/YYYY (with optional .rev suffix, e.g. 11/12/2026.2).
-// Falls back to string inequality for non-date version strings.
-static bool parse_date_ver(const char *s, int *y, int *m, int *d, int *rev) {
-  int dd = 0, mm = 0, yy = 0, rr = 0;
-  char tail = 0;
-  int n = sscanf(s, "%d/%d/%d.%d%c", &dd, &mm, &yy, &rr, &tail);
-  if (n == 4 && yy >= 2020 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 && rr >= 0) {
-    *y = yy; *m = mm; *d = dd; *rev = rr;
-    return true;
-  }
-  n = sscanf(s, "%d/%d/%d%c", &dd, &mm, &yy, &tail);
-  if (n == 3 && yy >= 2020 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
-    *y = yy; *m = mm; *d = dd; *rev = 0;
-    return true;
-  }
-  return false;
-}
-
-static bool version_is_newer(const char *remote, const char *current) {
-  if (!remote || !remote[0] || !current)
-    return false;
-  int ry, rm, rd, rr, cy, cm, cd, cr;
-  if (parse_date_ver(remote, &ry, &rm, &rd, &rr) &&
-      parse_date_ver(current, &cy, &cm, &cd, &cr)) {
-    if (ry != cy) return ry > cy;
-    if (rm != cm) return rm > cm;
-    if (rd != cd) return rd > cd;
-    return rr > cr;
-  }
-  return strcmp(remote, current) != 0;
 }
 
 static bool safe_bin_filename(const char *name) {
@@ -225,9 +194,10 @@ static bool fetch_version_json(char version[32], char filename[64],
     }
   }
   if (valid) {
-    const char *text = str(j, "notes");
+    const char *text = str(j, "notes"), *day = str(j, "released");
     taskENTER_CRITICAL(&lock);
     snprintf(notes, sizeof(notes), "%s", text ? text : "");
+    snprintf(released, sizeof(released), "%s", day ? day : "");
     taskEXIT_CRITICAL(&lock);
   }
   cJSON_Delete(j);
@@ -445,13 +415,14 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     return false;
   if (!strcmp(method, "GET")) {
     char st[sizeof(state)], msg[sizeof(message)], ver[sizeof(latest)],
-        note[sizeof(notes)];
+        day[sizeof(released)], note[sizeof(notes)];
     bool b, au;
     int pct;
     taskENTER_CRITICAL(&lock);
     memcpy(st, state, sizeof(st));
     memcpy(msg, message, sizeof(msg));
     memcpy(ver, latest, sizeof(ver));
+    memcpy(day, released, sizeof(day));
     memcpy(note, notes, sizeof(note));
     b = busy;
     au = auto_enabled;
@@ -460,6 +431,7 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     const char *cur = esp_app_get_description()->version;
     cJSON *j = cJSON_CreateObject();
     cJSON_AddStringToObject(j, "current", cur);
+    cJSON_AddStringToObject(j, "currentReleased", APP_RELEASE_DATE);
     cJSON_AddStringToObject(j, "profile", APP_PROFILE);
     cJSON_AddStringToObject(j, "model", APP_MODEL);
     cJSON_AddStringToObject(j, "source", APP_CLOUD_BASE APP_OTA_PATH "version.json");
@@ -467,6 +439,7 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     cJSON_AddStringToObject(j, "state", st);
     cJSON_AddStringToObject(j, "message", msg);
     cJSON_AddStringToObject(j, "latest", ver);
+    cJSON_AddStringToObject(j, "latestReleased", day);
     cJSON_AddStringToObject(j, "notes", note);
     cJSON_AddBoolToObject(j, "busy", b);
     cJSON_AddNumberToObject(j, "progress", pct);

@@ -708,7 +708,7 @@ static int report_info(char *buf,size_t cap)
     size_t addr=0,bytes=0; bool crash=esp_core_dump_image_get(&addr,&bytes)==ESP_OK;
     int n=snprintf(buf,cap,
         "ESP32 print server diagnostic report\n"
-        "Firmware: %s; built %s %s; ESP-IDF: %s\n"
+        "Firmware: %s; released " APP_RELEASE_DATE "; built %s %s; ESP-IDF: %s\n"
         "Mode: %s; uptime: %lld s; reset: %s\n"
         "USB attached: %s; VID:PID: %04x:%04x; printer: %.48s %.48s\n"
         "Selected driver: %s; supported: %s; busy: %s\n"

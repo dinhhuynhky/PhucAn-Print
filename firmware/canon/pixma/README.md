@@ -1,8 +1,13 @@
-# Canon PIXMA USB ESP 32 — 29/12/2026
+# Canon PIXMA USB ESP 32 — 3.0.0-RC1
 
-**Profile** `pixma` · **Model** `pixma`
+**Ngày phát hành** 29/12/2026 · **Profile** `pixma` · **Model** `pixma`
 
-29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật.
+- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành "Print Server ESP 32".
+- Tên mạng mới: phucan-print.local.
+- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.
+- Trang Tổng quan gọn hơn.
+- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.
+- Chưa in thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 
@@ -35,10 +40,10 @@ Nạp xong, vào Wi-Fi `PhucAn-Print-XXXX`, mở `http://192.168.4.1/setup` và 
 
 ```bash
 pio run -e canon        # hoặc hp, hp_p1008, pixma, standard, thermal
-python tools/package_firmware.py --env canon --notes "Nội dung thay đổi"
+python tools/package_firmware.py --env canon
 ```
 
-Quy ước phát triển, mã lỗi và kế hoạch màn hình: [docs/PHUCAN.md](../../../docs/PHUCAN.md).
+Các bản đã phát hành và nội dung thay đổi: [CHANGELOG.md](../../../CHANGELOG.md). Quy ước phát triển, mã lỗi và kế hoạch màn hình: [docs/PHUCAN.md](../../../docs/PHUCAN.md).
 
 ## Giấy phép
 

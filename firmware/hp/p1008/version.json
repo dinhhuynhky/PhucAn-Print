@@ -2,9 +2,10 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "29/12/2026",
+  "version": "3.0.0-RC1",
+  "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2210070,
-  "sha256": "6af9ef6cc87b29866cc684a922facedf6371b248034fa0f243fa6e2771f73da8",
-  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
+  "size": 2210846,
+  "sha256": "d11d6f61265be98b5e407139a370ea8471b0ead3e4ed8efc8cb6de6ce9aa71cd",
+  "notes": "- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành \"Print Server ESP 32\".\n- Tên mạng mới: phucan-print.local.\n- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.\n- Trang Tổng quan gọn hơn.\n- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.\n- Chưa in thử trên máy thật."
 }

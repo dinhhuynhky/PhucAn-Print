@@ -25,10 +25,10 @@ Nạp xong, vào Wi-Fi `PhucAn-Print-XXXX`, mở `http://192.168.4.1/setup` và 
 
 ```bash
 pio run -e canon        # hoặc hp, hp_p1008, pixma, standard, thermal
-python tools/package_firmware.py --env canon --notes "Nội dung thay đổi"
+python tools/package_firmware.py --env canon
 ```
 
-Quy ước phát triển, mã lỗi và kế hoạch màn hình: [docs/PHUCAN.md](docs/PHUCAN.md).
+Các bản đã phát hành và nội dung thay đổi: [CHANGELOG.md](CHANGELOG.md). Quy ước phát triển, mã lỗi và kế hoạch màn hình: [docs/PHUCAN.md](docs/PHUCAN.md).
 
 ## Giấy phép
 

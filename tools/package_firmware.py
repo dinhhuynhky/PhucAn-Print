@@ -4,7 +4,7 @@
 Outputs bootloader.bin, partitions.bin, ota_data_initial.bin, firmware.bin,
 manifest.json, version.json (used by ESP32 GitHub OTA), and SHA256SUMS.
 """
-import argparse, hashlib, json, shutil, struct
+import argparse, hashlib, json, re, shutil, struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,21 +36,27 @@ DEFAULT_BRANDS = {
 }
 
 
-RELEASE_NOTES = {"23/12/2026": {
-    "standard": "Epson L3210 dùng ESC/P Raster đen trắng thay cho driver máy in kim LQ. HP LaserJet P2035 dùng PCL5 ở 300 hoặc 600 dpi. Cả hai cần thử trên máy thật. Máy chỉ khai báo PCL3GUI sẽ không tự chọn PCL3.",
-    "hp": "Thêm HP LaserJet P2035 qua USB 03f0:5d17 hoặc tên máy, dùng PCL5 ở 300 hoặc 600 dpi. Không cần tệp .dl cho P2035. Khả năng in trên firmware máy in 20081120 chưa được xác nhận.",
-    "hp_p1008": "Bản thử nghiệm riêng cho HP LaserJet P1008 dùng XQX. Nếu dùng P2035, hãy chọn bản HP tổng hợp hoặc Standard. Bản này không bổ sung driver mới.",
-    "canon": "Bản Canon CAPT dành cho LBP2900 và các mẫu LBP tương thích. Giữ nguyên danh sách driver CAPT. Bản cập nhật này chưa được thử trên máy in thật.",
-    "pixma": "Bản Canon PIXMA dùng BJL và BJRaster3. Giữ nguyên danh sách driver PIXMA. Các mẫu G1000 và G1010 vẫn đang thử nghiệm.",
-    "thermal": "Bản cho máy in tem và hóa đơn dùng TSPL, ZPL, EPL2, CPCL, EZPL, Brother QL hoặc ESC/POS. Giữ nguyên danh sách driver máy in nhiệt."
-}}
+NOTES_MAX = 600     # bytes; the firmware keeps 640 and reads at most 2 KB of version.json
+
+
+def changelog_notes(version, released):
+    """Bullets of this version's section in CHANGELOG.md; refuses a release without one."""
+    text = (ROOT / 'CHANGELOG.md').read_text(encoding='utf-8')
+    section = re.search(rf'^## {re.escape(version)} — (.+)\n((?:(?!## ).*\n?)*)', text, re.M)
+    if not section:
+        raise SystemExit(f'CHANGELOG.md has no section for {version}')
+    if section[1].strip() != released:
+        raise SystemExit(f'CHANGELOG.md dates {version} {section[1].strip()}, CMakeLists.txt says {released}')
+    notes = '\n'.join(line for line in section[2].splitlines() if line.startswith('- '))
+    if not notes or len(notes.encode()) > NOTES_MAX:
+        raise SystemExit(f'CHANGELOG.md: {version} needs 1 to {NOTES_MAX} bytes of "- " lines, has {len(notes.encode())}')
+    return notes
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--env', default='esp32s3')
     p.add_argument('--model', default='')
-    p.add_argument('--notes', default='')
     p.add_argument('--out', default='')
     args = p.parse_args()
 
@@ -71,6 +77,13 @@ def main():
         project = app[80:112].split(b'\0', 1)[0]
         if len(app) < 288 or struct.unpack_from('<I', app, 32)[0] != 0xabcd5432 or project != expected:
             raise SystemExit('Wrong OTA application identity: refusing model package')
+        # A build without the edition's settings renames customers' printers.
+        config = (ROOT / 'tools/gen_local_config.py').read_text(encoding='utf-8')
+        name = re.search(rf'"{args.env}": {{"PRINTER_NAME": "([^"]+)"', config)[1]
+        host = re.search(r'^HOSTNAME=(\S+)', (ROOT / '.env.example').read_text(encoding='utf-8'), re.M)[1]
+        for text in (name, host):
+            if text.encode() + b'\0' not in app:
+                raise SystemExit(f'"{text}" is not in this image: built without the {args.env} settings')
 
     # Reset OTA selection on USB flashing so a previous ota_1 cannot boot instead.
     shutil.copyfile(BUILD / 'ota_data_initial.bin', OUT / 'ota_data_initial.bin')
@@ -90,6 +103,7 @@ def main():
 
     settings = json.loads((BUILD / 'flasher_args.json').read_text())['flash_settings']
     version = app[48:80].split(b'\0', 1)[0].decode('ascii')
+    released = re.search(r'set\(RELEASE_DATE "([^"]+)"\)', (ROOT / 'CMakeLists.txt').read_text(encoding='utf-8'))[1]
     fw_sha256 = hashlib.sha256(app).hexdigest()
     display_name = PROFILE_NAMES.get(args.env, 'Phúc An Print')
 
@@ -97,6 +111,7 @@ def main():
         'chip': 'esp32s3',
         'board': 'ESP32-S3 N16R8',
         'version': version,
+        'released': released,
         'physical_printer_tested': False,
         'flash_size': settings['flash_size'],
         'flash_mode': settings['flash_mode'],
@@ -118,10 +133,11 @@ def main():
         'model': model,
         'name': display_name,
         'version': version,
+        'released': released,
         'file': 'firmware.bin',
         'size': len(app),
         'sha256': fw_sha256,
-        'notes': args.notes or f"{version} — " + RELEASE_NOTES.get(version, {}).get(args.env, display_name),
+        'notes': changelog_notes(version, released),
     }
     (OUT / 'version.json').write_text(json.dumps(version_info, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
@@ -130,9 +146,9 @@ def main():
             shutil.copyfile(ROOT / name, OUT / name)
     if (ROOT / 'README.md').exists():
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
-        for link in ('README.en.md', 'firmware/', 'docs/'):
+        for link in ('README.en.md', 'CHANGELOG.md', 'firmware/', 'docs/'):
             readme = readme.replace('](' + link, '](../../../' + link)
-        intro = (f"# {display_name} — {version}\n\n"
+        intro = (f"# {display_name} — {version}\n\n**Ngày phát hành** {released} · "
                  f"**Profile** `{args.env}` · **Model** `{model}`\n\n"
                  f"{version_info['notes']}\n\n"
                  "Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. "

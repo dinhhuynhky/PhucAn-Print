@@ -2,9 +2,10 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "29/12/2026",
+  "version": "3.0.0-RC1",
+  "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2228309,
-  "sha256": "34c7bebe63a2643e01d8e468b5b279d282cb8b9bc458f319a9315f0c60ce6bc7",
-  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
+  "size": 2229085,
+  "sha256": "4ae9399eaa2d289d285f8d0b49cf177445dcdcbfa4f69f94cf6a6afda668bb97",
+  "notes": "- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành \"Print Server ESP 32\".\n- Tên mạng mới: phucan-print.local.\n- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.\n- Trang Tổng quan gọn hơn.\n- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.\n- Chưa in thử trên máy thật."
 }

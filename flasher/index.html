@@ -63,6 +63,8 @@ progress{position:absolute;width:1px;height:1px;opacity:0}
 #home:empty,#home:empty+*{margin:0}
 summary{min-height:44px;align-content:center;font-weight:600;cursor:pointer}
 details.box{padding-block:4px}
+#notes{white-space:pre-line}
+details.box p{margin:4px 0 12px;font-size:.925rem}
 details.box ol{margin:4px 0 16px;font-size:.925rem}
 pre{max-height:220px;overflow:auto;padding:12px;border-radius:var(--radius-sm);background:var(--surface-2);font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 footer{padding-block:16px 32px;border-top:1px solid var(--border);color:var(--muted);font-size:.875rem}
@@ -88,6 +90,7 @@ footer{padding-block:16px 32px;border-top:1px solid var(--border);color:var(--mu
       <p id="note" class="note" role="status" hidden></p>
       <div id="editions"></div>
       <div class="chipbox"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><div><b>ESP32-S3 N16R8</b><span id="version" role="status">Chọn máy in để xem bản firmware</span></div></div>
+      <details id="changes" class="box" hidden><summary>Nội dung thay đổi</summary><p id="notes"></p><p><a href="https://github.com/dinhhuynhky/PhucAn-Print/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Xem các bản trước</a></p></details>
       <div class="go"><button id="to2" class="btn primary big" type="button" disabled>Tiếp tục</button></div>
     </section>
     <section id="s2" class="step">

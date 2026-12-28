@@ -1,0 +1,36 @@
+# Nhật ký thay đổi
+
+Mỗi bản có một mục `## <Version> — <Ngày phát hành>`. Các gạch đầu dòng của mục được
+`tools/package_firmware.py` đưa vào `version.json`, nên đây cũng là nội dung hiện trên trang
+Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đọc, tối đa 600 byte mỗi mục.
+
+RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
+
+## 3.0.0-RC1 — 29/12/2026
+
+- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành "Print Server ESP 32".
+- Tên mạng mới: phucan-print.local.
+- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.
+- Trang Tổng quan gọn hơn.
+- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.
+- Chưa in thử trên máy thật.
+
+## 29/12/2026 — 29/12/2026
+
+- Giao diện mới UI v3 cho trang thiết lập, trang quản lý và trang nạp, có nền sáng và tối.
+- Trang nạp có công cụ tìm mạch còn nhớ Wi-Fi cũ, trong mạng hoặc qua USB.
+- Lỗi đã biết: máy in chưa đặt tên riêng bị đổi thành "Print Server ESP 32", sửa ở 3.0.0-RC1.
+- Chưa in thử trên máy thật.
+
+## 28/12/2026 — bản thử, không phát hành online
+
+- Giao diện mới ưu tiên điện thoại, dùng logo chính thức, chức năng hiện theo từng dòng máy.
+- Thiết lập Wi-Fi lần đầu trong một trang, dùng được khi chưa có Internet.
+- Đưa các trang cũ về chung một giao diện.
+
+## 25/12/2026.2 — 25/12/2026
+
+- Bản Phúc An Print đầu tiên có OTA riêng, đủ 6 bản firmware.
+- Giao diện mới sáng và gọn, thêm mã lỗi E01 đến E06 cho kỹ thuật.
+- Trang nạp firmware ngay trên trình duyệt.
+- Chưa in thử trên máy thật.

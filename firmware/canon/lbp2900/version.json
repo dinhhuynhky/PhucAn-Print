@@ -2,9 +2,10 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "29/12/2026",
+  "version": "3.0.0-RC1",
+  "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2204147,
-  "sha256": "49f0e91694e60950d652f03674a56c385f90e4ff14847c4083b34584aacb1133",
-  "notes": "29/12/2026 — Giao diện mới theo UI v3 cho trang thiết lập, trang quản lý và trang nạp. Có nền sáng và tối. Wi-Fi, IP, tên máy in được giữ nguyên. Chưa thử trên máy in thật."
+  "size": 2204923,
+  "sha256": "4ea2d7657c308f8b6f3c973864c750a89326c2364e28f9607697b6c51270f685",
+  "notes": "- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành \"Print Server ESP 32\".\n- Tên mạng mới: phucan-print.local.\n- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.\n- Trang Tổng quan gọn hơn.\n- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.\n- Chưa in thử trên máy thật."
 }

@@ -75,6 +75,9 @@
           </span>
           <ChevronRight size={22} />
         </a>
+      </div>
+      {#if active || status.hint || extra.length}
+      <div class="more">
         {#if active}
           <div class="job">
             <span class="grow">
@@ -89,6 +92,7 @@
           <p class="note {r.endsWith('-error') ? 'err' : 'warn'}">{reasonText(r)}</p>
         {/each}
       </div>
+      {/if}
     </section>
 
     <section class="acts" class:three={caps.scanner} aria-label={L('Thao tác nhanh', 'Quick actions')}>
@@ -203,7 +207,7 @@
   }
   .device {
     display: grid;
-    grid-template-columns: minmax(200px, 1fr) minmax(0, 1fr);
+    grid-template-columns: 200px minmax(0, 1fr);
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -213,19 +217,26 @@
   .art {
     display: grid;
     place-items: center;
-    padding: 24px;
+    padding: 16px;
     background: var(--hero);
   }
   .art :global(> svg) {
-    max-width: 320px;
+    max-width: 168px;
   }
   .info {
     display: grid;
     align-content: center;
     gap: 12px;
     min-width: 0;
-    min-height: 264px;
-    padding: 24px;
+    min-height: 144px;
+    padding: 16px 24px;
+  }
+  .more {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 12px;
+    padding: 16px;
+    border-top: 1px solid var(--border);
   }
   .name {
     display: flex;
@@ -347,17 +358,21 @@
   }
   @media (max-width: 600px) {
     .device {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: 112px minmax(0, 1fr);
     }
     .art {
-      padding: 12px 16px 8px;
-    }
-    .art :global(> svg) {
-      max-width: 252px;
+      padding: 8px;
     }
     .info {
+      gap: 8px;
       min-height: 0;
-      padding: 12px 16px 16px;
+      padding: 12px 12px 12px 16px;
+    }
+    .info h1 {
+      font-size: 1.25rem;
+    }
+    .act {
+      min-height: 96px;
     }
   }
 </style>

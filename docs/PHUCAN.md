@@ -3,12 +3,16 @@
 ## Phát hành và OTA
 
 Mạch đọc `firmware/<hãng>/<máy>/version.json` trên nhánh `main` của `dinhhuynhky/PhucAn-Print`
-35 giây sau khi có Wi-Fi, rồi 6 giờ một lần. **Đẩy bản có ngày mới hơn lên `main` là mọi mạch bật tự
+35 giây sau khi có Wi-Fi, rồi 6 giờ một lần. **Đẩy bản mới hơn lên `main` là mọi mạch bật tự
 cập nhật sẽ tự nạp**, kể cả mạch của khách. In thử trên máy thật trước. Làm tính năng mới ở nhánh khác.
 
-1. Tăng `PROJECT_VER` trong `CMakeLists.txt` (`DD/MM/YYYY`, thêm `.2`, `.3` nếu ra nhiều bản trong ngày).
-2. `pio run -e canon`, rồi `python tools/package_firmware.py --env canon --notes "..."`.
+1. Trong `CMakeLists.txt`, tăng `PROJECT_VER` (`X.Y.Z-RCn`, bỏ `-RCn` khi đã in đạt trên máy thật) và đặt `RELEASE_DATE`.
+   Thêm mục cùng phiên bản vào `CHANGELOG.md`; thiếu mục này thì không đóng gói được.
+2. `pio run -e canon`, rồi `python tools/package_firmware.py --env canon`.
 3. Nạp USB, in thử, commit cả thư mục `firmware/`.
+
+Thứ tự phiên bản: `3.0.0-RC1` < `3.0.0-RC2` < `3.0.0` < `3.0.1` (`src/version_cmp.h`). Đến 29/12/2026 phiên bản
+là ngày phát hành; mạch bản cũ vẫn coi bản đánh số là mới hơn. Mạch đã lên bản đánh số không quay về bản ghi ngày.
 
 Repo phải public thì OTA mới chạy. Giao mạch cho khách phải kèm giấy phép và mã nguồn đúng bản đó.
 

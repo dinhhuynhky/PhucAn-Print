@@ -31,7 +31,9 @@
   // --- OTA Update state ---
   let ota = $state<{
     current: string;
+    currentReleased?: string;
     latest: string;
+    latestReleased?: string;
     profile: string;
     model: string;
     auto: boolean;
@@ -338,8 +340,8 @@
     <section class="stack">
       {#if ota}
         <ul class="rows">
-          <li class="line"><span class="grow muted">{t('sysOtaCurVer')}</span><b class="mono">{ota.current}</b></li>
-          <li class="line"><span class="grow muted">{t('sysOtaLatestVer')}</span><b class="mono">{ota.latest || '—'}</b></li>
+          <li class="line"><span class="grow muted">{t('sysOtaCurVer')}</span><span class="ver"><b class="mono">{ota.current}</b>{#if ota.currentReleased}<span class="muted small">{L('Phát hành', 'Released')} {ota.currentReleased}</span>{/if}</span></li>
+          <li class="line"><span class="grow muted">{t('sysOtaLatestVer')}</span><span class="ver"><b class="mono">{ota.latest || '—'}</b>{#if ota.latest && ota.latestReleased}<span class="muted small">{L('Phát hành', 'Released')} {ota.latestReleased}</span>{/if}</span></li>
         </ul>
 
         <ul class="rows"><li><label class="line check">
@@ -361,7 +363,7 @@
           <p class="note">{ota.message}</p>
         {/if}
         {#if ota.notes}
-          <p class="muted small">{ota.notes}</p>
+          <div class="stack changes"><b>{L('Có gì trong bản', 'What is in')} {ota.latest}</b><p class="muted small">{ota.notes.replace(/^- /gm, '• ')}</p></div>
         {/if}
 
         <div class="row wrap">
@@ -420,6 +422,17 @@
 {/if}
 
 <style>
+  .ver {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+  }
+  .changes {
+    gap: 4px;
+  }
+  .changes p {
+    white-space: pre-line;
+  }
   .sys-wrap {
     display: grid;
     gap: 24px;

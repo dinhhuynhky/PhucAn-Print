@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16.0)
 # Keep the release version stable when rebuilding a published profile.
-set(PROJECT_VER "29/12/2026")
+# X.Y.Z, or X.Y.Z-RCn until it has printed on a real printer.
+set(PROJECT_VER "3.0.0-RC1")
+# Shown next to the version; not used to decide which one is newer.
+set(RELEASE_DATE "29/12/2026")
+add_compile_definitions(APP_RELEASE_DATE="${RELEASE_DATE}")
 set(PRINTSERVER_PROFILE "all" CACHE STRING "Printer profile: hp, hp_p1008, canon, pixma, standard, thermal, all")
 if(PRINTSERVER_PROFILE STREQUAL "hp")
   add_compile_definitions(PRINTSERVER_PROFILE_HP=1)

@@ -59,6 +59,18 @@ def c_string(s):
     return '"' + "".join(out) + '"'
 
 
+# Default printer name of each edition. Phones and computers remember the
+# printer by it: a new name makes customers add the printer again.
+PROFILE_VALUES = {
+    "canon": {"PRINTER_NAME": "Canon LBP2900 ESP 32"},
+    "pixma": {"PRINTER_NAME": "Canon PIXMA USB ESP 32"},
+    "hp": {"PRINTER_NAME": "HP LaserJet P1006 ESP 32"},
+    "hp_p1008": {"PRINTER_NAME": "HP LaserJet P1008 ESP 32"},
+    "standard": {"PRINTER_NAME": "USB Printer PCL PS ESP 32"},
+    "thermal": {"PRINTER_NAME": "Thermal TSPL ESC-POS ESP 32"},
+}
+
+
 def main():
     if not os.path.exists(LOCAL_FILE):
         shutil.copyfile(EXAMPLE_FILE, LOCAL_FILE)
@@ -71,21 +83,10 @@ def main():
         values["FIRMWARE_UPDATE_BASE_URL"] = example_values["FIRMWARE_UPDATE_BASE_URL"]
 
     try:
-        profile=env.GetProjectOption("custom_printer_profile", "all")
-    except NameError:
-        profile="all"
-    if profile == "hp_p1008":
-        values["PRINTER_NAME"] = "HP LaserJet P1008 TEST ESP 32"
-        values["HOSTNAME"] = "hp-p1008-esp32"
-    if profile in ("hp","canon"):
-        values["PRINTER_NAME"]="HP LaserJet P1006 ESP 32" if profile=="hp" else "Canon LBP2900 ESP 32"
-        values["HOSTNAME"]="hp-p1006-esp32" if profile=="hp" else "canon-lbp2900-esp32"
-    if profile in ("pixma","standard"):
-        values["PRINTER_NAME"]="Canon PIXMA USB ESP 32" if profile=="pixma" else "USB Printer PCL PS ESP 32"
-        values["HOSTNAME"]="canon-pixma-esp32" if profile=="pixma" else "usb-pcl-ps-esp32"
-    if profile == "thermal":
-        values["PRINTER_NAME"] = "Thermal TSPL ESC-POS ESP 32"
-        values["HOSTNAME"] = "thermal-printer-esp32"
+        profile = env.GetProjectOption("custom_printer_profile", "all")
+    except NameError:   # outside PlatformIO: PRINTER_PROFILE=canon python3 tools/gen_local_config.py
+        profile = os.environ.get("PRINTER_PROFILE", "all")
+    values.update(PROFILE_VALUES.get(profile, {}))
     if os.environ.get("FIRMWARE_UPDATE_BASE_URL"):
         values["FIRMWARE_UPDATE_BASE_URL"]=os.environ["FIRMWARE_UPDATE_BASE_URL"]
     update_base=values.get("FIRMWARE_UPDATE_BASE_URL", "")

@@ -30,7 +30,7 @@ if (out && !process.argv.includes('--no-firmware')) {
     if (info.profile !== id || createHash('sha256').update(readFileSync(dir + 'firmware.bin')).digest('hex') !== info.sha256) throw new Error('Sai firmware ' + id);
     const files = {};
     for (const f of ['bootloader.bin', 'partitions.bin', 'ota_data_initial.bin', 'firmware.bin']) files[f] = gzipSync(readFileSync(dir + f), { level: 9 }).toString('base64');
-    all[id] = { version: info.version, files };
+    all[id] = { version: info.version, notes: info.notes, files };
   }
   fw = `<script>globalThis.PHUCAN_FIRMWARE=${JSON.stringify(all)}</script>`;
 }
