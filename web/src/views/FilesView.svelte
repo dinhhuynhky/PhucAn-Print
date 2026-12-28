@@ -440,6 +440,7 @@
     font-size: 0.95rem;
   }
   .day-check {
+    position: relative;
     display: grid;
     place-items: center;
     width: 22px;
@@ -451,6 +452,12 @@
     color: transparent;
     cursor: pointer;
     opacity: 0.55;
+  }
+  /* a 44 px touch area around the 22 px circle */
+  .day-check::after {
+    content: '';
+    position: absolute;
+    inset: -13px;
   }
   .day-head:hover .day-check,
   .day-check.show {

@@ -28,12 +28,11 @@ async function json<T>(url: string): Promise<T | null> {
 }
 
 export async function readBoard() {
-  const [status, wifi] = await Promise.all([
-    json<SetupStatus>('/api/setup/status'),
-    json<{ connected: boolean; rssi: number; ssid: string }>('/api/wifi-signal'),
-  ]);
+  // one after the other: the board has few connections to give
+  const status = await json<SetupStatus>('/api/setup/status');
   if (status) board.status = status;
-  board.wifi = wifi;
+  const wifi = await json<{ connected: boolean; rssi: number; ssid: string }>('/api/wifi-signal');
+  if (wifi) board.wifi = wifi;
 }
 
 let users = 0;

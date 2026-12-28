@@ -7,9 +7,12 @@
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Printer from '@lucide/svelte/icons/printer';
   import JobRows from '../components/JobRows.svelte';
+  import InkRows from '../components/InkRows.svelte';
   import WifiBars from '../components/WifiBars.svelte';
   import { board, watchBoard } from '../lib/board.svelte';
+  import { caps } from '../lib/caps.svelte';
   import { device } from '../lib/device.svelte';
+  import { loadDocs } from '../lib/docs.svelte';
   import { cancelPrint, copyAddress, openToPrint, printTestPage } from '../lib/actions';
   import { printerStatus, reasonText } from '../lib/printer-status';
   import { wifiSignal } from '../lib/wifi-signal';
@@ -19,7 +22,7 @@
   const p = $derived(device.printer);
   const status = $derived(printerStatus());
   const active = $derived(p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')));
-  const ready = $derived(Boolean(device.online && p?.connected));
+  const ready = $derived(caps.connected);
   const extra = $derived((p?.reasons ?? []).filter((r) => reasonText(r) !== status.text && r !== 'offline-report'));
   const waiting = $derived((p?.jobs ?? []).filter((j) => j !== active && j.state === 'pending').length);
   const recent = $derived((p?.jobs ?? []).filter((j) => j !== active).slice(0, 3));
@@ -50,7 +53,7 @@
 <div class="home">
   <section class="sign">
     <h1>{p?.name || t('defaultStation')}</h1>
-    <p class="model">{p?.model || (device.loaded ? t('waitingUsb') : t('stConnecting'))}</p>
+    <p class="model">{caps.model || (device.loaded ? t('waitingUsb') : t('stConnecting'))}</p>
 
     <div class="status {status.tone}" role="status">
       <span class="lamp"></span>
@@ -60,6 +63,8 @@
           <span class="small sub ellipsis">{active.name}, {active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}</span>
         {:else if !device.online && device.loaded}
           <span class="small sub">{t('offlineHint')}</span>
+        {:else if status.code === 'E06' && p?.message}
+          <span class="small sub">{p.message}</span>
         {:else if device.loaded && !p?.connected}
           <span class="small sub">{t('plugUsbHint')}</span>
         {:else if waiting}
@@ -72,7 +77,10 @@
     {#each extra as r (r)}
       <p class="status also">{reasonText(r)}</p>
     {/each}
-    <button class="btn big main" onclick={() => input.click()} disabled={!ready}>
+    <button class="btn big main" onclick={() => {
+        input.click();
+        void loadDocs().catch(() => {}); // while the user is choosing
+      }} disabled={!ready}>
       <Printer size={21} />
       {t('btnPickPrint')}
     </button>
@@ -81,11 +89,18 @@
   <section class="acts" aria-label={L('Thao tác nhanh', 'Quick actions')}>
     <button class="btn" onclick={test} disabled={!ready || testing}><FileText size={18} /> {L('In trang kiểm tra', 'Print a test page')}</button>
     <a class="btn" href="#/process"><Layers size={18} /> {L('Ghép PDF', 'Combine PDF')}</a>
-    {#if device.scan?.scanner}
+    {#if caps.scanner}
       <a class="btn wide" href="#/scanner"><ScanLine size={18} /> {t('scanTitle')}</a>
     {/if}
     <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={picked} />
   </section>
+
+  {#if caps.ink.length}
+    <section>
+      <h2>{t('suppliesTitle')}</h2>
+      <InkRows />
+    </section>
+  {/if}
 
   <section class="net">
     <h2>{L('Kết nối', 'Connection')}</h2>
@@ -94,7 +109,7 @@
         <span class="grow">
           <span class="muted small">Wi-Fi</span>
           <b class="val">{wifi?.connected ? wifi.ssid || '—' : board.status?.ap ? board.status.ap_name : '—'}</b>
-          {#if signal.rssi !== null}<span class="muted small">{L(`Sóng ${strength}, ${signal.rssi} dBm`, `Signal ${strength}, ${signal.rssi} dBm`)}</span>{/if}
+          {#if signal.rssi !== null}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)}</span>{/if}
         </span>
         <WifiBars bars={signal.bars} />
       </li>

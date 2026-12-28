@@ -1,6 +1,8 @@
 <script lang="ts">
   import JobRows from '../components/JobRows.svelte';
   import { cancelPrint, openToPrint } from '../lib/actions';
+  import { caps } from '../lib/caps.svelte';
+  import { loadDocs } from '../lib/docs.svelte';
   import { device } from '../lib/device.svelte';
   import { reasonText, printerStatus } from '../lib/printer-status';
   import { openPrint, pickFiles, toast } from '../lib/ui.svelte';
@@ -12,7 +14,7 @@
     p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')),
   );
   const history = $derived((p?.jobs ?? []).filter((j) => j !== active));
-  const ready = $derived(Boolean(device.online && p?.connected));
+  const ready = $derived(caps.connected);
   const extra = $derived((p?.reasons ?? []).filter((r) => reasonText(r) !== status.text && r !== 'offline-report'));
 
   let input: HTMLInputElement;
@@ -30,6 +32,7 @@
     void openToPrint(e.dataTransfer?.files[0]);
   }
   async function saved() {
+    if (!(await loadDocs().catch(() => null))) return void toast(t('docsFail'), 'error');
     const [f] = await pickFiles(t('pickToPrint'), false);
     if (f) openPrint(f);
   }
@@ -73,7 +76,10 @@
       {:else}
         <div class="sheet">
           {#if ready || !device.loaded}
-            <button class="btn primary big" onclick={() => input.click()} disabled={!ready}>{t('btnPickPrint')}</button>
+            <button class="btn primary big" onclick={() => {
+                input.click();
+                void loadDocs().catch(() => {});
+              }} disabled={!ready}>{t('btnPickPrint')}</button>
             <p class="muted small">{t('dropDesc')}</p>
             <button class="link" onclick={saved} disabled={!ready}>{t('btnSavedFiles')}</button>
           {:else}

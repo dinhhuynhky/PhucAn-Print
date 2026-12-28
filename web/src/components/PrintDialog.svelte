@@ -8,7 +8,8 @@
   import LoaderCircle from '@lucide/svelte/icons/loader-circle';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Modal from './Modal.svelte';
-  import { device, inkSummary } from '../lib/device.svelte';
+  import { caps } from '../lib/caps.svelte';
+  import { device } from '../lib/device.svelte';
   import { fileSource, type StoredFile } from '../lib/files.svelte';
   import {
     defaultPaper,
@@ -60,7 +61,7 @@
   let gray = $state<boolean>(true);
 
   const p = $derived(device.printer);
-  const isCanon = $derived(/LBP\d{4}/i.test(p?.model || ''));
+  const isCanon = $derived(caps.capt);
   let dpi = $state<300 | 600>(!device.printer || /LBP\d{4}|TSPL|ZPL|EPL2|CPCL|EZPL|Brother QL|ESC\/POS|ESC\/P|PCL3/i.test(device.printer.model) || saved.dpi === 300 ? 300 : 600);
   let sheetIdx = $state(0);
   let previewEl: HTMLDivElement;
@@ -73,14 +74,10 @@
   let closed = false;
 
   $effect(() => {
-    if (dpi === 300 && p && !isCanon && !p.resolutions?.includes(300)) dpi = 600;
+    if (p && !caps.dpis.includes(dpi)) dpi = caps.dpis[0];
   });
 
-  const paperOptions = $derived(
-    (Object.keys(PAPERS) as PaperId[]).filter((id) =>
-      device.printer?.papers ? device.printer.papers.includes(PAPERS[id].pwg) : id === 'a4' || id === 'letter',
-    ),
-  );
+  const paperOptions = $derived(caps.papers);
   const standardPapers = $derived(paperOptions.filter((id) => PAPERS[id].group === 'standard'));
   const envelopePapers = $derived(paperOptions.filter((id) => PAPERS[id].group === 'envelope'));
   const thermalPapers = $derived(paperOptions.filter((id) => PAPERS[id].group === 'thermal'));
@@ -361,20 +358,20 @@
             <span class="label">{t('copiesLbl')}</span>
             <div class="stepper">
               <button class="icon-btn" onclick={() => (copies = Math.max(1, copies - 1))} aria-label="-"><Minus size={16} /></button>
-              <input class="input mono" type="number" min="1" max="99" bind:value={copies} aria-label={t('copiesLbl')} />
+              <input class="input mono" type="number" inputmode="numeric" min="1" max="99" bind:value={copies} aria-label={t('copiesLbl')} />
               <button class="icon-btn" onclick={() => (copies = Math.min(99, copies + 1))} aria-label="+"><Plus size={16} /></button>
             </div>
           </div>
 
+          {#if caps.dpis.length > 1}
           <div class="field">
             <span class="label">{t('dpiLbl')}</span>
             <div class="seg">
-              {#if p?.resolutions?.includes(300) || isCanon}
-                <button class:on={dpi === 300} onclick={() => (dpi = 300)}>{t('dpiFast')}</button>
-              {/if}
+              <button class:on={dpi === 300} onclick={() => (dpi = 300)}>{t('dpiFast')}</button>
               <button class:on={dpi === 600} onclick={() => (dpi = 600)}>{t('dpiSharp')}</button>
             </div>
           </div>
+          {/if}
         </div>
 
         {#if count > 1}
@@ -529,7 +526,7 @@
       {#if blocker}
         <span class="err">{blocker}</span>
       {:else}
-        <span class="muted">{[PAPERS[paper].name, `${dpi} dpi`, inkSummary(p)].filter(Boolean).join(', ')}</span>
+        <span class="muted">{[PAPERS[paper].name, `${dpi} dpi`].filter(Boolean).join(', ')}</span>
       {/if}
     </div>
     <button class="btn" onclick={close}>{phase === 'setup' ? t('btnClose') : t('btnHide')}</button>
@@ -568,7 +565,7 @@
     position: relative;
     width: 100%;
     max-width: 340px;
-    max-height: 58vh;
+    max-height: 58dvh;
     background: var(--paper);
     border: 1px solid rgba(24, 29, 27, 0.18);
     box-shadow: 0 6px 22px rgba(24, 29, 27, 0.14);
@@ -722,9 +719,10 @@
     gap: 4px;
     border: 1px solid var(--border-strong);
     background: var(--surface);
-    padding: 3px 8px;
-    border-radius: 6px;
-    font-size: 0.82rem;
+    min-height: 44px;
+    padding: 3px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
   }
@@ -735,6 +733,7 @@
     gap: 10px;
   }
   .slider-row input[type='range'] {
+    min-height: 44px;
     accent-color: var(--accent);
     width: 100%;
   }

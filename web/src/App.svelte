@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BRAND } from './lib/brand';
-  import { onMount, type Component } from 'svelte';
+  import { onMount } from 'svelte';
   import { AudioAlerts } from './lib/audio-alerts';
   import House from '@lucide/svelte/icons/house';
   import Printer from '@lucide/svelte/icons/printer';
@@ -14,47 +14,53 @@
   import GeneralView from './views/GeneralView.svelte';
   import AboutView from './views/AboutView.svelte';
   import Toasts from './components/Toasts.svelte';
-  import PrintDialog from './components/PrintDialog.svelte';
-  import Viewer from './components/Viewer.svelte';
-  import FilePicker from './components/FilePicker.svelte';
   import PrintView from './views/PrintView.svelte';
   import SettingsView from './views/SettingsView.svelte';
   import PrinterInfoView from './views/PrinterInfoView.svelte';
   import GuideView from './views/GuideView.svelte';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import FilesView from './views/FilesView.svelte';
-  import ProcessView from './views/ProcessView.svelte';
+  import TechView from './views/TechView.svelte';
   import SystemView from './views/SystemView.svelte';
   import { board } from './lib/board.svelte';
+  import { caps } from './lib/caps.svelte';
+  import { docs as documents, loadDocs } from './lib/docs.svelte';
+  import { loadFonts } from './lib/fonts';
   import { connect, device, onState } from './lib/device.svelte';
-  import { loadFiles } from './lib/files.svelte';
-  import { loadWork } from './lib/process.svelte';
   import { ui, toast } from './lib/ui.svelte';
   import { i18n, L, t } from './lib/i18n.svelte';
 
   const DOCS = ['files', 'process', 'scanner'] as const;
-  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'guide', 'diagnostics', 'general', 'about'] as const;
+  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'guide', 'tech', 'diagnostics', 'general', 'about'] as const;
   const ROUTES = ['home', 'connect', 'printer', ...DOCS, ...SETTINGS] as const;
   type Route = (typeof ROUTES)[number];
   type Tab = 'home' | 'printer' | 'files' | 'settings';
 
-  const hasScanner = $derived(Boolean(device.scan?.scanner));
-  let ScannerComp = $state.raw<Component | null>(null);
-  let scanSyncReady = false;
+  const hasScanner = $derived(caps.scanner);
 
+  // First the overview with live data, then the fonts, then the documents chunk.
+  let settled = false;
   $effect(() => {
-    if (hasScanner && !scanSyncReady) {
-      scanSyncReady = true;
-      void import('./lib/scan.svelte').then((m) => m.initScanSync());
-    }
+    if (!device.loaded || settled) return;
+    settled = true;
+    setTimeout(() => void loadFonts().then(() => loadDocs()).catch(() => {}), 300);
   });
-
+  let opened = false;
   $effect(() => {
-    if (hasScanner && current === 'scanner' && !ScannerComp) {
-      void import('./views/ScannerView.svelte').then((m) => {
-        ScannerComp = m.default;
-      });
-    }
+    const m = documents.mod;
+    if (!m || opened) return;
+    opened = true;
+    void m.loadFiles();
+    m.loadWork();
+  });
+  let scanSync = false;
+  $effect(() => {
+    if (!hasScanner || !documents.mod || scanSync) return;
+    scanSync = true;
+    documents.mod.initScanSync();
+  });
+  // opened straight on a document page: do not wait for the board
+  $effect(() => {
+    if (inDocs) void loadDocs().catch(() => {});
   });
 
   const tabs = $derived([
@@ -182,6 +188,7 @@
     wide.addEventListener('change', on);
     return () => wide.removeEventListener('change', on);
   });
+  const inTech = $derived(current === 'network' || current === 'diagnostics');
   const page = $derived<Route>(current === 'settings' && split ? 'printer-info' : current);
 
   onMount(() => {
@@ -191,8 +198,6 @@
     };
     addEventListener('hashchange', onHash);
     connect();
-    loadFiles();
-    loadWork();
     return () => removeEventListener('hashchange', onHash);
   });
 
@@ -233,20 +238,19 @@
   <main class:split={inSettings && split} class:reading={(inSettings && !split) || current === 'connect'}>
     {#if inSettings}
       {#if split || current === 'settings'}
-        <SettingsView current={split ? page : ''} />
+        <SettingsView current={split ? (inTech ? 'tech' : page) : ''} />
       {:else}
-        <a class="back" href="#/settings"><ArrowLeft size={18} /> {t('tabSettings')}</a>
+        <a class="back" href={inTech ? '#/tech' : '#/settings'}><ArrowLeft size={18} /> {inTech ? L('Dành cho kỹ thuật', 'For technicians') : t('tabSettings')}</a>
       {/if}
       {#if page !== 'settings'}
         <div class="detail">
           {#if page === 'printer-info'}
             <PrinterInfoView />
-          {:else if page === 'setup' || page === 'network'}
-            <SystemView tab="setup" />
-            <div class="next"><SystemView tab="network" /></div>
           {:else if page === 'print-defaults'}
             <PrintDefaultsView />
-          {:else if page === 'update' || page === 'diagnostics'}
+          {:else if page === 'tech'}
+            <TechView />
+          {:else if page === 'setup' || page === 'network' || page === 'update' || page === 'diagnostics'}
             <SystemView tab={page} />
           {:else if page === 'guide'}
             <GuideView />
@@ -269,12 +273,20 @@
           <a href={'#/' + d.id} aria-current={current === d.id ? 'page' : undefined}>{d.label}</a>
         {/each}
       </nav>
-      {#if current === 'files'}
-        <FilesView />
-      {:else if current === 'process'}
-        <ProcessView />
-      {:else if ScannerComp}
-        <ScannerComp />
+      {#if documents.mod}
+        {@const m = documents.mod}
+        {#if current === 'files'}
+          <m.FilesView />
+        {:else if current === 'process'}
+          <m.ProcessView />
+        {:else}
+          <m.ScannerView />
+        {/if}
+      {:else if documents.failed}
+        <div class="note warn">{t('docsFail')}</div>
+        <button class="btn again" onclick={() => loadDocs().catch(() => {})}>{L('Thử lại', 'Try again')}</button>
+      {:else}
+        <p class="muted" role="status">{L('Đang mở…', 'Opening…')}</p>
       {/if}
     {:else}
       <HomeView />
@@ -282,14 +294,17 @@
   </main>
 </div>
 
-{#if ui.printFile}
-  <PrintDialog file={ui.printFile} onclose={() => (ui.printFile = null)} />
-{/if}
-{#if ui.viewFile}
-  <Viewer file={ui.viewFile} onclose={() => (ui.viewFile = null)} />
-{/if}
-{#if ui.picker}
-  <FilePicker {...ui.picker} onclose={() => (ui.picker = null)} />
+{#if documents.mod}
+  {@const m = documents.mod}
+  {#if ui.printFile}
+    <m.PrintDialog file={ui.printFile} onclose={() => (ui.printFile = null)} />
+  {/if}
+  {#if ui.viewFile}
+    <m.Viewer file={ui.viewFile} onclose={() => (ui.viewFile = null)} />
+  {/if}
+  {#if ui.picker}
+    <m.FilePicker {...ui.picker} onclose={() => (ui.picker = null)} />
+  {/if}
 {/if}
 {#if ui.ask}
   <AskDialog />
@@ -312,6 +327,7 @@
   }
   .brand {
     display: inline-flex;
+    min-height: 44px;
     align-items: center;
     gap: 12px;
     color: inherit;
@@ -343,6 +359,8 @@
     background: var(--surface-2);
   }
   .main-nav a {
+    min-width: 44px;
+    justify-content: center;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -382,10 +400,8 @@
     gap: 56px;
     align-items: start;
   }
-  .next {
-    margin-top: 40px;
-    padding-top: 32px;
-    border-top: 1px solid var(--border);
+  .again {
+    margin-top: 12px;
   }
   .back {
     display: inline-flex;
@@ -425,7 +441,7 @@
     header {
       position: static;
       width: auto;
-      padding: max(10px, env(safe-area-inset-top)) var(--pad) 10px;
+      padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px;
     }
     .plate {
       width: 40px;
@@ -456,6 +472,9 @@
       min-height: 54px;
       padding: 0;
       font-size: 0.8rem;
+    }
+    :global(html[data-kb]) .main-nav {
+      display: none;
     }
     .main-nav a:hover,
     .main-nav a.on {

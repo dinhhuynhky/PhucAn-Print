@@ -294,7 +294,7 @@
 {:else if tab === 'network'}
   <div class="sys-wrap">
     <div class="sys-head">
-      <h2>{t('sysNetTitle')}</h2>
+      <h1>{t('sysNetTitle')}</h1>
       <p class="muted small">{t('sysNetDesc')}</p>
     </div>
 
@@ -340,7 +340,6 @@
         <ul class="rows">
           <li class="line"><span class="grow muted">{t('sysOtaCurVer')}</span><b class="mono">{ota.current}</b></li>
           <li class="line"><span class="grow muted">{t('sysOtaLatestVer')}</span><b class="mono">{ota.latest || '—'}</b></li>
-          <li class="line"><span class="grow muted">{t('sysOtaProfile')}</span><b>{ota.profile} / {ota.model}</b></li>
         </ul>
 
         <label class="row check">
@@ -429,6 +428,9 @@
   }
   .info {
     display: grid;
+  }
+  .check {
+    min-height: 44px;
   }
   .check input {
     width: 22px;

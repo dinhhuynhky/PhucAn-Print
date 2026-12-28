@@ -2,10 +2,6 @@
    (both through app.css) and the web flasher (flasher/build.mjs inlines it).
    Colours come from the official brand sheet; the P logo is never recoloured or redrawn.
    Everything is served from the board: no CDN. */
-@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; font-display: swap; src: url('./fonts/vietnamese-400.woff2') format('woff2'); unicode-range: U+D,U+20,U+A0,U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+306,U+308-309,U+31B,U+323,U+1EA0-1EF9,U+20AB; }
-@font-face { font-family: 'Be Vietnam Pro'; font-weight: 400; font-display: swap; src: url('./fonts/latin-400.woff2') format('woff2'); unicode-range: U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-304,U+308-309,U+323,U+1EA0-1EA1,U+1EA4-1EAD,U+1EB8-1EB9,U+1EBE-1EC7,U+1ECC-1ECD,U+1ED0-1ED9,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
-@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; font-display: swap; src: url('./fonts/vietnamese-600.woff2') format('woff2'); unicode-range: U+D,U+20,U+A0,U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+300-301,U+303-304,U+306,U+308-309,U+31B,U+323,U+1EA0-1EF9,U+20AB; }
-@font-face { font-family: 'Be Vietnam Pro'; font-weight: 600; font-display: swap; src: url('./fonts/latin-600.woff2') format('woff2'); unicode-range: U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-304,U+308-309,U+323,U+1EA0-1EA1,U+1EA4-1EAD,U+1EB8-1EB9,U+1EBE-1EC7,U+1ECC-1ECD,U+1ED0-1ED9,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215; }
 :root {
   /* brand sheet */
   --brand-orange: #ee9a3a;
@@ -46,6 +42,7 @@
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  --kb: 0px; /* on-screen keyboard: lib/viewport.ts */
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }

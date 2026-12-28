@@ -3,11 +3,26 @@
 // The surrounding page (shell.html) picks the scene with postMessage.
 import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
 
-type Scene = 'ready' | 'printing' | 'paper' | 'usb' | 'offline' | 'scanner' | 'wrong-password' | 'lost';
+type Scene = 'ready' | 'printing' | 'paper' | 'usb' | 'offline' | 'wrong-password' | 'lost';
 let scene: Scene = 'ready';
 
+// What each firmware edition reports, copied from GET /api/state of the real server code
+// (host/airprint_host with PRINTER_DRIVER=…). Paper names: components/printers/*.c.
+const OFFICE = ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'na_legal_8.5x14in', 'jis_b5_182x257mm', 'na_executive_7.25x10.5in', 'iso_a5_148x210mm', 'iso_a6_105x148mm'];
+const ENVELOPES = ['iso_dl_110x220mm', 'iso_c5_162x229mm', 'na_number-10_4.125x9.5in', 'na_monarch_3.875x7.5in'];
+const MODELS = {
+  lbp2900: { model: 'Canon LBP2900 (CAPT)', name: 'Canon LBP2900 ESP 32', papers: [...OFFICE, 'prc_16k_146x215mm', ...ENVELOPES, 'na_index-3x5_3x5in'], resolutions: [300], jobLimit: 3 },
+  p1006: { model: 'HP LaserJet P1006 (XQX)', name: 'HP P1006 ESP 32', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'iso_a5_148x210mm', 'iso_a6_105x148mm'], resolutions: [300], jobLimit: 1 },
+  p1102: { model: 'HP LaserJet Professional P1102 (ZjStream)', name: 'HP P1102 ESP 32', papers: [...OFFICE, ...ENVELOPES], resolutions: [300], jobLimit: 1 },
+  brother: { model: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW', name: 'Brother ESP 32', papers: OFFICE, resolutions: [300, 600], jobLimit: 1 },
+  tspl: { model: 'TSPL2 Thermal Label (203 dpi)', name: 'Máy in tem ESP 32', papers: ['oe_4x6_4x6in', 'om_100x100_100x100mm', 'om_75x100_75x100mm', 'om_80x80_80x80mm', 'om_50x30_50x30mm'], resolutions: [300], jobLimit: 1 },
+  mg2500: { model: 'Canon MG2500 series', name: 'Canon MG2500 ESP 32', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in'], resolutions: [300, 600], jobLimit: 1 },
+};
+let kind: keyof typeof MODELS = 'lbp2900';
+
 const now = () => Math.floor(Date.now() / 1000);
-let name = 'Canon LBP2900 ESP 32';
+let named = '';
+const name = () => named || MODELS[kind].name;
 let auto = true;
 let mode = 'dhcp';
 let next = 12;
@@ -24,26 +39,29 @@ function printer(): PrinterState {
     scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 2, bytes: 640000, time: now() } : null;
   const active = demo ?? running ?? null;
   const connected = scene !== 'usb';
-  const pixma = scene === 'scanner';
+  const m = MODELS[kind];
   return {
-    name,
-    model: connected ? (pixma ? 'Canon MG2500 series' : 'Canon LBP2900') : '',
+    name: name(),
+    model: m.model, // the firmware sends it with no printer attached too
     connected,
     state: active ? 'processing' : 'idle',
-    message: '',
-    reasons: scene === 'paper' ? ['media-empty-error'] : connected ? [] : ['offline-report'],
-    papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'iso_a5_148x210mm'],
-    resolutions: pixma ? [300, 600] : [600],
-    supplies: pixma ? [{ name: 'Đen', color: '#000000', level: 60 }, { name: 'Màu', color: '#17669e', level: 35 }] : [],
+    message: scene === 'paper' ? 'Out of paper' : connected ? 'Ready' : 'Printer not connected',
+    reasons: scene === 'paper' ? ['media-empty-error'] : [],
+    papers: m.papers,
+    resolutions: m.resolutions,
+    supplies:
+      kind === 'mg2500' && connected
+        ? [{ name: 'Black', color: '#000000', level: 60 }, { name: 'Color', color: '#00FFFF#FF00FF#FFFF00', level: 35 }]
+        : [],
     active: active?.id ?? 0,
-    jobCount: 0,
-    jobLimit: 4,
+    jobCount: active ? 1 : 0,
+    jobLimit: m.jobLimit,
     jobs: [...(demo ? [demo] : []), ...mine, ...past],
   };
 }
 function scan(): ScanState {
   return {
-    scanner: scene === 'scanner', state: 'idle', mode: 'last', id: '', source: 'web', dpi: 150, paper: 'a4', width: 0, height: 0, lines: 0,
+    scanner: kind === 'mg2500' && scene !== 'usb', state: 'idle', mode: 'last', id: '', source: 'web', dpi: 150, paper: 'a4', width: 0, height: 0, lines: 0,
     bytes: 0, elapsed: 0, recent: false, error: '', last: 0, last_id: '', last_paper: '', last_dpi: 0, button: { dpi: 150, paper: 'a4' },
   };
 }
@@ -87,7 +105,7 @@ function setupStatus() {
   }
   return {
     connected: joined && !joining, pending: !!joining, ap: !joined, busy: false, error: failed,
-    ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '25/12/2026.2', hostname: 'canon-lbp2900-esp32',
+    ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '25/12/2026.2',
   };
 }
 
@@ -139,7 +157,7 @@ window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   const path = new URL(url, location.href).pathname;
   const post = init?.method === 'POST';
-  if (!/^\/(api|ipp|scan|diagnostics)/.test(path)) return real(input, init);
+  if (!/^\/(api|ipp|scan|diagnostics|hp-firmware)/.test(path)) return real(input, init);
   await new Promise((r) => setTimeout(r, path === '/api/setup/scan' ? 1100 : 180));
   if (scene === 'offline' || (scene === 'lost' && joining && path.startsWith('/api/setup/status'))) throw new TypeError('Failed to fetch');
   const body = post && typeof init?.body === 'string' ? JSON.parse(init.body) : {};
@@ -172,10 +190,10 @@ window.fetch = async (input, init) => {
       return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
     case '/api/printer-name':
       if (post) {
-        name = body.name || 'Canon LBP2900 ESP 32';
+        named = body.name;
         push();
       }
-      return reply({ name, default: 'Canon LBP2900 ESP 32' });
+      return reply({ name: name(), default: MODELS[kind].name });
     case '/api/update':
       if (post) {
         if (body.action === 'auto') auto = body.enabled;
@@ -185,6 +203,8 @@ window.fetch = async (input, init) => {
       return reply(update());
     case '/api/reboot':
       return reply({ ok: true });
+    case '/hp-firmware':
+      return reply('Đã lưu. Tắt/bật máy in rồi kết nối lại USB với ESP trước khi in thử.');
     case '/diagnostics.txt':
       return reply(LOG);
     case '/ipp/print':
@@ -232,9 +252,18 @@ Object.assign(window, { XMLHttpRequest: PretendXhr });
 addEventListener('message', (e) => {
   if (e.source !== parent || typeof e.data?.scene !== 'string') return;
   scene = e.data.scene;
+  if (e.data.model in MODELS) kind = e.data.model;
   push();
 });
 parent.postMessage({ ready: true }, '*');
+
+// files the board would serve: there is no board here
+document.addEventListener('click', (e) => {
+  const a = (e.target as Element).closest?.('a[href^="/"]');
+  if (!a) return;
+  e.preventDefault();
+  void import('../src/lib/ui.svelte').then((m) => m.toast('Bản xem thử không tải tệp này được.'));
+});
 
 // Two sample files, so that Tài liệu does not open empty.
 if (!location.pathname.endsWith('setup.html')) {

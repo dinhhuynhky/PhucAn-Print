@@ -22,6 +22,11 @@ export async function renderTestSheet(opts: {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
 
+  if (PAPERS[paper].wIn < 5) {
+    drawLabel(ctx, W, H, [opts.printerName, opts.model, `${PAPERS[paper].mm}, ${dpi} dpi`, new Date().toLocaleString('vi-VN')]);
+    return encode(ctx, W, H, dpi);
+  }
+
   const m = Math.round(90 * s);
   const innerW = W - m * 2;
   const innerH = H - m * 2;
@@ -147,7 +152,36 @@ export async function renderTestSheet(opts: {
     ctx.stroke();
   }
 
-  // Encode to URF line by line in bands so memory stays light
+  return encode(ctx, W, H, dpi);
+}
+
+// Labels and receipts: a frame to check the edges, the details, a density ramp.
+function drawLabel(ctx: CanvasRenderingContext2D, W: number, H: number, lines: string[]) {
+  const m = Math.round(W * 0.05);
+  const h = Math.min(H, W * 1.5) - m * 2; // a receipt roll is long: keep to its top
+  const size = Math.round(Math.min(W * 0.052, h * 0.085));
+  ctx.fillStyle = ctx.strokeStyle = '#000';
+  ctx.lineWidth = Math.max(2, Math.round(W * 0.005));
+  ctx.strokeRect(m, m, W - m * 2, h);
+  const x = m * 2;
+  const w = W - x * 2;
+  let y = m + size * 1.7;
+  ctx.font = `700 ${Math.round(size * 1.25)}px system-ui, sans-serif`;
+  ctx.fillText('PHÚC AN PRINT', x, y, w);
+  ctx.font = `400 ${size}px system-ui, sans-serif`;
+  for (const line of lines) ctx.fillText(line, x, (y += size * 1.45), w);
+  y += size * 0.8;
+  const ramp = Math.min(size * 3, m + h - y - m / 2);
+  for (let i = 0; i < 6; i++) {
+    const shade = Math.round(255 - (i / 5) * 255);
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+    ctx.fillRect(x + (i * w) / 6, y, w / 6, ramp);
+    ctx.strokeRect(x + (i * w) / 6, y, w / 6, ramp);
+  }
+}
+
+// To URF line by line in bands so memory stays light
+function encode(ctx: CanvasRenderingContext2D, W: number, H: number, dpi: 300 | 600): Blob {
   const enc = new UrfLineEncoder(W, true);
   const parts: BlobPart[] = [
     urfFileHeader(1) as BlobPart,
@@ -160,6 +194,6 @@ export async function renderTestSheet(opts: {
     for (const c of enc.take()) parts.push(c as BlobPart);
   }
   for (const c of enc.finish()) parts.push(c as BlobPart);
-  canvas.width = canvas.height = 1;
+  ctx.canvas.width = ctx.canvas.height = 1;
   return new Blob(parts);
 }

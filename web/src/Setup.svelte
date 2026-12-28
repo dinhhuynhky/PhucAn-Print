@@ -19,6 +19,7 @@
   import NetworkList, { type Network } from './components/NetworkList.svelte';
   import AskDialog from './components/AskDialog.svelte';
   import type { SetupStatus } from './lib/board.svelte';
+  import { loadFonts } from './lib/fonts';
   import { copyText } from './lib/clipboard';
   import { askConfirm, ui } from './lib/ui.svelte';
   import { AP_PREFIX, SHOP_TEL } from './lib/brand';
@@ -81,6 +82,7 @@
     } catch {
       /* the next step asks again */
     }
+    void loadFonts();
   });
 
   function go(s: Step) {
@@ -197,11 +199,16 @@
       <button class="btn primary big block" onclick={() => go('network')}>{L('Bắt đầu', 'Start')}</button>
       <div class="foot small">
         <button class="link" onclick={() => setLang(i18n.lang === 'vi' ? 'en' : 'vi')}>{i18n.lang === 'vi' ? 'English' : 'Tiếng Việt'}</button>
-        <a href="/diagnostics">{L('Nhật ký kỹ thuật', 'Technical log')}</a>
-        <button class="link" onclick={handover}>{L('Xóa Wi-Fi để bàn giao', 'Erase Wi-Fi for handover')}</button>
       </div>
-      {#if handed}<p class="note" role="status">{handed}</p>{/if}
-      <p class="muted small">{apName}{status?.firmware ? `, ${L('phiên bản', 'version')} ${status.firmware}` : ''}</p>
+      <details class="small">
+        <summary>{L('Dành cho kỹ thuật', 'For technicians')}</summary>
+        <p class="muted">{apName}{status?.firmware ? `, ${L('phiên bản', 'version')} ${status.firmware}` : ''}</p>
+        <div class="foot">
+          <a href="/diagnostics.txt">{L('Nhật ký', 'Log')}</a>
+          <button class="link" onclick={handover}>{L('Xóa Wi-Fi để bàn giao', 'Erase Wi-Fi for handover')}</button>
+        </div>
+        {#if handed}<p class="note" role="status">{handed}</p>{/if}
+      </details>
     </main>
   {:else}
     <header>
@@ -247,7 +254,7 @@
           >
             <label class="field">
               <span class="label">{L('Tên Wi-Fi', 'Wi-Fi name')}</span>
-              <input class="input" bind:value={ssid} maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <input class="input" enterkeyhint="next" bind:value={ssid} maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" />
             </label>
             <button class="btn primary big block" disabled={!ssidOk}>{L('Tiếp tục', 'Continue')}</button>
           </form>
@@ -269,7 +276,7 @@
           <div class="field">
             <label class="label" for="pass">{L('Mật khẩu Wi-Fi', 'Wi-Fi password')}</label>
             <div class="secret">
-              <input id="pass" class="input" type={shown ? 'text' : 'password'} bind:value={password} maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" />
+              <input id="pass" class="input" enterkeyhint="next" type={shown ? 'text' : 'password'} bind:value={password} maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" />
               <button type="button" class="icon-btn" onclick={() => (shown = !shown)} aria-label={shown ? L('Ẩn mật khẩu', 'Hide password') : L('Hiện mật khẩu', 'Show password')}>
                 {#if shown}<EyeOff size={20} />{:else}<Eye size={20} />{/if}
               </button>
@@ -291,7 +298,7 @@
         >
           <label class="field">
             <span class="label">{L('Tên máy in', 'Printer name')}</span>
-            <input class="input" bind:value={name} placeholder={L('Ví dụ: Máy in quầy thu ngân', 'For example: Front desk printer')} autocomplete="off" />
+            <input class="input" enterkeyhint="go" bind:value={name} placeholder={L('Ví dụ: Máy in quầy thu ngân', 'For example: Front desk printer')} autocomplete="off" />
             {#if name.trim() && !nameOk}<span class="small err">{L('Tên quá dài, hãy rút ngắn lại.', 'Too long, please shorten it.')}</span>{/if}
           </label>
           <button class="btn primary big block" disabled={!nameOk}>{L('Lưu và kết nối', 'Save and connect')}</button>
@@ -304,7 +311,7 @@
             <li>{L('Vào phần Wi-Fi của điện thoại.', 'Open the phone’s Wi-Fi settings.')}</li>
             <li>{L('Còn thấy', 'If you still see')} <b>{apName}</b> {L('thì chọn lại rồi quay về trang này để xem kết quả.', 'join it again and come back here for the result.')}</li>
             <li>
-              {L('Không thấy nữa là mạch đã vào Wi-Fi. Chuyển điện thoại sang', 'If it is gone, the board has joined. Switch the phone to')} <b>{ssid}</b>{#if host}{L(' rồi mở', ' and open')} <a href={`http://${host}/`}>http://{host}/</a>{/if}.
+              {L('Không thấy nữa là mạch đã vào Wi-Fi. Chuyển điện thoại sang', 'If it is gone, the board has joined. Switch the phone to')} <b>{ssid}</b>{#if host}{L(' rồi mở', ' and open')} <a href={`http://${host}/`}>http://{host}/</a>{:else}{L(', bấm In trong ảnh hoặc tệp và chọn', ', tap Print on a photo or file and choose')} <b>{name.trim()}</b>{/if}.
             </li>
           </ol>
           <p class="wait small muted"><LoaderCircle class="spin" size={18} /> {L('Vẫn đang thử liên lạc lại…', 'Still trying to reach it…')}</p>
@@ -349,6 +356,15 @@
 {#if ui.ask}<AskDialog />{/if}
 
 <style>
+  summary {
+    min-height: 44px;
+    align-content: center;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  details .foot {
+    justify-content: flex-start;
+  }
   .wizard {
     display: flex;
     flex-direction: column;

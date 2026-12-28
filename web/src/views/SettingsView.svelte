@@ -5,7 +5,7 @@
   import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
   import CloudDownload from '@lucide/svelte/icons/cloud-download';
   import Lightbulb from '@lucide/svelte/icons/lightbulb';
-  import ScrollText from '@lucide/svelte/icons/scroll-text';
+  import Wrench from '@lucide/svelte/icons/wrench';
   import Volume2 from '@lucide/svelte/icons/volume-2';
   import RotateCw from '@lucide/svelte/icons/rotate-cw';
   import Info from '@lucide/svelte/icons/info';
@@ -17,18 +17,18 @@
 
   const groups = $derived([
     [
-      { id: 'printer-info', icon: Printer, label: L('Máy in và kết nối', 'Printer and connection'), hint: L('Tên máy in, trang thử, địa chỉ', 'Name, test page, addresses') },
-      { id: 'setup', icon: Wifi, label: L('Wi-Fi và địa chỉ IP', 'Wi-Fi and IP address'), hint: L('Đổi mạng, giữ IP cố định', 'Change network, keep the IP fixed') },
+      { id: 'printer-info', icon: Printer, label: L('Máy in', 'Printer'), hint: L('Tên máy in, trang thử, khổ giấy', 'Name, test page, paper') },
+      { id: 'setup', icon: Wifi, label: 'Wi-Fi', hint: L('Đổi mạng Wi-Fi cho mạch', 'Move the board to another network') },
       { id: 'print-defaults', icon: SlidersHorizontal, label: L('Cài đặt in', 'Print settings'), hint: L('Khổ giấy, lề, độ đậm', 'Paper, margins, darkness') },
-    ],
-    [
-      { id: 'update', icon: CloudDownload, label: L('Hệ thống và cập nhật', 'System and updates'), hint: L('Phiên bản, tự cập nhật', 'Version, automatic updates') },
-      { id: 'guide', icon: Lightbulb, label: L('Đèn báo và nút BOOT', 'Light and BOOT button'), hint: L('Ý nghĩa màu đèn, cách bấm nút', 'What the colours and presses mean') },
-      { id: 'diagnostics', icon: ScrollText, label: t('sysLogsTitle'), hint: t('sysLogsDesc') },
-    ],
-    [
       { id: 'general', icon: Volume2, label: L('Âm báo và ngôn ngữ', 'Sounds and language'), hint: L('Tiếng Việt, English', 'Tiếng Việt, English') },
+    ],
+    [
+      { id: 'guide', icon: Lightbulb, label: L('Đèn báo và nút BOOT', 'Light and BOOT button'), hint: L('Ý nghĩa màu đèn, cách bấm nút', 'What the colours and presses mean') },
+      { id: 'update', icon: CloudDownload, label: L('Hệ thống và cập nhật', 'System and updates'), hint: L('Phiên bản, tự cập nhật', 'Version, automatic updates') },
+    ],
+    [
       { id: 'about', icon: Info, label: L('Thông tin và hỗ trợ', 'About and support'), hint: L('Gọi cửa hàng, giấy phép', 'Call the shop, licence') },
+      { id: 'tech', icon: Wrench, label: L('Dành cho kỹ thuật', 'For technicians'), hint: L('IP, địa chỉ in, nhật ký', 'IP, print addresses, log') },
     ],
   ]);
 

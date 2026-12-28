@@ -43,6 +43,9 @@
 
 <style>
   dialog {
+    inset: 0 0 var(--kb);
+    margin: auto;
+    max-height: calc(100dvh - var(--kb) - 24px);
     width: min(420px, calc(100vw - 32px));
     padding: 22px;
     border: 0;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import X from '@lucide/svelte/icons/x';
 
   let {
@@ -10,18 +10,32 @@
     footer,
   }: { title: string; onclose: () => void; wide?: boolean; children: Snippet; footer?: Snippet } = $props();
 
+  // The phone's back button closes the dialog instead of leaving the page.
+  const id = Math.random();
+  onMount(() => {
+    history.pushState({ modal: id }, '');
+    const back = () => history.state?.modal !== id && !closing && onclose();
+    let closing = false;
+    addEventListener('popstate', back);
+    return () => {
+      closing = true;
+      removeEventListener('popstate', back);
+    };
+  });
+  const shut = () => (history.state?.modal === id ? history.back() : onclose());
+
   function key(e: KeyboardEvent) {
-    if (e.key === 'Escape') onclose();
+    if (e.key === 'Escape') shut();
   }
 </script>
 
 <svelte:window onkeydown={key} />
 
-<div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
+<div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && shut()}>
   <div class="modal" class:wide role="dialog" aria-modal="true" aria-label={title}>
     <header>
       <h2 class="grow ellipsis">{title}</h2>
-      <button class="icon-btn" aria-label="Đóng" title="Đóng" onclick={onclose}><X size={20} /></button>
+      <button class="icon-btn" aria-label="Đóng" title="Đóng" onclick={shut}><X size={20} /></button>
     </header>
     <div class="body">
       {@render children()}
@@ -35,7 +49,7 @@
 <style>
   .backdrop {
     position: fixed;
-    inset: 0;
+    inset: 0 0 var(--kb);
     z-index: 50;
     display: grid;
     place-items: center;

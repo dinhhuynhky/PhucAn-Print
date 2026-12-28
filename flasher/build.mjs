@@ -11,7 +11,7 @@ const r = await build({ absWorkingDir: process.cwd(), entryPoints: ['app.js'], b
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
 // Màu, chữ, nút lấy từ design system chung; font nhúng thẳng để bản một file chạy không cần mạng.
 const SRC = '../web/src/';
-const css = readFileSync(SRC + 'design.css', 'utf8').replace(/url\('\.\/(fonts\/[^']+)'\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(SRC + f).toString('base64')})`);
+const css = (readFileSync(SRC + 'fonts.css', 'utf8') + readFileSync(SRC + 'design.css', 'utf8')).replace(/url\('\.\/(fonts\/[^']+)'\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(SRC + f).toString('base64')})`);
 const logo = readFileSync(SRC + 'brand/phucan-logo-ngang-mau.svg', 'utf8').replace('<svg', '<svg role="img" aria-label="Cửa hàng máy tính Phúc An"');
 let html = readFileSync('index.html', 'utf8').replace('/*DESIGN*/', () => css).replace('<!--LOGO-->', () => logo).replace('/*APP*/', () => js);
 const out = process.argv[2];

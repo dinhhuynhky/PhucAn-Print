@@ -6,6 +6,18 @@ Trạng thái: **mới khảo sát tài liệu, chưa triển khai, chưa thử 
 
 `src/usb_printer.c` chỉ nhận một thiết bị, không hỗ trợ hub. RAW dùng cổng 9100; máy in CAPT không nhận RAW.
 
+## Khảo sát ATC Energy
+
+Tìm trên web ngày 28/12/2026 **không thấy tài liệu công khai** của ATC Energy Print Server. Phần dưới chỉ đọc từ ảnh giao diện Owner gửi, chưa biết phần cứng và cách họ làm.
+
+| Trong ảnh ATC | Phúc An hiện có | Hướng |
+|---|---|---|
+| Thẻ Wi-Fi, Máy in, Cổng RAW | Tổng quan có Wi-Fi và máy in, RAW nằm trong mục kỹ thuật | Giữ, RAW là việc của kỹ thuật |
+| Bảng cổng USB, máy in, trạng thái, nút Gán và Xóa gán | 1 máy in, chưa có bảng | Roadmap, bước 3 và 5 |
+| Mỗi máy in một cổng RAW | Một cổng 9100 | Roadmap, 9100–9103 |
+
+RAW chỉ chuyển dữ liệu đã dựng sẵn, máy tính vẫn cần driver đúng model. Máy CAPT (LBP2900) cần trao đổi hai chiều nên không dùng RAW được.
+
 ## Giới hạn của ESP32-S3
 
 - ESP-IDF có hỗ trợ hub khi bật `CONFIG_USB_HOST_HUBS_SUPPORTED`. Thiết bị sau hub phải cùng tốc độ với cổng trên,

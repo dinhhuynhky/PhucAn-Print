@@ -54,12 +54,12 @@
   .toast .icon-btn {
     color: inherit;
     opacity: 0.7;
-    width: 30px;
-    height: 30px;
+    margin: -9px -4px -9px 0;
   }
   .act {
     color: inherit;
-    min-height: 30px;
+    min-height: 44px;
+    margin-block: -9px;
     padding: 0 10px;
     text-decoration: underline;
     text-underline-offset: 3px;

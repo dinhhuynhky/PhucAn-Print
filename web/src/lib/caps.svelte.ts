@@ -1,0 +1,43 @@
+// What the attached printer can do, from what the firmware reports. Every view asks
+// here, so a function shows only on models that have it.
+import { device } from './device.svelte';
+import { PAPERS, type PaperId } from './layout';
+
+const model = () => device.printer?.model ?? '';
+
+export const caps = {
+  get connected() {
+    return Boolean(device.online && device.printer?.connected);
+  },
+  /** The model for customers: without the driver's name. The firmware reports a model even with no printer attached. */
+  get model() {
+    return device.printer?.connected ? model().replace(/ \((CAPT|XQX|ZjStream)\)$/, '') : '';
+  },
+  /** Canon LBP: bidirectional CAPT, so no RAW 9100; prints at 300 and 600 although the firmware lists 300 only. */
+  get capt() {
+    return /LBP\d{4}/i.test(model());
+  },
+  get raw9100() {
+    return !this.capt;
+  },
+  get scanner() {
+    return Boolean(device.scan?.scanner);
+  },
+  /** HP models that lose their firmware when switched off and need the .dl file on the board. */
+  get hpdl() {
+    return /P100\d|P1505|M1005|M1120/i.test(model());
+  },
+  get papers(): PaperId[] {
+    const listed = device.printer?.papers;
+    return (Object.keys(PAPERS) as PaperId[]).filter((id) => (listed ? listed.includes(PAPERS[id].pwg) : id === 'a4' || id === 'letter'));
+  },
+  get dpis(): (300 | 600)[] {
+    const r = device.printer?.resolutions ?? [];
+    if (this.capt) return [300, 600];
+    return r.includes(300) ? (r.includes(600) ? [300, 600] : [300]) : [600];
+  },
+  /** Ink levels: only drivers that read them send any, and -2 means unknown. */
+  get ink() {
+    return device.printer?.connected ? device.printer.supplies.filter((s) => s.level >= 0) : [];
+  },
+};

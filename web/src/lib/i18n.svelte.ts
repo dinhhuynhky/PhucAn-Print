@@ -15,6 +15,7 @@ function detectInitialLang(): Lang {
 
 const DICT = {
   vi: {
+    docsFail: 'Mạch đang bận nên chưa tải được phần này. Chờ một lát rồi thử lại.',
     errCode: 'Mã {code}',
     moreOpts: 'Thêm tùy chọn',
     tabSettings: 'Cài đặt',
@@ -344,6 +345,7 @@ const DICT = {
     sysLogsErr: 'Không đọc được nhật ký: {err}',
   },
   en: {
+    docsFail: 'The board is busy and could not send this part. Wait a moment and try again.',
     errCode: 'Code {code}',
     moreOpts: 'More options',
     tabSettings: 'Settings',

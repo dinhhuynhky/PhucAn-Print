@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { device } from '../lib/device.svelte';
+  import { caps } from '../lib/caps.svelte';
   import { defaultPaper, PAPERS, type PaperId } from '../lib/layout';
   import type { MarginMode } from '../lib/print-options';
   import { loadPrintDefaults, savePrintDefaults } from '../lib/print-defaults';
@@ -12,12 +12,10 @@
   let contrast = $state(saved.contrast ?? 0);
   let dpi = $state<300 | 600 | undefined>(saved.dpi);
 
-  const p = $derived(device.printer);
-  // the print dialog always starts CAPT printers at 300 dpi
-  const isCanon = $derived(/LBP\d{4}/i.test(p?.model || ''));
-  const papers = $derived(
-    (Object.keys(PAPERS) as PaperId[]).filter((id) => (p?.papers ? p.papers.includes(PAPERS[id].pwg) : id === 'a4' || id === 'letter')),
-  );
+  const papers = $derived(caps.papers);
+  $effect(() => {
+    if (papers.length && !papers.includes(paper)) paper = papers[0];
+  });
   $effect(() => savePrintDefaults({ ...saved, paper, marginMode, darkness, contrast, dpi }));
   const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 </script>
@@ -36,7 +34,7 @@
       {#each papers as id (id)}<option value={id}>{PAPERS[id].name} ({PAPERS[id].mm})</option>{/each}
     </select>
   </label>
-  {#if !isCanon && p?.resolutions?.includes(300)}
+  {#if !caps.capt && caps.dpis.length > 1}
     <div class="field">
       <span class="label">{t('dpiLbl')}</span>
       <div class="seg">
@@ -55,11 +53,11 @@
   </div>
   <label class="field">
     <span class="label">{t('darknessLbl')} <span class="muted mono">{signed(darkness)}</span></span>
-    <input type="range" min="-30" max="30" step="2" bind:value={darkness} />
+    <input class="range" type="range" min="-30" max="30" step="2" bind:value={darkness} />
   </label>
   <label class="field">
     <span class="label">{t('contrastLbl')} <span class="muted mono">{signed(contrast)}</span></span>
-    <input type="range" min="-30" max="30" step="2" bind:value={contrast} />
+    <input class="range" type="range" min="-30" max="30" step="2" bind:value={contrast} />
   </label>
 </div>
 

@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Giao diện Phúc An Print</title>
-<meta name="claude:search" content="Interactive preview of the redesigned Phúc An Print interface: the printer board's web app, its first-time Wi-Fi setup wizard and the firmware flashing page. Pick a page and a situation (ready, printing, out of paper, no printer, offline) and use it in a phone or desktop frame. Orange and white brand look, sample data, no real printer. UI prototype, mock-up.">
+<meta name="claude:search" content="Interactive preview of the redesigned Phúc An Print interface: the printer board's web app, its first-time Wi-Fi setup wizard and the firmware flashing page. Pick a page and a situation (ready, printing, out of paper, no printer, offline), and a printer model, and use it in a phone or desktop frame. Orange and white brand look, sample data, no real printer. UI prototype, mock-up.">
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{display:flex;flex-direction:column;margin:0;background:#dcdad5;color:#262626;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
 .bar{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;padding:8px 14px 10px;background:#262626;color:#fff}
-label{display:grid;gap:3px;flex:1 1 140px;max-width:280px;font-size:13px}
+label{display:grid;gap:3px;flex:1 1 150px;max-width:280px;font-size:13px}
 select,button{height:44px;padding:0 12px;border:1px solid #6b6965;border-radius:10px;background:#3a3936;color:#fff;font:inherit;font-size:16px}
 button{cursor:pointer}
 button[aria-pressed=true]{border-color:#ee9a3a;background:#ee9a3a;color:#262626;font-weight:600}
@@ -18,10 +18,12 @@ button[aria-pressed=true]{border-color:#ee9a3a;background:#ee9a3a;color:#262626;
 .say{margin:0 0 0 auto;padding-bottom:12px;font-size:13px;color:#d5d3ce}
 :focus-visible{outline:2px solid #ee9a3a;outline-offset:2px}
 .stage{flex:1;display:grid;min-height:0}
+#show{position:fixed;z-index:9;top:10px;right:10px;height:44px;border-color:#fff;background:#262626;font-size:14px}
 [hidden]{display:none!important}
 iframe{width:100%;height:100%;border:0;background:#fff}
 @media(max-width:899px){.say{display:none}}
 @media(min-width:900px){
+#hide{display:none}
 .size{display:flex}
 .phone .stage{place-items:center;padding:18px}
 .phone iframe{width:390px;height:min(844px,100%);border-radius:28px;box-shadow:0 0 0 9px #262626,0 18px 50px rgba(38,38,38,.35)}
@@ -35,26 +37,37 @@ iframe{width:100%;height:100%;border:0;background:#fff}
     <option value="setup.html">Thiết lập lần đầu</option>
     <option value="flasher.html">Trang nạp firmware</option>
   </select></label>
+  <label id="modelBox">Máy in<select id="model">
+    <option value="lbp2900">Canon LBP2900</option>
+    <option value="p1006">HP P1006 (cần tệp .dl)</option>
+    <option value="p1102">HP P1102</option>
+    <option value="brother">Brother HL-L2321D</option>
+    <option value="tspl">Máy in tem nhiệt</option>
+    <option value="mg2500">Canon MG2500 (có quét)</option>
+  </select></label>
   <label id="sceneBox">Tình huống<select id="scene"></select></label>
   <div class="size" role="group" aria-label="Cỡ màn hình">
     <button id="phone" type="button" aria-pressed="true">Điện thoại</button>
     <button id="desk" type="button" aria-pressed="false">Máy tính</button>
   </div>
+  <button id="hide" type="button">Xem toàn màn hình</button>
   <p class="say">Dữ liệu mẫu, không nối máy in thật</p>
 </div>
+<button id="show" type="button" hidden>Thử tình huống khác</button>
 <div class="stage"><iframe id="view" title="Giao diện xem trước" src="device.html"></iframe></div>
 <script>{
 const $ = (id) => document.getElementById(id);
 const SCENES = {
-  'device.html': [['ready', 'Sẵn sàng in'], ['printing', 'Đang in'], ['paper', 'Hết giấy (E02)'], ['usb', 'Chưa cắm máy in (E01)'], ['offline', 'Mất kết nối'], ['scanner', 'Máy có quét (PIXMA)']],
+  'device.html': [['ready', 'Sẵn sàng in'], ['printing', 'Đang in'], ['paper', 'Hết giấy (E02)'], ['usb', 'Chưa cắm máy in (E01)'], ['offline', 'Mất kết nối']],
   'setup.html': [['ready', 'Kết nối được'], ['wrong-password', 'Sai mật khẩu'], ['lost', 'Điện thoại rời Wi-Fi của mạch']],
   'flasher.html': [],
 };
-const send = () => $('view').contentWindow.postMessage({ scene: $('scene').value }, '*');
+const send = () => $('view').contentWindow.postMessage({ scene: $('scene').value, model: $('model').value }, '*');
 function scenes() {
   const list = SCENES[$('page').value];
   $('scene').replaceChildren(...list.map(([v, t]) => new Option(t, v)));
   $('sceneBox').hidden = !list.length;
+  $('modelBox').hidden = $('page').value !== 'device.html';
 }
 function size(phone) {
   document.body.classList.toggle('phone', phone);
@@ -63,6 +76,10 @@ function size(phone) {
 }
 $('page').onchange = () => { scenes(); $('view').src = $('page').value; size($('page').value !== 'flasher.html'); };
 $('scene').onchange = () => { if ($('page').value === 'setup.html') $('view').src = 'setup.html'; else send(); };
+$('model').onchange = send;
+const bar = (on) => { document.querySelector('.bar').hidden = !on; $('show').hidden = on; };
+$('hide').onclick = () => bar(false);
+$('show').onclick = () => bar(true);
 $('phone').onclick = () => size(true);
 $('desk').onclick = () => size(false);
 addEventListener('message', (e) => { if (e.source === $('view').contentWindow && e.data?.ready) send(); });
