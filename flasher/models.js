@@ -1,11 +1,11 @@
-// [hãng và dòng máy, bản firmware, ghi chú]. Bản null: mạch ESP32 không in được.
+// [hãng và dòng máy, bản firmware, ghi chú]. host: tên mạng trong tools/gen_local_config.py. Bản null: mạch ESP32 không in được.
 export const EDITIONS = {
-  canon: { name: 'Canon LBP', dir: 'canon/lbp2900', hint: 'LBP2900, 3000, 3300, 6000…' },
-  hp: { name: 'HP LaserJet', dir: 'hp/p1006', hint: 'P1102, P1005, P1006, M1132…' },
-  standard: { name: 'Brother, Epson, máy văn phòng', dir: 'standard/generic', hint: 'HL, DCP, MFC, L3210, LQ, PCL, PS' },
-  pixma: { name: 'Canon PIXMA', dir: 'canon/pixma', hint: 'MG, MP, MX, E, TS, iP, G1010' },
-  thermal: { name: 'Máy in nhiệt', dir: 'thermal/tspl-escpos', hint: 'Tem vận đơn, bill 58 và 80 mm' },
-  hp_p1008: { name: 'HP P1008', dir: 'hp/p1008', hint: 'Bản riêng cho P1008' },
+  canon: { name: 'Canon LBP', dir: 'canon/lbp2900', host: 'canon-lbp2900-esp32', hint: 'LBP2900, 3000, 3300, 6000…' },
+  hp: { name: 'HP LaserJet', dir: 'hp/p1006', host: 'hp-p1006-esp32', hint: 'P1102, P1005, P1006, M1132…' },
+  standard: { name: 'Brother, Epson, máy văn phòng', dir: 'standard/generic', host: 'usb-pcl-ps-esp32', hint: 'HL, DCP, MFC, L3210, LQ, PCL, PS' },
+  pixma: { name: 'Canon PIXMA', dir: 'canon/pixma', host: 'canon-pixma-esp32', hint: 'MG, MP, MX, E, TS, iP, G1010' },
+  thermal: { name: 'Máy in nhiệt', dir: 'thermal/tspl-escpos', host: 'thermal-printer-esp32', hint: 'Tem vận đơn, bill 58 và 80 mm' },
+  hp_p1008: { name: 'HP P1008', dir: 'hp/p1008', host: 'hp-p1008-esp32', hint: 'Bản riêng cho P1008' },
 };
 const DL = 'Sau khi nạp, mở trang /hp-firmware trên mạch để đưa file .dl của HP vào một lần.';
 const TRY = 'Dòng này còn thử nghiệm, hãy in thử một trang trước khi giao máy.';

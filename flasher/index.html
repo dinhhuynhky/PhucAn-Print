@@ -46,11 +46,15 @@ input[type=search]{width:100%;height:48px;padding:0 14px;border:1px solid var(--
 #flash:hover:enabled{background:var(--dark)}
 #flash:disabled{opacity:.4;cursor:not-allowed}
 #phase{min-height:1.5em;max-width:36ch}
-#find{min-height:48px;margin-top:14px;padding:0 20px;border:1px solid var(--accent);border-radius:8px;background:#fff;color:var(--dark);font-weight:600}
-#find:hover:enabled{background:var(--tint)}
-#find:disabled{opacity:.4;cursor:not-allowed}
-#where:not(:empty){margin:12px 0}
-#where.ok a{font-size:1.15rem;font-weight:650}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.acts button{min-height:48px;padding:0 20px;border:1px solid var(--accent);border-radius:8px;background:#fff;color:var(--dark);font-weight:600}
+.acts button:hover:enabled{background:var(--tint)}
+.acts button:disabled{opacity:.4;cursor:not-allowed}
+.acts input{width:150px;height:48px;padding:0 14px;border:1px solid var(--line2);border-radius:8px}
+#other{margin-top:14px}
+#where:not(:empty){margin-top:14px}
+#boards{list-style:none;margin:0;padding:0}
+#boards a,#home a{display:inline-block;padding:8px 0;font-size:1.15rem;font-weight:650;overflow-wrap:anywhere}
 #where.err{color:var(--err)}
 #phase.ok{color:var(--accent);font-weight:600}
 #phase.err{color:var(--err)}
@@ -99,20 +103,21 @@ a{color:var(--accent)}
       <details id="details" hidden><summary>Chi tiết lỗi cho kỹ thuật</summary><pre id="log"></pre></details>
     </section>
     <section id="done" hidden>
-      <h2>3. Cài Wi-Fi cho mạch</h2>
-      <p id="kept" class="muted">Mạch đã có Wi-Fi từ trước thì tự vào lại và không phát PhucAn-Print-XXXX. Bỏ qua bước này, dùng mục tìm mạch bên dưới để lấy địa chỉ.</p>
-      <ol>
+      <h2 id="next">3. Cài Wi-Fi cho mạch</h2>
+      <p id="home" role="status"></p>
+      <ol id="steps">
         <li>Rút mạch khỏi máy tính, cắm máy in vào cổng USB OTG và cấp nguồn.</li>
         <li>Trên điện thoại, vào Wi-Fi <b>PhucAn-Print-XXXX</b>.</li>
         <li>Mở <b>http://192.168.4.1/setup</b>, chọn Wi-Fi 2.4 GHz và nhập mật khẩu.</li>
       </ol>
     </section>
     <section>
-      <h2>Tìm mạch còn nhớ Wi-Fi cũ</h2>
-      <p class="muted">Cắm mạch vào máy tính để hỏi địa chỉ. Wi-Fi đã lưu vẫn giữ nguyên.</p>
-      <button id="find" type="button">Tìm mạch qua cáp USB</button>
+      <h2>Tìm mạch đã có Wi-Fi</h2>
+      <p class="muted">Dùng khi không thấy PhucAn-Print-XXXX vì mạch còn nhớ Wi-Fi cũ. Nối máy này vào cùng mạng rồi bấm tìm.</p>
+      <div class="acts"><button id="scan" type="button">Tìm trong mạng</button><button id="find" type="button">Mạch đang cắm USB</button></div>
       <p id="where" role="status"></p>
-      <p class="muted" style="margin-top:10px">Mạch đã lắp vào máy in thì <a id="scan" href="https://dinhhuynhky.github.io/PhucAn-Print/tim-mach.bat" download>tải công cụ quét mạng cho Windows</a>, bấm đúp để chạy. Máy tính phải ở cùng mạng với mạch.</p>
+      <ul id="boards"></ul>
+      <form id="other" hidden><label for="net">Mạng khác, gõ ba số đầu</label><div class="acts"><input id="net" inputmode="decimal" placeholder="192.168.1" autocomplete="off"><button>Quét</button></div></form>
     </section>
     <details>
       <summary>Không thấy cổng hoặc nạp lỗi</summary>

@@ -2,6 +2,7 @@ import { ESPLoader, Transport } from 'esptool-js';
 import { ESP32S3ROM } from './node_modules/esptool-js/lib/targets/esp32s3.js';
 import { EDITIONS, MODELS } from './models.js';
 import { findBoard } from './improv.js';
+import { canScan, scanLan } from './lan.js';
 
 // esptool-js 0.8.0: ESP32-S3 thừa hưởng getChipRevision của ESP32 đời đầu và đọc địa chỉ
 // không có trên S3, làm ROM treo. Đọc đúng eFuse của S3, trả về major * 100 + minor.
@@ -87,6 +88,7 @@ const progress = (f) => { $('sheet').style.setProperty('--out', f); $('bar').val
 function refresh() {
   $('flash').disabled = !edition || busy || !navigator.serial;
   $('find').disabled = busy || !navigator.serial;
+  $('scan').disabled = $('net').disabled = busy || !canScan();
   document.body.classList.toggle('busy', busy);
 }
 function explain(e) {
@@ -98,7 +100,7 @@ function explain(e) {
   return m;
 }
 async function flash() {
-  let transport;
+  let transport, flashed;
   busy = true;
   log.length = 0;
   $('done').hidden = true;
@@ -135,7 +137,9 @@ async function flash() {
     progress(1);
     phase(`Đã nạp xong bản ${fw.version}`, 'ok');
     $('done').hidden = false;
-    $('kept').hidden = $('wipe').checked;
+    flashed = port;
+    showSteps(true);
+    $('home').textContent = '';
     $('done').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   } catch (e) {
     console.error(e);
@@ -145,33 +149,76 @@ async function flash() {
     $('details').hidden = false;
   } finally {
     try { await transport?.disconnect(); } catch { /* cổng đã đóng */ }
+    if (flashed && !$('wipe').checked) await greet(flashed);
     busy = false;
     refresh();
   }
 }
 $('flash').onclick = flash;
-
-// ---- tìm mạch còn nhớ Wi-Fi cũ
-const where = (tone, ...text) => { $('where').className = tone; $('where').replaceChildren(...text); };
-$('find').onclick = async () => {
-  busy = true;
-  where('');
+const link = (url) => Object.assign(document.createElement('a'), { href: url, textContent: url, target: '_blank', rel: 'noopener' });
+function showSteps(on) {
+  $('steps').hidden = !on;
+  $('next').textContent = on ? '3. Cài Wi-Fi cho mạch' : '3. Mạch đã vào Wi-Fi cũ';
+}
+// Nạp mà không xóa Wi-Fi thì mạch tự vào mạng cũ: hỏi luôn địa chỉ qua cáp đang cắm.
+async function greet(port) {
+  $('home').textContent = 'Đang xem mạch có vào Wi-Fi cũ không, đừng rút cáp…';
   try {
-    const port = await navigator.serial.requestPort();
-    refresh();
-    where('', 'Đang hỏi mạch, có thể mất tới 30 giây…');
-    const { url, state } = await findBoard(port);
-    if (url) where('ok', 'Mạch đang ở ', Object.assign(document.createElement('a'), { href: url, textContent: url, target: '_blank', rel: 'noopener' }), '. Máy tính cần ở cùng mạng để mở.');
-    else if (state) where('err', 'Mạch đang chạy nhưng chưa vào được Wi-Fi nào. Chờ khoảng 1 phút, mạch sẽ phát PhucAn-Print-XXXX để cài lại.');
-    else where('err', 'Cổng này không trả lời. Cắm vào cổng ghi UART hoặc COM trên mạch, nhấn RST rồi tìm lại. Mạch phải đang chạy firmware Phúc An.');
+    const { url } = await findBoard(port);
+    $('home').replaceChildren(...(url ? ['Mở trang của mạch: ', link(url)] : []));
+    showSteps(!url);
   } catch (e) {
     console.error(e);
-    where('err', e?.name === 'NotFoundError' ? 'Chưa chọn cổng nào. Cắm mạch rồi bấm tìm lại.' : explain(e));
+    $('home').textContent = '';
+  }
+}
+
+// ---- tìm mạch đã có Wi-Fi
+const where = (text, tone = '') => { $('where').textContent = text; $('where').className = tone; };
+const addBoard = (url) => {
+  const li = document.createElement('li');
+  li.append(link(url));
+  $('boards').append(li);
+};
+async function search(work) {
+  busy = true;
+  $('boards').replaceChildren();
+  where('');
+  try { await work(); } catch (e) {
+    console.error(e);
+    where(e?.name === 'NotFoundError' ? 'Chưa chọn cổng nào. Cắm mạch rồi bấm lại.' : explain(e), 'err');
   } finally {
     busy = false;
     refresh();
   }
+}
+const scan = (net) => search(async () => {
+  refresh();
+  const { denied, asked, count, nets } = await scanLan({ net, say: where, found: (host) => addBoard(`http://${host}/`) });
+  $('other').hidden = !!denied;
+  if (count) where('Đã thấy mạch, bấm để mở:');
+  else if (denied) where('Trình duyệt đang chặn truy cập mạng cục bộ. Bấm biểu tượng bên trái thanh địa chỉ, cho phép Mạng cục bộ rồi tìm lại.', 'err');
+  else if (asked) where('Chưa tìm được. Bấm tìm lại và chọn Cho phép khi trình duyệt hỏi quyền mạng cục bộ, hoặc gõ ba số đầu của địa chỉ router bên dưới.', 'err');
+  else where(nets.length ? `Không thấy mạch trong ${nets.map((n) => n + '.x').join(', ')}. Kiểm tra mạch có điện và máy này ở cùng mạng, rồi tìm lại.` : 'Chưa nhận ra mạng đang dùng. Gõ ba số đầu của địa chỉ router bên dưới.', 'err');
+});
+$('scan').onclick = () => scan('');
+$('other').onsubmit = (e) => {
+  e.preventDefault();
+  const m = $('net').value.trim().match(/^(10|172|192)\.(\d{1,3})\.(\d{1,3})(\.\d*)?$/);
+  const local = m && m[2] < 256 && m[3] < 256 && (m[1] === '10' || (m[1] === '192' && +m[2] === 168) || (m[1] === '172' && m[2] > 15 && m[2] < 32));
+  if (local) scan(`${m[1]}.${+m[2]}.${+m[3]}`);
+  else where('Gõ ba số đầu của mạng nội bộ, ví dụ 192.168.1', 'err');
 };
+$('find').onclick = () => search(async () => {
+  const port = await navigator.serial.requestPort();
+  refresh();
+  where('Đang hỏi mạch, có thể mất tới 30 giây…');
+  const { url, state } = await findBoard(port);
+  if (url) { where('Đã thấy mạch, bấm để mở:'); addBoard(url); }
+  else if (state) where('Mạch đang chạy nhưng chưa vào được Wi-Fi nào. Chờ khoảng 1 phút, mạch sẽ phát PhucAn-Print-XXXX để cài lại.', 'err');
+  else where('Cổng này không trả lời. Cắm vào cổng ghi UART hoặc COM trên mạch, nhấn RST rồi bấm lại. Mạch phải đang chạy firmware Phúc An.', 'err');
+});
+if (!canScan()) where('Trình duyệt này không tìm được trong mạng. Mở trang bằng Chrome hoặc Edge bản mới.');
 addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
 
 if (!navigator.serial) {
