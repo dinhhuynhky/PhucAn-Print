@@ -1,5 +1,4 @@
 #include "brand.h"
-#include "page_style.h"
 #include "cJSON.h"
 #include "cloud_update.h"
 #include "esp_log.h"
@@ -8,126 +7,16 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
+#include "mdns.h"
 #include "network_settings.h"
 #include "portal_dns.h"
 #include "usb_printer.h"
+#include "webui.h"
 #include "wifi.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-static const char page[] =
-    "<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>" APP_BRAND " · Cấu hình Wi-Fi</title><style>" APP_PAGE_STYLE "</style><div class=bar><div class=bar-in><span class=brand>Phúc An Print</span><nav class=nav><a href='/'>← Máy in</a><a href='/network'>Địa chỉ IP</a><a href='/update'>Cập nhật</a><a href='/diagnostics'>Nhật ký</a></nav></div></div><div class=wrap><header><h1>Kết nối mạng không dây</h1><p>Thiết lập Wi-Fi 2.4 GHz lần đầu hoặc chuyển sang mạng mới ngay trên trình duyệt.</p></header><form id=form><section class=card><h2><span class=step>1</span>Chọn mạng Wi-Fi 2.4 GHz</h2><p class=hint>Danh sách sắp theo cường độ sóng từ mạnh nhất.</p><p id=info>Đang đọc trạng thái Wi-Fi…</p><p class=hint>Khi đổi router hoặc quên mật khẩu cũ, giữ nút <strong>BOOT 5 giây</strong>, vào Wi-Fi <strong>" APP_AP_PREFIX "-XXXX</strong> rồi mở <strong>http://192.168.4.1/setup</strong>.</p><button id=scan type=button disabled>Quét mạng Wi-Fi 2.4 GHz</button><select id=networks aria-label='Mạng tìm thấy'><option>Chọn mạng hoặc nhập tên bên dưới</option></select><label>Tên Wi-Fi (SSID)<input id=ssid required maxlength=32 autocomplete=off></label><label>Mật khẩu Wi-Fi<input id=password type=password maxlength=63 autocomplete=new-password></label><button id=save disabled>Lưu và kết nối Wi-Fi</button></section></form><p id=status role=status></p><div id=result></div><p class=hint>Mặc định ESP nhận IP động từ router. Sau khi kết nối, bạn có thể cố định IP tại mục <a href='/network'>Địa chỉ IP</a>.</p><details class=card><summary>Đặt lại Wi-Fi (Bàn giao thiết bị)</summary><p>Xóa Wi-Fi và IP đã lưu, giữ nguyên dữ liệu máy in. Giữ nút BOOT 5 giây trước khi bấm.</p><button id=handover type=button>Xóa Wi-Fi đã lưu</button></details><footer><span>" APP_SHOP " · " APP_SHOP_ADDR " · <a href='tel:" APP_SHOP_TEL "'>" APP_SHOP_TEL "</a></span><span id=firmware>Đang đọc phiên bản…</span></footer></div>\n"
-    "<script>\n"
-    "const $=id=>document.getElementById(id);\n"
-    "let waiting=false, submitting=false, scanning=false, ap=false, scanned=false, connected=false, busy=false;\n"
-    "function buttons(){\n"
-    "  $('scan').disabled=(!ap&&!connected)||busy||waiting||submitting||scanning;\n"
-    "  $('save').disabled=(!ap&&!connected)||busy||waiting||submitting||scanning;\n"
-    "}\n"
-    "$('networks').onchange=()=>{$('ssid').value=$('networks').value};\n"
-    "$('scan').onclick=async()=>{\n"
-    "  if((!ap&&!connected)||busy||scanning||submitting||waiting)return;\n"
-    "  scanning=true;\n"
-    "  buttons();\n"
-    "  $('status').textContent='Đang tìm Wi-Fi 2.4 GHz…';\n"
-    "  try{\n"
-    "    const r=await fetch('/api/setup/scan',{cache:'no-store'});\n"
-    "    const j=await r.json();\n"
-    "    if(!r.ok)throw Error(j.message);\n"
-    "    const seen=new Set();\n"
-    "    const networks=j.networks.filter(n=>n.ssid&&(!n.channel||n.channel<=14))\n"
-    "      .sort((a,b)=>b.rssi-a.rssi).filter(n=>{\n"
-    "        if(seen.has(n.ssid))return false;\n"
-    "        seen.add(n.ssid);\n"
-    "        return true;\n"
-    "      });\n"
-    "    $('networks').replaceChildren();\n"
-    "    const placeholder=document.createElement('option');\n"
-    "    placeholder.value='';\n"
-    "    placeholder.textContent=networks.length?'Chọn Wi-Fi nhà bạn ('+networks.length+' mạng)':'Không thấy mạng · Nhập tên bên dưới';\n"
-    "    $('networks').append(placeholder);\n"
-    "    for(const n of networks){\n"
-    "      const option=document.createElement('option');\n"
-    "      option.value=n.ssid;\n"
-    "      option.textContent=n.ssid+' ('+n.rssi+' dBm)'+(n.rssi>=-60?' · Sóng mạnh':'');\n"
-    "      $('networks').append(option);\n"
-    "    }\n"
-    "    $('status').textContent=networks.length?'':'Không thấy mạng 2.4 GHz. Có thể nhập tên mạng thủ công.';\n"
-    "  }catch(e){$('status').textContent=e.message}\n"
-    "  finally{\n"
-    "    scanning=false;\n"
-    "    $('scan').textContent='Quét lại Wi-Fi 2.4 GHz';\n"
-    "    buttons();\n"
-    "  }\n"
-    "};\n"
-    "$('form').onsubmit=async e=>{\n"
-    "  e.preventDefault();\n"
-    "  if($('save').disabled)return;\n"
-    "  submitting=true;\n"
-    "  buttons();\n"
-    "  $('result').replaceChildren();\n"
-    "  try{\n"
-    "    const data={ssid:$('ssid').value,password:$('password').value,mode:'dhcp'};\n"
-    "    const r=await fetch('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});\n"
-    "    const j=await r.json();\n"
-    "    if(!r.ok)throw Error(j.message);\n"
-    "    waiting=true;\n"
-    "    $('status').textContent=j.message+' Nếu trang mất kết nối, chuyển sang Wi-Fi mới và mở lại trang in. Nếu thất bại, ESP sẽ quay về Wi-Fi cũ.';\n"
-    "  }catch(e){\n"
-    "    $('status').textContent=e.message;\n"
-    "  }finally{\n"
-    "    submitting=false;\n"
-    "    buttons();\n"
-    "  }\n"
-    "};\n"
-    "async function poll(){\n"
-    "  try{\n"
-    "    const r=await fetch('/api/setup/status',{cache:'no-store'});\n"
-    "    const j=await r.json();\n"
-    "    $('firmware').textContent='Phiên Bản: '+(j.firmware||'—');\n"
-    "    ap=j.ap;\n"
-    "    connected=j.connected;\n"
-    "    busy=!!(j.pending||j.busy);\n"
-    "    buttons();\n"
-    "    $('info').textContent=ap?'Wi-Fi thiết lập: '+j.ap_name:connected?'Đang dùng Wi-Fi hiện tại. Chọn mạng mới bên dưới để đổi Wi-Fi.':'Chưa có kết nối. Giữ BOOT 5 giây để mở Wi-Fi thiết lập.';\n"
-    "    if((ap||connected)&&!busy&&!scanned&&!waiting&&!submitting){\n"
-    "      scanned=true;\n"
-    "      $('scan').onclick();\n"
-    "    }else if(!ap&&!connected)scanned=false;\n"
-    "    if(!waiting)return;\n"
-    "    if(j.pending)return;\n"
-    "    if(j.error){\n"
-    "      waiting=false;\n"
-    "      $('status').textContent='Chưa kết nối/lưu được. Kiểm tra tên Wi-Fi hoặc mật khẩu rồi thử lại.';\n"
-    "    }else if(j.connected&&j.ip){\n"
-    "      waiting=false;\n"
-    "      $('password').value='';\n"
-    "      $('status').textContent='Đã kết nối và lưu Wi-Fi. Chuyển điện thoại về Wi-Fi nhà để mở trang in hoặc giữ IP này làm IP tĩnh.';\n"
-    "      const base='http://'+j.ip;\n"
-    "      const print=document.createElement('a');\n"
-    "      print.href=base+'/';\n"
-    "      print.textContent=print.href;\n"
-    "      const fixed=document.createElement('a');\n"
-    "      fixed.href=base+'/network';\n"
-    "      fixed.textContent='Chọn IP tĩnh cho '+j.ip;\n"
-    "      $('result').replaceChildren(print,fixed);\n"
-    "    }\n"
-    "    buttons();\n"
-    "  }catch(e){\n"
-    "    if(waiting)$('status').textContent='Đang đổi Wi-Fi. Chuyển sang mạng mới rồi mở lại trang in; nếu thất bại, ESP sẽ quay về Wi-Fi cũ. Có thể kết nối hotspot " APP_AP_PREFIX " để kiểm tra.';\n"
-    "  }\n"
-    "}\n"
-    "setInterval(poll,2000);\n"
-    "poll();\n"
-    "$('handover').onclick=async()=>{\n"
-    "  if(!confirm('Xóa Wi-Fi/IP đã lưu để bàn giao cho khách?'))return;\n"
-    "  try{\n"
-    "    const r=await fetch('/api/setup/handover',{method:'POST'});\n"
-    "    $('status').textContent=(await r.json()).message;\n"
-    "  }catch(e){$('status').textContent=e.message}\n"
-    "};\n"
-    "</script></html>\n";
 static void json(airprint_http_t *h, const char *status, cJSON *j) {
   char *s = cJSON_PrintUnformatted(j);
   if (s) {
@@ -170,8 +59,13 @@ bool wifi_setup_http(airprint_http_t *h, const char *method, const char *path) {
     return true;
   }
   if (get && !strcmp(path, "/setup")) {
-    airprint_http_send(h, "200 OK", "text/html; charset=utf-8", page,
-                       sizeof(page) - 1);
+    /* web/setup.html: one self-contained file, a captive portal window often
+     * drops extra requests. */
+    if (webui_http(h, "GET", "/setup.html"))
+      return true;
+    static const char missing[] = "Firmware was built without the web UI.\n";
+    airprint_http_send(h, "503 Service Unavailable", "text/plain", missing,
+                       sizeof(missing) - 1);
     return true;
   }
   if (get && !strcmp(path, "/api/setup/status")) {
@@ -185,6 +79,11 @@ bool wifi_setup_http(airprint_http_t *h, const char *method, const char *path) {
     cJSON_AddNumberToObject(j, "error", wifi_setup_error());
     cJSON_AddStringToObject(j, "ip", ip);
     cJSON_AddStringToObject(j, "ap_name", wifi_setup_name());
+    /* what the network calls this board now: mDNS renames it when another
+     * board already holds the name */
+    char host[MDNS_NAME_BUF_LEN];
+    if (mdns_hostname_get(host) == ESP_OK && host[0])
+      cJSON_AddStringToObject(j, "hostname", host);
     cJSON_AddStringToObject(j, "firmware", esp_app_get_description()->version);
     json(h, "200 OK", j);
     return true;

@@ -24,8 +24,8 @@ Thêm mã máy in: sửa `flasher/models.js`.
 - Phông ở `web/src/fonts.css`. Chức năng nào hiện cho model nào: `web/src/lib/caps.svelte.ts`. Phần tài liệu, PDF, quét tải khi cần: `web/src/documents.ts`.
 - `npm run build` chạy hai bước: web panel, rồi `setup.html` gói thành một tệp.
 - Bản xem thử không cần mạch: `cd web && npm run preview:ui`. Trạng thái và việc còn lại: `docs/UX-001.md`.
-- Trang nằm trong firmware (cài Wi-Fi lần đầu, IP, cập nhật, nhật ký): `src/page_style.h`.
-- Tên và địa chỉ tiệm: `src/brand.h` và `web/src/lib/brand.ts`, sửa cả hai.
+- Trang thiết lập Wi-Fi: `web/src/Setup.svelte`, mạch trả ở `/setup`. Địa chỉ trang cũ chuyển hướng trong `src/airprint_esp.c` (`moved_http`).
+- Tên và địa chỉ tiệm: `web/src/lib/brand.ts`. Tiền tố sóng thiết lập có cả ở `src/brand.h`, sửa cả hai.
 
 ## Mã lỗi
 

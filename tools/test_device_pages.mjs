@@ -1,125 +1,32 @@
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
+// The pages the firmware serves besides the web UI: the setup page must work
+// alone from the setup hotspot (one file, no other request, no Internet), and
+// the addresses of the older built-in pages must lead to a page that exists.
+//   python3 tools/gen_web.py && node tools/test_device_pages.mjs
+import { existsSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-function page(file,fetch){
- const source=[...(readFileSync('src/brand.h','utf8')+readFileSync('src/page_style.h','utf8')).matchAll(/#define (APP_\w+) (".*")/g)].reduce((t,m)=>t.replace(new RegExp('\\b'+m[1]+'\\b','g'),()=>m[2]),readFileSync(file,'utf8'));
- const c=source.match(/static const char page\[\]\s*=\s*([\s\S]*?);\n\s*static /)[1];
- const html=[...c.matchAll(/"(?:\\.|[^"\\])*"/g)].map(x=>JSON.parse(x[0])).join('');
- const js=html.split('<script>')[1].split('</script>')[0];
- const nodes=new Map();function node(id){if(!nodes.has(id))nodes.set(id,{value:id==='mode'?'dhcp':'',textContent:'',children:[],append(x){this.children.push(x)},replaceChildren(...items){this.children=items}});return nodes.get(id)}
- const alerts=[];const context=vm.createContext({document:{getElementById:node,createElement:()=>({})},fetch,setInterval(){},confirm:()=>true,alert:x=>alerts.push(x)});vm.runInContext(js,context);return {context,node,alerts,html};
-}
-const tick=()=>new Promise(setImmediate);
-let current={ap_name:'PhucAn-Print-A123',ap:false,error:0,connected:false,pending:false,ip:''};
-const sent=[];
-let scans=0;
-const s=page('src/setup_portal.c',async(url,options)=>{
- if(url.endsWith('/status'))return {json:async()=>current};
- if(url.endsWith('/scan')){
-   scans++;
-   return {ok:true,json:async()=>({networks:[{ssid:'Weak',rssi:-81,channel:1},{ssid:'<img src=x onerror=alert(1)>',rssi:-42,channel:6},{ssid:'Weak',rssi:-50,channel:11},{ssid:'5 GHz',rssi:-25,channel:36}]})};
- }
- sent.push(JSON.parse(options.body));
- return {ok:true,json:async()=>({message:'connecting'})};
-});
-await tick();
-assert.equal(scans,0);
-assert.equal(s.node('save').disabled,true);
-assert.match(s.node('info').textContent,/Giữ BOOT 5 giây/);
-current.ap=true;
-await s.context.poll();
-await tick();
-assert.equal(scans,1);
-assert.equal(s.node('networks').children.length,3);
-assert.equal(s.node('networks').children[1].textContent,'<img src=x onerror=alert(1)> (-42 dBm) · Sóng mạnh');
-assert.equal(s.node('save').disabled,false);
-assert.doesNotMatch(s.html,/<input id=(ip|mode|gateway|mask|dns)/);
-s.node('ssid').value='Home';
-s.node('password').value='example123';
-await s.node('form').onsubmit({preventDefault(){}});
-assert.deepEqual(sent[0],{ssid:'Home',password:'example123',mode:'dhcp'});
-current={...current,connected:true,pending:false,ip:'192.168.10.44'};
-await s.context.poll();
-assert.equal(s.node('result').children[0].href,'http://192.168.10.44/');
-assert.equal(s.node('result').children[1].href,'http://192.168.10.44/network');
-assert.equal(s.node('password').value,'');
-await s.node('form').onsubmit({preventDefault(){}});
-current.error=3;
-await s.context.poll();
-assert.match(s.node('status').textContent,/Chưa kết nối/);
-assert.equal(s.node('save').disabled,false);
 
-// Existing customers must scan and change networks through the current LAN,
-// with no setup hotspot or physical BOOT step.
-let lanBusy=false, lanScans=0, failScan=false;
-const lanPosts=[];
-const lan=page('src/setup_portal.c',async(url,options)=>{
- if(url.endsWith('/status'))return {json:async()=>({ap:false,connected:true,pending:false,busy:lanBusy})};
- if(url.endsWith('/scan')){
-  lanScans++;
-  return {ok:!failScan,json:async()=>failScan?{message:'scan failed'}:{networks:[{ssid:'New Wi-Fi',rssi:-40,channel:6}]}};
- }
- lanPosts.push(JSON.parse(options.body));
- return {ok:true,json:async()=>({message:'connecting'})};
-});
-await tick();
-assert.equal(lanScans,1,'LAN page must scan automatically');
-assert.equal(lan.node('save').disabled,false);
-await lan.context.poll();
-await lan.context.poll();
-assert.equal(lanScans,1,'status polling must not restart scans or clear connected state');
-failScan=true;
-await lan.node('scan').onclick();
-assert.match(lan.node('status').textContent,/scan failed/);
-assert.equal(lan.node('scan').disabled,false,'failed scans remain retryable');
-failScan=false;
-await lan.node('scan').onclick();
-assert.equal(lan.node('networks').children[1].value,'New Wi-Fi');
-lanBusy=true;
-await lan.context.poll();
-assert.equal(lan.node('scan').disabled,true);
-assert.equal(lan.node('save').disabled,true);
-const previous=lanScans;
-await lan.node('scan').onclick();
-assert.equal(lanScans,previous,'printing must block scan');
-lanBusy=false;
-await lan.context.poll();
-lan.node('ssid').value='New Wi-Fi';
-lan.node('password').value='newsecret123';
-await lan.node('form').onsubmit({preventDefault(){}});
-assert.deepEqual(lanPosts,[{ssid:'New Wi-Fi',password:'newsecret123',mode:'dhcp'}]);
-assert.match(lan.node('status').textContent,/Wi-Fi cũ/);
-assert.equal(lan.node('save').disabled,true,'prevent duplicate submissions during handover');
+const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-const networkCalls=[];
-const network=page('src/network_settings.c',async(url,options)=>{
- assert.equal(url,'/api/network');
- if(options?.method==='POST'){
-   networkCalls.push(JSON.parse(options.body));
-   return {ok:true,json:async()=>({message:'saved',url:'http://192.168.10.44/'})};
- }
- return {ok:true,json:async()=>({mode:'dhcp',current:'192.168.10.44'})};
-});
-await tick();
-assert.match(network.html,/Đổi Wi-Fi/);
-assert.doesNotMatch(network.html,/<input/);
-assert.match(network.node('current').textContent,/192\.168\.10\.44/);
-network.node('mode').value='static';
-network.node('mode').onchange();
-assert.match(network.node('preview').textContent,/192\.168\.10\.44/);
-await network.node('form').onsubmit({preventDefault(){}});
-assert.deepEqual(networkCalls,[{mode:'static'}]);
-assert.equal(network.node('status').children[0].href,'http://192.168.10.44/');
+const c = read('src/airprint_esp.c');
+const moved = [...c.matchAll(/\{"(\/[\w-]+)", "\/#\/([\w-]+)"\}/g)].map((m) => [m[1], m[2]]);
+assert.deepEqual(moved.map((m) => m[0]).sort(), ['/diagnostics', '/hp-firmware', '/network', '/update']);
+const app = read('web/src/App.svelte');
+const routes = [...app.match(/const SETTINGS = \[([\s\S]*?)\]/)[1].matchAll(/'([\w-]+)'/g)].map((m) => m[1]);
+for (const [from, to] of moved) assert.ok(routes.includes(to), `${from} leads to #/${to}, which the web UI does not have`);
+for (const handler of ['dev_http', 'http_handler'])
+  assert.match(c.slice(c.indexOf(`static bool ${handler}(`)), /return moved_http\(h,\s*method,\s*path\) \|\| wifi_setup_http/);
 
-const offline=page('src/network_settings.c',async()=>({ok:true,json:async()=>({mode:'dhcp',current:''})}));
-await tick();
-offline.node('mode').value='static';
-offline.node('mode').onchange();
-assert.equal(offline.node('save').disabled,true);
+const portal = read('src/setup_portal.c');
+assert.match(portal, /webui_http\(h, "GET", "\/setup\.html"\)/);
+assert.match(portal, /mdns_hostname_get\(host\)[\s\S]{0,120}"hostname", host/);
 
-const calls=[];const u=page('src/cloud_update.c',async(url,options)=>{
- if(options?.method==='POST'){calls.push(JSON.parse(options.body));return {ok:false,json:async()=>({message:'BOOT 5 seconds required'})};}
- return {json:async()=>({current:'0.8.0',profile:'hp',latest:'0.9.0',available:true,busy:false,state:'checked',message:'new',progress:0})};
-});
-await tick();assert.equal(u.node('install').disabled,false);await u.node('install').onclick();await tick();assert.deepEqual(calls,[{action:'install'}]);assert.equal(u.alerts[0],'BOOT 5 seconds required');for(const h of [s.html,u.html]){assert.match(h,/Phúc An Print/);assert.doesNotMatch(h,/AirPrint ESP|marion001|TWFyaW9uMDAx/i);}
-console.log('Device pages: Wi-Fi discovery, credentials over DHCP, live-IP selection without credential fields, and OTA confirmation passed');
+const dist = new URL('../web/dist/setup.html', import.meta.url);
+assert.ok(existsSync(dist), 'web/dist/setup.html is missing: run python3 tools/gen_web.py');
+const page = readFileSync(dist, 'utf8');
+assert.doesNotMatch(page, /<script[^>]*\ssrc=/i, 'setup page needs another file for its script');
+assert.doesNotMatch(page, /<link[^>]*rel=["']?(stylesheet|modulepreload)/i, 'setup page needs another file for its styles');
+for (const api of ['/api/setup/status', '/api/setup/scan', '/api/setup/handover', '/api/printer-name'])
+  assert.ok(page.includes(api), `setup page does not use ${api}`);
+assert.ok(page.includes('PhucAn-Print'), 'setup hotspot name');
+assert.doesNotMatch(page, /AirPrint ESP|marion001/i);
+console.log('Device pages: setup page self-contained, old addresses lead to the web UI');

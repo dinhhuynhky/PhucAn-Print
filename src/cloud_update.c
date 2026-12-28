@@ -1,6 +1,5 @@
 #include "cloud_update.h"
 #include "brand.h"
-#include "page_style.h"
 #include "cJSON.h"
 #include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
@@ -144,49 +143,6 @@ static bool safe_bin_filename(const char *name) {
   }
   return true;
 }
-
-static const char page[] =
-    "<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport "
-    "content='width=device-width,initial-scale=1'><title>" APP_BRAND " · Cập "
-    "nhật OTA</title>"
-    "<style>" APP_PAGE_STYLE "</style>"
-    "<div class=bar><div class=bar-in><span class=brand>Phúc An Print</span>"
-    "<nav class=nav><a href='/'>← Máy in</a><a href='/setup'>Wi-Fi</a><a "
-    "href='/network'>Địa chỉ IP</a><a href='/diagnostics'>Nhật ký</a></nav>"
-    "</div></div><div class=wrap><h1>Cập nhật firmware qua Wi-Fi</h1>"
-    "<div class=card><p id=version></p><p id=source></p><p id=latest></p>"
-    "<p id=notes></p><label class=auto-opt><input type=checkbox id=auto "
-    "checked> Tự động kiểm tra và tải bản cập nhật mới từ GitHub khi máy rảnh"
-    "</label><div class=actions><button id=check>Kiểm tra bản mới trên "
-    "GitHub</button><button id=install disabled>Tải &amp; cài đặt ngay</button>"
-    "</div><progress id=progress max=100 value=0></progress><p id=status "
-    "role=status></p><p>Firmware được đọc từ <strong>version.json</strong> và "
-    "tệp <strong>.bin</strong> đúng mã máy in trên GitHub. ESP32 tự xác thực "
-    "model, phiên bản và SHA-256 trước khi ghi sang phân vùng dự phòng; Wi-Fi "
-    "và tên máy in được giữ nguyên.</p></div></div>"
-    "<script>const $=id=>document.getElementById(id);let sending=false;async "
-    "function poll(){try{const r=await "
-    "fetch('/api/update',{cache:'no-store'}),s=await "
-    "r.json();$('version').textContent='Đang dùng: '+s.current+' · '+"
-    "(s.model?s.profile+'/'+s.model:s.profile);$('source').textContent="
-    "s.source?'Nguồn Git: '+s.source:'';$('latest').textContent=s.latest?"
-    "'Phiên bản trên GitHub: '+s.latest:'';$('notes').textContent=s.notes||'';"
-    "$('status').textContent=s.message;$('progress').value=s.progress;"
-    "if(typeof s.auto==='boolean'&&!sending)$('auto').checked=s.auto;"
-    "$('check').disabled=s.busy||sending;$('install').disabled=s.busy||"
-    "sending||!s.available;if(s.state==='rebooting')$('status').textContent="
-    "'Đã xác thực SHA-256 và ghi xong. ESP đang khởi động lại; đợi khoảng 25 "
-    "giây rồi tải lại trang.'}catch(e){$('status').textContent='Đang chờ ESP "
-    "kết nối lại…'}}async function send(action,extra){sending=true;try{const "
-    "body=extra?Object.assign({action},extra):{action};const r=await "
-    "fetch('/api/update',{method:'POST',headers:{'Content-Type':'application/"
-    "json'},body:JSON.stringify(body)}),j=await "
-    "r.json();$('status').textContent=j.message;if(!r.ok)alert(j.message)}"
-    "catch(e){$('status').textContent=e.message}finally{sending=false;poll()}}$"
-    "('check').onclick=()=>send('check');$('install').onclick=()=>{if(confirm('"
-    "Tải và cài đặt bản firmware mới từ GitHub rồi khởi động lại ESP?'))"
-    "send('install')};$('auto').onchange=()=>send('auto',{enabled:$('auto')."
-    "checked});setInterval(poll,1500);poll();</script></html>";
 
 static void reply(airprint_http_t *h, const char *code, const char *text) {
   cJSON *j = cJSON_CreateObject();
@@ -485,11 +441,6 @@ void cloud_update_start(void) {
 
 bool cloud_update_http(airprint_http_t *h, const char *method,
                        const char *path) {
-  if (!strcmp(path, "/update") && !strcmp(method, "GET")) {
-    airprint_http_send(h, "200 OK", "text/html; charset=utf-8", page,
-                       sizeof(page) - 1);
-    return true;
-  }
   if (strcmp(path, "/api/update"))
     return false;
   if (!strcmp(method, "GET")) {

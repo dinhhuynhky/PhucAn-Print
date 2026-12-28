@@ -1,5 +1,4 @@
 #include "brand.h"
-#include "page_style.h"
 #include "debug.h"
 
 #include <errno.h>
@@ -701,17 +700,6 @@ void debug_memory(const char *stage)
         (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
 }
 
-static const char diagnostics_page[] =
-"<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-"<title>" APP_BRAND " · Nhật ký hệ thống</title><style>" APP_PAGE_STYLE "</style>"
-"<div class=top><div class=top-in><span class=brand>Phúc An Print</span><nav class=nav><a href='/'>← Máy in</a><a href='/setup'>Wi-Fi</a><a href='/network'>Địa chỉ IP</a><a href='/update'>Cập nhật</a></nav></div></div><main><h1>Nhật ký hệ thống</h1>"
-"<div class=card><p>Nhật ký được ghi tự động vào bộ đệm vòng 64 KB trong PSRAM (kèm 3 KB đuôi log RTC). Hãy tải báo cáo trước khi rút nguồn nếu cần kiểm tra lỗi.</p>"
-"<div class=bar><a class='btn primary' href='/diagnostics.txt' download='printserver-log.txt'>Tải báo cáo (.txt)</a>"
-"<button class=btn id=refresh>Làm mới</button><a class=btn href='/diagnostics/coredump' download='printserver-crash.elf'>Tải crash dump</a></div>"
-"<label><input type=checkbox id=auto checked> Tự cập nhật mỗi 3 giây</label>"
-"<p id=status>Đang đọc…</p></div><pre id=report></pre></main>"
-"<script>const report=document.getElementById('report'),statusEl=document.getElementById('status'),refresh=document.getElementById('refresh');let busy=false;async function update(){if(busy)return;busy=true;try{const r=await fetch('/diagnostics.txt',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);report.textContent=await r.text();statusEl.textContent='Cập nhật: '+new Date().toLocaleTimeString()}catch(e){statusEl.textContent='Không đọc được log: '+e.message}finally{busy=false}}refresh.onclick=update;setInterval(()=>{if(document.getElementById('auto').checked)update()},3000);update();</script></html>";
-
 static int report_info(char *buf,size_t cap)
 {
     const esp_app_desc_t *app=esp_app_get_description();
@@ -744,16 +732,12 @@ static int report_info(char *buf,size_t cap)
 
 bool debug_http(airprint_http_t *h,const char *method,const char *path)
 {
-    bool page=!strcmp(path,"/diagnostics"), report=!strcmp(path,"/diagnostics.txt"),
+    bool report=!strcmp(path,"/diagnostics.txt"),
          core=!strcmp(path,"/diagnostics/coredump");
-    if(!page && !report && !core) return false;
+    if(!report && !core) return false;
     if(strcmp(method,"GET")) {
         const char text[]="Read-only diagnostics: GET only\n";
         airprint_http_send_ex(h,"405 Method Not Allowed","text/plain","Allow: GET\r\n",text,sizeof(text)-1);
-        return true;
-    }
-    if(page) {
-        airprint_http_send_ex(h,"200 OK","text/html; charset=utf-8","Cache-Control: no-store\r\n",diagnostics_page,sizeof(diagnostics_page)-1);
         return true;
     }
     if(core) {

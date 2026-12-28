@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '24'
       - run: python -m pip install platformio==6.2.0 esptool==4.9.0
-      - run: node tools/test_device_pages.mjs
+      - run: python tools/gen_web.py && node tools/test_device_pages.mjs
       - name: Build
         run: |
           pio run -e canon

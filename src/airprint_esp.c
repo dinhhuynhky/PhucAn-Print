@@ -437,10 +437,34 @@ static bool web_http(airprint_http_t *h, const char *method, const char *path)
            webui_http(h, method, path);
 }
 
+// Addresses of the pages older firmware had: customers' bookmarks and printed
+// guides still use them. The same tasks are in the web UI now.
+static bool moved_http(airprint_http_t *h, const char *method, const char *path)
+{
+    static const struct { const char *old, *now; } MOVED[] = {
+        {"/network", "/#/network"},
+        {"/update", "/#/update"},
+        {"/diagnostics", "/#/diagnostics"},
+        {"/hp-firmware", "/#/tech"},
+    };
+    if (strcmp(method, "GET") != 0)
+        return false;
+    size_t len = strcspn(path, "?");
+    for (size_t i = 0; i < sizeof(MOVED) / sizeof(MOVED[0]); i++) {
+        if (strlen(MOVED[i].old) != len || memcmp(MOVED[i].old, path, len) != 0)
+            continue;
+        char hdr[96];
+        snprintf(hdr, sizeof(hdr), "Location: %s\r\nCache-Control: no-store\r\n", MOVED[i].now);
+        airprint_http_send_ex(h, "302 Found", "text/plain", hdr, "Moved", 5);
+        return true;
+    }
+    return false;
+}
+
 static bool dev_http(void *ctx, airprint_http_t *h, const char *method, const char *path)
 {
     if (strcmp(path, "/dev/last-job.prn") != 0)
-        return wifi_setup_http(h,method,path) || cloud_update_http(h,method,path) || network_settings_http(h,method,path) || debug_http(h, method, path) || hp_firmware_http(h, method, path) || web_http(h, method, path);
+        return moved_http(h,method,path) || wifi_setup_http(h,method,path) || cloud_update_http(h,method,path) || network_settings_http(h,method,path) || debug_http(h, method, path) || hp_firmware_http(h, method, path) || web_http(h, method, path);
     size_t len;
     const uint8_t *data = sbuf_read_begin(SBUF_PRINT, &len);
     if (!data)
@@ -514,7 +538,7 @@ static void scan_sleep(void *ctx, int ms)
 
 static bool http_handler(void *ctx, airprint_http_t *h, const char *method, const char *path)
 {
-    return wifi_setup_http(h,method,path) || cloud_update_http(h,method,path) || network_settings_http(h,method,path) || debug_http(h, method, path) || hp_firmware_http(h, method, path) || web_http(h, method, path);
+    return moved_http(h,method,path) || wifi_setup_http(h,method,path) || cloud_update_http(h,method,path) || network_settings_http(h,method,path) || debug_http(h, method, path) || hp_firmware_http(h, method, path) || web_http(h, method, path);
 }
 
 // Most of the PSRAM, for scans (and the dev mode print capture)

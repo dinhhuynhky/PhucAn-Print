@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess, tempfile, json
 root=Path(__file__).resolve().parents[1]
 source=(root/'src/network_settings.c').read_text()
-a=source.index('    if (!strcmp(path,"/api/wifi-signal")) {'); b=source.index('    bool html=',a)
+a=source.index('    if (!strcmp(path,"/api/wifi-signal")) {'); b=source.index('    if(strcmp(path,"/api/network"))',a)
 route=source[a:b]
 program=r'''
 #include <stdbool.h>

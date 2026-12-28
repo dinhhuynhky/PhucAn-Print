@@ -1,11 +1,8 @@
 #pragma once
 #include "local_config.h"
-// Shop identity. The web app has its own copy in web/src/lib/brand.ts: change both.
-#define APP_BRAND "Phúc An Print"
+// Prefix of the setup hotspot. The web app has its own copy (AP_PREFIX in
+// web/src/lib/brand.ts, with the shop identity): change both.
 #define APP_AP_PREFIX "PhucAn-Print"
-#define APP_SHOP "Phúc An Computer"
-#define APP_SHOP_ADDR "173 Lý Thái Tổ, P. Long Xuyên, An Giang"
-#define APP_SHOP_TEL "0947353622"
 // Temporary setup hotspot only; this shared default is not administrator
 // authentication.
 #define APP_SETUP_IP "192.168.4.1"
