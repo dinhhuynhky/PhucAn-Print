@@ -210,21 +210,19 @@
     font-weight: 600;
   }
   .acts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: 10px;
   }
   .acts .btn {
-    padding-inline: 8px;
-    white-space: normal;
-    line-height: 1.25;
-    text-wrap: balance;
+    flex: 1 1 auto;
+    padding-inline: 12px;
   }
   .acts .btn :global(svg) {
     flex: none;
   }
-  .wide {
-    grid-column: 1 / -1;
+  .acts .wide {
+    flex-basis: 100%;
   }
   /* on the orange sign the main action is ink, not orange */
   .main,
