@@ -18,6 +18,10 @@ Mã ở `flasher/`. `npm run build` tạo `docs/index.html` cho GitHub Pages (ng
 `/docs`), trang này luôn tải firmware mới nhất trong repo. `npm run offline` tạo một file HTML chứa sẵn cả 6 bản.
 Thêm mã máy in: sửa `flasher/models.js`.
 
+Tìm mạch còn nhớ Wi-Fi cũ: nút trên trang nạp hỏi địa chỉ qua cổng UART (`flasher/improv.js`), còn
+`docs/tim-mach.bat` quét mạng trên Windows và nhận ra mạch qua `/api/update`. Trang HTTPS không tự quét
+được mạch trong mạng nội bộ vì mạch chỉ có HTTP.
+
 ## Giao diện
 
 - Web panel: `web/src`. Màu và kiểu chung ở `web/src/app.css`, chữ ở `web/src/lib/i18n.svelte.ts`.
