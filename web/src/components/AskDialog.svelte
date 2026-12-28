@@ -47,18 +47,19 @@
     margin: auto;
     max-height: calc(100dvh - var(--kb) - 24px);
     width: min(420px, calc(100vw - 32px));
-    padding: 22px;
+    padding: 24px;
     border: 0;
     border-radius: var(--radius);
-    color: inherit;
+    background: var(--surface);
+    color: var(--text);
     box-shadow: var(--shadow-lg);
   }
   dialog::backdrop {
-    background: rgba(38, 38, 38, 0.45);
+    background: var(--scrim);
   }
   form {
     display: grid;
-    gap: 14px;
+    gap: 16px;
   }
   h2 {
     overflow-wrap: anywhere;
@@ -66,7 +67,7 @@
   .acts {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 12px;
     margin-top: 4px;
   }
   .acts .btn {

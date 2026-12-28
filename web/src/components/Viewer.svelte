@@ -89,7 +89,7 @@
 <style>
   .view {
     background: var(--surface-3);
-    padding: 20px;
+    padding: 16px;
     min-height: 100%;
   }
   img {
@@ -112,11 +112,11 @@
   .center {
     display: grid;
     place-items: center;
-    padding: 30px;
+    padding: 32px;
   }
   @media (max-width: 760px) {
     .view {
-      padding: 10px;
+      padding: 12px;
     }
   }
 </style>

@@ -45,33 +45,38 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 18px 0 26px;
+    margin: 16px 0 24px;
   }
   nav a {
     display: grid;
     place-items: center;
     min-height: 44px;
     padding: 0 16px;
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border);
     border-radius: 22px;
+    background: var(--surface);
     color: inherit;
     font-weight: 600;
     text-decoration: none;
   }
   nav a[aria-current] {
-    border-color: var(--brand-ink);
-    background: var(--brand-ink);
-    color: #fff;
+    border-color: var(--fill);
+    background: var(--fill);
+    color: var(--fill-text);
   }
   ol {
-    margin: 0 0 22px;
-    padding: 0;
+    margin: 0 0 16px;
+    padding: 24px 16px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
     list-style: none;
     counter-reset: n;
   }
   li {
     position: relative;
-    padding: 0 0 20px 46px;
+    padding: 0 0 16px 46px;
     counter-increment: n;
   }
   li::before {
@@ -92,9 +97,10 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 18px;
-    padding: 10px 10px 10px 14px;
-    border: 1px solid var(--border-strong);
+    margin-bottom: 16px;
+    padding: 12px 12px 12px 16px;
+    border: 1px solid var(--border);
+    background: var(--surface);
     border-radius: var(--radius-sm);
   }
   .addr span {

@@ -94,7 +94,7 @@
     position: relative;
     width: 100%;
     display: grid;
-    gap: 6px;
+    gap: 8px;
     padding: 8px;
     border: 2px solid transparent;
     border-radius: 12px;
@@ -103,14 +103,13 @@
     text-align: left;
   }
   .tile.on {
-    border-color: var(--accent);
+    border-color: var(--brand);
     background: var(--accent-soft);
   }
   img {
     width: 100%;
     aspect-ratio: 3 / 4;
     object-fit: contain;
-    
   }
   .tick {
     position: absolute;
@@ -125,7 +124,7 @@
     color: var(--fill-text);
   }
   .empty {
-    padding: 30px;
+    padding: 32px;
     text-align: center;
   }
 </style>

@@ -1,9 +1,10 @@
 // A pretend board, for looking at the design in a browser without firmware.
 // Same routes and JSON shapes as src/*.c and components/airprint/events.c.
 // The surrounding page (shell.html) picks the scene with postMessage.
+import { setTheme } from '../src/lib/theme';
 import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
 
-type Scene = 'ready' | 'printing' | 'paper' | 'usb' | 'offline' | 'wrong-password' | 'lost';
+type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'usb' | 'offline' | 'wrong-password' | 'lost';
 let scene: Scene = 'ready';
 
 // What each firmware edition reports, copied from GET /api/state of the real server code
@@ -17,6 +18,12 @@ const MODELS = {
   brother: { model: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW', name: 'Brother ESP 32', papers: OFFICE, resolutions: [300, 600], jobLimit: 1 },
   tspl: { model: 'TSPL2 Thermal Label (203 dpi)', name: 'Máy in tem ESP 32', papers: ['oe_4x6_4x6in', 'om_100x100_100x100mm', 'om_75x100_75x100mm', 'om_80x80_80x80mm', 'om_50x30_50x30mm'], resolutions: [300], jobLimit: 1 },
   mg2500: { model: 'Canon MG2500 series', name: 'Canon MG2500 ESP 32', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in'], resolutions: [300, 600], jobLimit: 1 },
+};
+// exactly the words of src/ and components/printers for each reason
+const TROUBLE: Partial<Record<Scene, [string, string]>> = {
+  paper: ['Out of paper', 'media-empty-error'],
+  jam: ['Paper jam', 'media-jam-error'],
+  error: ['Máy in bị treo. Hãy tắt rồi bật lại máy Canon để tiếp tục.', 'other-error'],
 };
 let kind: keyof typeof MODELS = 'lbp2900';
 
@@ -40,13 +47,15 @@ function printer(): PrinterState {
   const active = demo ?? running ?? null;
   const connected = scene !== 'usb';
   const m = MODELS[kind];
+  // only the PIXMA driver reads a jam; only Canon LBP reports hanging
+  const trouble = (scene === 'jam' && kind !== 'mg2500') || (scene === 'error' && kind !== 'lbp2900') ? undefined : TROUBLE[scene];
   return {
     name: name(),
     model: m.model, // the firmware sends it with no printer attached too
     connected,
     state: active ? 'processing' : 'idle',
-    message: scene === 'paper' ? 'Out of paper' : connected ? 'Ready' : 'Printer not connected',
-    reasons: scene === 'paper' ? ['media-empty-error'] : [],
+    message: trouble ? trouble[0] : connected ? 'Ready' : 'Printer not connected',
+    reasons: trouble ? [trouble[1]] : [],
     papers: m.papers,
     resolutions: m.resolutions,
     supplies:
@@ -253,6 +262,7 @@ addEventListener('message', (e) => {
   if (e.source !== parent || typeof e.data?.scene !== 'string') return;
   scene = e.data.scene;
   if (e.data.model in MODELS) kind = e.data.model;
+  if (e.data.theme) setTheme(e.data.theme);
   push();
 });
 parent.postMessage({ ready: true }, '*');

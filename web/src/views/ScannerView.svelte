@@ -179,23 +179,23 @@
   .layout {
     display: grid;
     grid-template-columns: minmax(280px, 360px) 1fr;
-    gap: 18px;
+    gap: 16px;
     align-items: start;
   }
   .settings {
     display: grid;
-    gap: 18px;
+    gap: 16px;
   }
   .settings h2 {
-    margin-bottom: -4px;
+    margin: 0;
   }
   .go .btn {
     width: 100%;
   }
   .preview-card {
-    padding: 20px;
+    padding: 16px;
     display: grid;
-    gap: 14px;
+    gap: 16px;
     justify-items: center;
   }
   .paper {
@@ -219,18 +219,18 @@
     display: grid;
     place-items: center;
     align-content: center;
-    gap: 10px;
+    gap: 12px;
     text-align: center;
-    padding: 20px;
-    color: var(--muted);
+    padding: 16px;
+    color: #5b6370; /* on white paper, in the dark too */
   }
   .beam {
     position: absolute;
     left: 0;
     right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
-    box-shadow: 0 0 14px var(--accent);
+    height: 4px;
+    background: linear-gradient(90deg, transparent, var(--brand), transparent);
+    box-shadow: 0 0 14px var(--brand);
     transition: top 0.9s linear;
   }
   .status {
@@ -246,9 +246,9 @@
   }
   .strip {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     overflow-x: auto;
-    padding: 10px 2px 4px;
+    padding: 12px 2px 4px;
   }
   .thumb {
     flex: none;

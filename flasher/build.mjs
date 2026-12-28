@@ -14,11 +14,12 @@ if (process.argv[2]?.startsWith('--')) throw new Error('Tham số đầu là tê
 process.chdir(new URL('.', import.meta.url).pathname);
 const r = await build({ absWorkingDir: process.cwd(), entryPoints: ['app.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'chrome110' });
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
-// Màu, chữ, nút lấy từ design system chung; font nhúng thẳng để bản một file chạy không cần mạng.
+// Màu, chữ, nút, nền sáng tối lấy từ design system chung.
 const SRC = '../web/src/';
-const css = (readFileSync(SRC + 'fonts.css', 'utf8') + readFileSync(SRC + 'design.css', 'utf8')).replace(/url\('\.\/(fonts\/[^']+)'\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(SRC + f).toString('base64')})`);
+const css = readFileSync(SRC + 'design.css', 'utf8');
+const theme = readFileSync(SRC + 'theme-boot.js', 'utf8').trim();
 const logo = readFileSync(SRC + 'brand/phucan-logo-ngang-mau.svg', 'utf8').replace('<svg', '<svg role="img" aria-label="Cửa hàng máy tính Phúc An"');
-let html = readFileSync('index.html', 'utf8').replace('/*DESIGN*/', () => css).replace('<!--LOGO-->', () => logo).replace('/*APP*/', () => js);
+let html = readFileSync('index.html', 'utf8').replace('/*DESIGN*/', () => css).replace('/*THEME*/', () => theme).replace('<!--LOGO-->', () => logo).replace('/*APP*/', () => js);
 let fw = '';
 if (out && !process.argv.includes('--no-firmware')) {
   const all = {};

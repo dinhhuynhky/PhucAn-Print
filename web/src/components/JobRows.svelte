@@ -36,7 +36,7 @@
   {#each jobs as j (j.id)}
     <li class="line">
       <div class="grow">
-        <div class="ellipsis">{j.name}</div>
+        <b class="ellipsis">{j.name}</b>
         <div class="small {j.state === 'aborted' ? 'err' : 'muted'}">{jobLine(j)}</div>
       </div>
       {#if j.state === 'pending'}
@@ -45,3 +45,9 @@
     </li>
   {/each}
 </ul>
+
+<style>
+  b {
+    display: block;
+  }
+</style>

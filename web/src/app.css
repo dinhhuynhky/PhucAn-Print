@@ -1,25 +1,33 @@
 @import './design.css';
 /* Only the device UI and the wizard need these. */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-.card-pad { padding: 18px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.card-pad { padding: var(--s4); }
 
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--radius-sm); background: var(--surface-3); }
+.field > .seg { justify-self: start; }
 .seg button {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: transparent;
   color: var(--muted);
   font-size: 0.925rem;
   font-weight: 600;
   cursor: pointer;
 }
-.seg button.on { background: var(--surface); color: var(--text); }
+.seg button.on { background: var(--seg-on); color: var(--text); box-shadow: 0 1px 3px rgba(16, 19, 24, 0.14); }
 .seg button:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.stack { display: grid; gap: 18px; }
+.stack { display: grid; gap: var(--s4); }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .empty { display: grid; justify-items: start; gap: 12px; padding: 24px; color: var(--muted); }
 .empty b { color: var(--text); }
+/* folded technical details */
+details.fold { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.fold > summary { display: flex; align-items: center; gap: var(--s3); min-height: 56px; padding: var(--s2) var(--s4); font-weight: 600; list-style: none; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > :last-child { margin-left: auto; color: var(--muted); transition: transform 0.18s; }
+.fold[open] > summary > :last-child { transform: rotate(180deg); }
+.fold > .rows { border-width: 1px 0 0; border-radius: 0 0 var(--radius) var(--radius); box-shadow: none; }

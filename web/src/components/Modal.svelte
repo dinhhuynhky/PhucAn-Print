@@ -54,7 +54,7 @@
     display: grid;
     place-items: center;
     padding: 24px;
-    background: rgba(23, 37, 45, 0.45);
+    background: var(--scrim);
     animation: fade 0.15s;
   }
   .modal {
@@ -75,8 +75,9 @@
   header {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 14px 12px 20px;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 8px 8px 16px;
     border-bottom: 1px solid var(--border);
   }
   .body {
@@ -86,12 +87,11 @@
   }
   footer {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     justify-content: flex-end;
     align-items: center;
     padding: 12px 16px;
     border-top: 1px solid var(--border);
-    background: var(--surface-2);
     flex-wrap: wrap;
   }
   @keyframes fade {

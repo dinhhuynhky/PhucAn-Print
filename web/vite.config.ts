@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
@@ -34,6 +35,14 @@ const retry: Plugin = {
   ],
 };
 
+// Dark or light before the first paint.
+const theme: Plugin = {
+  name: 'phucan-theme',
+  transformIndexHtml: () => [
+    { tag: 'script', children: readFileSync(resolve(import.meta.dirname, 'src/theme-boot.js'), 'utf8').trim(), injectTo: 'head-prepend' as const },
+  ],
+};
+
 // The setup page over the board's own Wi-Fi: script, style and logos inside the
 // HTML, so a captive portal needs one request to show it.
 const inline: Plugin = {
@@ -62,12 +71,12 @@ export default defineConfig(({ mode }) => {
   const page = (name: string) => resolve(import.meta.dirname, `${name}.html`);
   return {
     base: preview ? './' : '/',
-    plugins: [svelte(), ...(preview ? [mock] : setup ? [inline] : [retry])],
+    plugins: [svelte(), theme, ...(preview ? [mock] : setup ? [inline] : [retry])],
     build: {
       outDir: preview ? 'preview/dist' : 'dist',
       emptyOutDir: !setup,
       rollupOptions: { input: preview ? { index: page('index'), setup: page('setup') } : { [setup ? 'setup' : 'index']: page(setup ? 'setup' : 'index') } },
-      // fonts stay files, the same for both pages; logos on the first screen need no request
+      // logos on the first screen need no request
       assetsInlineLimit: (file: string) => (setup ? file.endsWith('.svg') : file.endsWith('logo-P.svg')),
       target: ['es2020', 'safari14'],
       sourcemap: false,

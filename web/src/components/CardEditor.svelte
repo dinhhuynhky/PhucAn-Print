@@ -142,18 +142,18 @@
   .layout {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 22px;
-    padding: 20px;
+    gap: 24px;
+    padding: 16px;
   }
   .sides {
     display: grid;
-    gap: 14px;
+    gap: 16px;
     align-content: start;
   }
   .side {
     display: grid;
-    gap: 10px;
-    padding: 14px;
+    gap: 12px;
+    padding: 16px;
     box-shadow: none;
   }
   .slot {
@@ -172,12 +172,12 @@
   }
   .sheet {
     display: grid;
-    gap: 10px;
+    gap: 12px;
     justify-items: center;
     align-content: start;
     background: var(--surface-3);
     border-radius: var(--radius);
-    padding: 20px;
+    padding: 16px;
   }
   .page {
     width: 100%;
@@ -187,7 +187,7 @@
   @media (max-width: 760px) {
     .layout {
       grid-template-columns: 1fr;
-      padding: 14px;
+      padding: 16px;
     }
     .page {
       max-width: 220px;

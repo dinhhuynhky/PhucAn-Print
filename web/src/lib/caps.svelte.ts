@@ -20,6 +20,14 @@ export const caps = {
   get raw9100() {
     return !this.capt;
   },
+  /** Which drawing fits (components/PrinterArt.svelte): from what it can do, not from its name. */
+  get kind(): 'none' | 'laser' | 'label' | 'inkjet' | 'multifunction' {
+    const p = device.printer;
+    if (!p?.connected) return 'none';
+    if (p.papers?.length && p.papers.every((x) => /^o[em]_/.test(x))) return 'label';
+    if (this.scanner) return 'multifunction';
+    return p.supplies.length ? 'inkjet' : 'laser'; // only the inkjet drivers send ink tanks
+  },
   get scanner() {
     return Boolean(device.scan?.scanner);
   },

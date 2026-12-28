@@ -53,7 +53,7 @@
     margin-bottom: 24px;
   }
   h2 {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .stack {
     gap: 32px;

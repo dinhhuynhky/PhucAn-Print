@@ -342,15 +342,16 @@
           <li class="line"><span class="grow muted">{t('sysOtaLatestVer')}</span><b class="mono">{ota.latest || '—'}</b></li>
         </ul>
 
-        <label class="row check">
+        <ul class="rows"><li><label class="line check">
+          <span class="grow">{t('sysOtaAuto')}</span>
           <input
+            class="switch"
             type="checkbox"
             checked={ota.auto}
             disabled={otaWorking}
             onchange={(e) => otaAction({ action: 'auto', enabled: (e.currentTarget as HTMLInputElement).checked })}
           />
-          <span class="small">{t('sysOtaAuto')}</span>
-        </label>
+        </label></li></ul>
 
         {#if ota.busy || ota.progress > 0}
           <div class="bar"><div style:width={`${Math.max(4, ota.progress)}%`}></div></div>
@@ -392,7 +393,7 @@
 
     <section class="stack">
       <div class="row wrap">
-        <button class="btn primary" type="button" onclick={loadLogs} disabled={logBusy}>
+        <button class="btn" type="button" onclick={loadLogs} disabled={logBusy}>
           {#if logBusy}<LoaderCircle size={16} class="spin" />{:else}<RefreshCw size={16} />{/if}
           {t('sysLogsRefresh')}
         </button>
@@ -404,8 +405,8 @@
         </a>
         <span class="grow"></span>
         <label class="row check small">
-          <input type="checkbox" bind:checked={logAuto} />
           <span>{t('sysLogsAuto')}</span>
+          <input class="switch" type="checkbox" bind:checked={logAuto} />
         </label>
       </div>
 
@@ -424,18 +425,13 @@
     gap: 24px;
   }
   .sys-head p {
-    margin-top: 6px;
+    margin-top: 8px;
   }
   .info {
     display: grid;
   }
   .check {
     min-height: 44px;
-  }
-  .check input {
-    width: 22px;
-    height: 22px;
-    accent-color: var(--fill);
   }
   .reset {
     border-top: 1px solid var(--border);
@@ -451,9 +447,10 @@
     margin: 0;
     max-height: 60vh;
     overflow: auto;
-    padding: 14px;
+    padding: 16px;
     border-radius: var(--radius-sm);
-    background: var(--surface-2);
+    border: 1px solid var(--border);
+    background: var(--surface);
     font: 0.8rem/1.5 var(--mono);
     white-space: pre-wrap;
     overflow-wrap: anywhere;

@@ -12,6 +12,5 @@ GPL và MIT yêu cầu giữ thông tin này khi phân phối.
 | Brother | brlaser (Peter De Wachter) | GPL-2.0-or-later, `components/brlaser/UPSTREAM.md` |
 | Trang nạp (`docs/index.html`) | espressif/esptool-js | Apache-2.0 |
 | puff | zlib (Mark Adler) | `components/hp_bootstrap/UPSTREAM.md` |
-| Phông Be Vietnam Pro (`web/src/fonts/`) | The Be Vietnam Pro Project Authors | SIL OFL 1.1, `web/src/fonts/OFL.txt` |
 
 Logo và tên Phúc An (`web/src/brand/`) thuộc về cửa hàng Phúc An, không cấp phép lại theo GPL.

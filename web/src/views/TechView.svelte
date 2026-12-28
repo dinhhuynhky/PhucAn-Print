@@ -92,10 +92,10 @@
 
 <style>
   h1 {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   h2 {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .stack {
     gap: 32px;

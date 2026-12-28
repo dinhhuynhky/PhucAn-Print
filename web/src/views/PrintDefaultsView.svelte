@@ -27,7 +27,7 @@
     'Starting values when printing from this page. Kept in this browser; jobs sent from iPhone or Windows are not affected.',
   )}
 </p>
-<div class="stack">
+<div class="stack card card-pad">
   <label class="field">
     <span class="label">{t('paperCountLbl')}</span>
     <select class="input" bind:value={paper}>
@@ -63,7 +63,7 @@
 
 <style>
   .intro {
-    margin: 8px 0 26px;
+    margin: 8px 0 24px;
   }
   .stack {
     gap: 24px;

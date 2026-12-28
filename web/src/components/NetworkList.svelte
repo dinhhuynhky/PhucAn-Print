@@ -26,7 +26,7 @@
 
 <style>
   button {
-    padding: 10px 12px;
+    padding: 12px 16px;
     border: 0;
     background: none;
     text-align: left;

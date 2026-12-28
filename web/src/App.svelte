@@ -24,7 +24,6 @@
   import { board } from './lib/board.svelte';
   import { caps } from './lib/caps.svelte';
   import { docs as documents, loadDocs } from './lib/docs.svelte';
-  import { loadFonts } from './lib/fonts';
   import { connect, device, onState } from './lib/device.svelte';
   import { ui, toast } from './lib/ui.svelte';
   import { i18n, L, t } from './lib/i18n.svelte';
@@ -37,12 +36,12 @@
 
   const hasScanner = $derived(caps.scanner);
 
-  // First the overview with live data, then the fonts, then the documents chunk.
+  // First the overview with live data, then the documents chunk.
   let settled = false;
   $effect(() => {
     if (!device.loaded || settled) return;
     settled = true;
-    setTimeout(() => void loadFonts().then(() => loadDocs()).catch(() => {}), 300);
+    setTimeout(() => void loadDocs().catch(() => {}), 300);
   });
   let opened = false;
   $effect(() => {
@@ -215,14 +214,14 @@
 
 <div class="app" data-tab={tab}>
   <header>
-    <a class="brand" href="#/home"><span class="plate"><img src={logoP} alt="" width="26" height="30" /></span>{BRAND}</a>
+    <a class="brand" href="#/home"><span class="plate"><img src={logoP} alt="" width="22" height="25" /></span>{BRAND}</a>
   </header>
 
   <nav class="main-nav" aria-label={t('navMain')}>
     {#each tabs as d (d.id)}
       {@const Icon = d.icon}
       <a href={'#/' + d.id} class:on={tab === d.id} aria-current={tab === d.id ? 'page' : undefined}>
-        <span class="ico"><Icon size={22} strokeWidth={1.9} /></span>
+        <span class="ico"><Icon size={22} strokeWidth={tab === d.id ? 2.2 : 1.8} /></span>
         <span>{d.label}</span>
       </a>
     {/each}
@@ -313,33 +312,35 @@
 
 <style>
   .app {
-    --pad: 48px;
-    --pad-top: 40px;
+    --side: 232px;
+    --pad: 32px;
     min-height: 100vh;
-    padding-left: 248px;
+    padding-left: var(--side);
   }
   header {
     position: fixed;
     inset: 0 auto auto 0;
     z-index: 21;
-    width: 248px;
-    padding: 24px 20px;
+    width: var(--side);
+    padding: 16px;
   }
   .brand {
     display: inline-flex;
-    min-height: 44px;
     align-items: center;
     gap: 12px;
+    min-height: 44px;
     color: inherit;
-    font-size: 1.125rem;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.01em;
     text-decoration: none;
   }
+  /* the logo's own colours need white behind them, in the dark too */
   .plate {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border);
     border-radius: 10px;
     background: #fff;
   }
@@ -353,18 +354,18 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    width: 248px;
-    padding: 104px 14px 20px;
+    width: var(--side);
+    padding: 80px 12px 16px;
     border-right: 1px solid var(--border);
-    background: var(--surface-2);
+    background: var(--surface);
   }
   .main-nav a {
-    min-width: 44px;
-    justify-content: center;
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    min-height: 48px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 0 12px;
     border-radius: var(--radius-sm);
     color: var(--muted);
@@ -372,11 +373,20 @@
     text-decoration: none;
   }
   .main-nav a:hover {
-    background: var(--surface-3);
+    background: var(--surface-2);
   }
   .main-nav a.on {
-    background: var(--brand-orange);
-    color: var(--brand-ink);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  /* orange only marks where you are */
+  .main-nav a.on::before {
+    content: '';
+    position: absolute;
+    inset: 12px auto 12px 0;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--brand);
   }
   .ico {
     display: grid;
@@ -388,16 +398,16 @@
     overflow-wrap: anywhere;
   }
   main {
-    max-width: 1140px;
-    padding: var(--pad-top) var(--pad) 64px;
+    max-width: 1280px;
+    padding: 32px var(--pad) 64px;
   }
   main.reading {
     max-width: 740px;
   }
   main.split {
     display: grid;
-    grid-template-columns: 330px minmax(0, 620px);
-    gap: 56px;
+    grid-template-columns: 340px minmax(0, 680px);
+    gap: 32px;
     align-items: start;
   }
   .again {
@@ -406,95 +416,97 @@
   .back {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-height: 44px;
     margin-bottom: 8px;
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .sub {
-    display: flex;
-    gap: 24px;
-    margin: 10px 0 22px;
-    border-bottom: 1px solid var(--border);
-  }
-  .sub a {
-    display: grid;
-    align-items: center;
-    min-height: 48px;
-    margin-bottom: -1px;
-    border-bottom: 3px solid transparent;
     color: var(--muted);
     font-weight: 600;
     text-decoration: none;
   }
+  .sub {
+    display: inline-flex;
+    gap: 4px;
+    max-width: 100%;
+    margin: 16px 0 24px;
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+  }
+  .sub a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 9px;
+    color: var(--muted);
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
   .sub a[aria-current] {
-    border-color: var(--brand-orange);
+    background: var(--seg-on);
+    box-shadow: 0 1px 3px rgba(16, 19, 24, 0.14);
     color: var(--text);
   }
   @media (max-width: 860px) {
     .app {
-      --pad: 18px;
-      --pad-top: 16px;
+      --pad: 16px;
       padding-left: 0;
     }
     header {
-      position: static;
+      position: sticky;
+      top: 0;
       width: auto;
-      padding: calc(10px + env(safe-area-inset-top)) var(--pad) 10px;
+      padding: calc(4px + env(safe-area-inset-top)) var(--pad) 4px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
     }
     .plate {
-      width: 40px;
-      height: 40px;
-    }
-    /* the overview's orange sign starts at the top of the screen */
-    [data-tab='home'] header {
-      background: var(--brand-orange);
-    }
-    .app:not([data-tab='home']) header {
-      border-bottom: 1px solid var(--border);
+      width: 32px;
+      height: 32px;
     }
     .main-nav {
       inset: auto 0 0;
       flex-direction: row;
       gap: 0;
       width: auto;
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+      padding: 0 8px env(safe-area-inset-bottom);
       border-top: 1px solid var(--border);
       border-right: 0;
-      background: #fff;
     }
     .main-nav a {
       flex: 1;
       flex-direction: column;
       justify-content: center;
-      gap: 2px;
-      min-height: 54px;
+      gap: 4px;
+      min-height: 60px;
       padding: 0;
-      font-size: 0.8rem;
-    }
-    :global(html[data-kb]) .main-nav {
-      display: none;
+      font-size: 0.75rem;
+      line-height: 1.2;
     }
     .main-nav a:hover,
     .main-nav a.on {
       background: none;
     }
-    .main-nav a.on {
-      color: var(--text);
+    .main-nav a.on::before {
+      inset: -1px auto auto calc(50% - 16px);
+      width: 32px;
+      height: 3px;
+      border-radius: 0 0 3px 3px;
     }
-    .ico {
-      padding: 3px 18px;
-      border-radius: 15px;
-    }
-    .on .ico {
-      background: var(--brand-orange);
-    }
+    :global(html[data-kb]) .main-nav,
     .net {
       display: none;
     }
+    .sub {
+      display: flex;
+    }
+    .sub a {
+      flex: 1;
+      padding: 0 8px;
+    }
     main {
-      padding-bottom: calc(100px + env(safe-area-inset-bottom));
+      padding: 16px var(--pad) calc(92px + env(safe-area-inset-bottom));
     }
   }
 </style>

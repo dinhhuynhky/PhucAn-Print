@@ -19,7 +19,6 @@
   import NetworkList, { type Network } from './components/NetworkList.svelte';
   import AskDialog from './components/AskDialog.svelte';
   import type { SetupStatus } from './lib/board.svelte';
-  import { loadFonts } from './lib/fonts';
   import { copyText } from './lib/clipboard';
   import { askConfirm, ui } from './lib/ui.svelte';
   import { AP_PREFIX, SHOP_TEL } from './lib/brand';
@@ -82,7 +81,6 @@
     } catch {
       /* the next step asks again */
     }
-    void loadFonts();
   });
 
   function go(s: Step) {
@@ -187,8 +185,8 @@
 
 <div class="wizard" data-step={step}>
   {#if step === 'welcome'}
-    <div class="hero"><div class="plate"><img src={logo} alt="Cửa hàng máy tính Phúc An" width="300" height="80" /></div></div>
     <main>
+      <div class="plate"><img src={logo} alt="Cửa hàng máy tính Phúc An" width="240" height="64" /></div>
       <h1>{L('Đưa máy in lên Wi-Fi', 'Put the printer on Wi-Fi')}</h1>
       <p class="lead">
         {L('Mất khoảng 2 phút. Anh chị cần tên và mật khẩu Wi-Fi 2.4 GHz của nơi đặt máy in.', 'About 2 minutes. You need the name and password of the 2.4 GHz Wi-Fi where the printer stands.')}
@@ -200,7 +198,7 @@
       <div class="foot small">
         <button class="link" onclick={() => setLang(i18n.lang === 'vi' ? 'en' : 'vi')}>{i18n.lang === 'vi' ? 'English' : 'Tiếng Việt'}</button>
       </div>
-      <details class="small">
+      <details>
         <summary>{L('Dành cho kỹ thuật', 'For technicians')}</summary>
         <p class="muted">{apName}{status?.firmware ? `, ${L('phiên bản', 'version')} ${status.firmware}` : ''}</p>
         <div class="foot">
@@ -215,7 +213,7 @@
       {#if back[step]}
         <button class="icon-btn" onclick={() => go(back[step]!)} aria-label={L('Quay lại', 'Back')}><ArrowLeft size={22} /></button>
       {:else}
-        <img src={logoP} alt="Phúc An" width="26" height="30" />
+        <span class="plate p"><img src={logoP} alt="Phúc An" width="22" height="25" /></span>
       {/if}
       {#if step !== 'done'}
         {@const at = STEPS.indexOf(step)}
@@ -371,20 +369,21 @@
     min-height: 100vh;
     min-height: 100dvh;
   }
-  .hero {
-    display: grid;
-    place-items: center;
-    padding: calc(44px + env(safe-area-inset-top)) 24px 44px;
-    background: var(--brand-orange);
-  }
+  /* the logo's own colours need white behind them, in the dark too */
   .plate {
-    padding: 18px 22px;
-    border-radius: 12px;
+    justify-self: start;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     background: #fff;
+  }
+  .plate.p {
+    padding: 4px 6px;
+    border-radius: 10px;
   }
   .plate img {
     display: block;
-    width: 100%;
+    max-width: 100%;
     height: auto;
   }
   header {
@@ -392,40 +391,40 @@
     align-items: center;
     gap: 12px;
     width: 100%;
-    max-width: 480px;
+    max-width: 520px;
     min-height: 64px;
     margin: 0 auto;
-    padding: env(safe-area-inset-top) 20px 0;
+    padding: env(safe-area-inset-top) 16px 0;
   }
   header .icon-btn {
-    margin-left: -11px;
+    margin-left: -12px;
     color: var(--text);
   }
   .steps {
     display: flex;
     flex: 1;
-    gap: 6px;
+    gap: 8px;
   }
   .steps span {
     flex: 1;
-    height: 5px;
-    border-radius: 3px;
+    height: 4px;
+    border-radius: 2px;
     background: var(--surface-3);
   }
   .steps .past {
-    background: var(--brand-orange);
+    background: var(--brand);
   }
   main {
     display: grid;
-    gap: 18px;
+    gap: 16px;
     align-content: start;
     width: 100%;
-    max-width: 480px;
+    max-width: 520px;
     margin: 0 auto;
-    padding: 18px 20px calc(28px + env(safe-area-inset-bottom));
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
   }
   [data-step='welcome'] main {
-    padding-top: 32px;
+    padding-top: calc(32px + env(safe-area-inset-top));
   }
   h1 {
     font-size: 1.75rem;
@@ -440,7 +439,7 @@
   }
   form {
     display: grid;
-    gap: 20px;
+    gap: 24px;
   }
   .secret {
     position: relative;
@@ -456,7 +455,7 @@
   .pair {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px;
   }
   .pair .btn {
     flex: 1;
@@ -464,13 +463,13 @@
   .wait {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 14px 0;
+    gap: 12px;
+    padding: 12px 0;
   }
   .checks,
   .todo {
     display: grid;
-    gap: 14px;
+    gap: 16px;
     margin: 0;
     padding: 0;
   }
@@ -484,7 +483,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 10px;
+    gap: 4px 12px;
   }
   .checks b {
     overflow-wrap: anywhere;
@@ -498,10 +497,11 @@
   .addr {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 8px 8px 14px;
-    border: 1px solid var(--border-strong);
+    gap: 12px;
+    padding: 8px 8px 8px 16px;
+    border: 1px solid var(--border);
     border-radius: var(--radius-sm);
+    background: var(--surface);
   }
   .addr a {
     font-weight: 600;
@@ -511,7 +511,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 22px;
+    gap: 0 24px;
   }
   .foot a,
   .link {
@@ -525,5 +525,28 @@
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+  /* computers and tablets: a card in the middle */
+  @media (min-width: 700px) {
+    .wizard {
+      width: 560px;
+      min-height: 0;
+      margin: 8vh auto 32px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    header,
+    main {
+      padding-inline: 32px;
+    }
+    main {
+      max-width: none;
+    }
+    header {
+      max-width: none;
+      padding-top: 8px;
+    }
   }
 </style>

@@ -3,64 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ee9a3a">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c2026" media="(prefers-color-scheme: dark)">
 <title>Nạp firmware Phúc An Print</title>
+<script>/*THEME*/</script>
 <style>
 /*DESIGN*/
-.sign{background:var(--brand-orange)}
-.sign>div,main,footer>div{max-width:1080px;margin:0 auto;padding-inline:max(18px,4vw)}
-.sign>div{display:flex;flex-wrap:wrap;align-items:center;gap:16px 26px;padding-block:22px}
-.plate{padding:12px 16px;border-radius:12px;background:#fff}
-.plate svg{display:block;width:190px;height:auto}
-h1{font-size:clamp(1.5rem,1.1rem + 1.6vw,2.1rem)}
-main{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:36px 64px;padding-block:34px 56px;align-items:start}
-main h2{margin-bottom:14px;font-size:1.2rem}
+.top{border-bottom:1px solid var(--border);background:var(--surface)}
+.top>div,main,footer>div{max-width:1120px;margin:0 auto;padding-inline:max(16px,3vw)}
+.top>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-block:16px}
+.plate{padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:#fff}
+.plate svg{display:block;width:150px;height:auto}
+h1{font-size:1.375rem}
+.top p{color:var(--muted)}
+main{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:24px;padding-block:24px 48px;align-items:start}
+main>div{display:grid;gap:24px}
+.box{padding:24px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow)}
+.box h2{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.n{display:grid;flex:none;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:.925rem}
 #unsupported{grid-column:1/-1}
 #found{list-style:none;margin:0;padding:0}
-#found li{border-bottom:1px solid var(--border)}
-#found button{width:100%;min-height:50px;padding:10px 14px;border:0;background:none;text-align:left;cursor:pointer}
+#found li{margin:0;border-bottom:1px solid var(--border)}
+#found button{width:100%;min-height:48px;padding:8px 16px;border:0;background:none;text-align:left;cursor:pointer}
 #found button:hover{background:var(--surface-2)}
 #found .no{color:var(--muted)}
-.none{padding:12px 14px;color:var(--muted)}
-#editions{display:grid;margin-top:16px;border-top:1px solid var(--border)}
-#editions button{position:relative;display:grid;gap:1px;min-height:66px;padding:10px 14px 10px 48px;border:0;border-bottom:1px solid var(--border);background:none;text-align:left;cursor:pointer}
-#editions button::before{content:"";position:absolute;left:14px;top:22px;width:20px;height:20px;border:2px solid var(--border-strong);border-radius:50%;background:#fff}
+.none{padding:12px 16px;color:var(--muted)}
+#editions{display:grid;gap:8px;margin-top:16px}
+#editions button{position:relative;display:grid;gap:4px;min-height:64px;padding:12px 16px 12px 48px;border:1px solid var(--border);border-radius:var(--radius-sm);background:none;text-align:left;cursor:pointer}
+#editions button::before{content:"";position:absolute;left:16px;top:22px;width:20px;height:20px;border:2px solid var(--border-strong);border-radius:50%}
 #editions button:hover{background:var(--surface-2)}
-#editions button[aria-pressed=true]{background:var(--accent-soft)}
-#editions button[aria-pressed=true]::before{border:6px solid var(--brand-ink);background:var(--brand-orange)}
+#editions button[aria-pressed=true]{border-color:var(--fill);box-shadow:inset 0 0 0 1px var(--fill)}
+#editions button[aria-pressed=true]::before{border:6px solid var(--fill);background:var(--brand)}
 #editions span{color:var(--muted);font-size:.9rem}
 #note{margin-top:16px}
 .busy #editions,.busy #q{opacity:.45;pointer-events:none}
-/* máy in: tờ giấy ra dần theo tiến độ nạp */
-.printer{overflow:hidden;padding:0 22px}
-.slot{position:relative;z-index:1;height:12px;margin:0 -22px;border-radius:6px;background:var(--brand-ink)}
-#sheet{--out:0;position:relative;display:grid;justify-items:center;align-content:center;gap:14px;min-height:250px;padding:26px 20px;border:1px solid var(--border-strong);border-top:0;text-align:center}
-#sheet::before{content:"";position:absolute;inset:0;background:var(--accent-soft);transform:scaleY(var(--out));transform-origin:top;transition:transform .3s}
-#sheet>*{position:relative}
-#chosen{font-size:1.15rem;font-weight:600}
+#sheet{--out:0;display:grid;gap:12px;padding:16px;border-radius:var(--radius-sm);background:var(--surface-2)}
+/* the orange line follows the flashing */
+#sheet::after{content:"";height:6px;border-radius:3px;background:linear-gradient(var(--brand) 0 0) 0/calc(var(--out)*100%) 100% no-repeat var(--surface-3);transition:background-size .3s}
+#chosen{font-size:1.0625rem;font-weight:600}
 #chosen:empty::before{content:"Chọn máy in trước";color:var(--muted);font-weight:400}
-#phase{min-height:1.5em;max-width:36ch}
+#phase:empty{display:none}
 #phase.ok{color:var(--ok);font-weight:600}
 #phase.err,#where.err{color:var(--err)}
 #where:not(:empty){margin-top:12px}
-#where.ok a{font-size:1.15rem;font-weight:600}
+#where.ok a{font-size:1.0625rem;font-weight:600}
 progress{position:absolute;width:1px;height:1px;opacity:0}
-label.check{display:flex;gap:12px;align-items:start;margin-top:18px;min-height:44px}
-label.check input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--fill)}
+label.check{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:16px;min-height:44px;cursor:pointer}
 ol{margin:12px 0 0;padding-left:1.3em}
 li+li{margin-top:8px}
-section+section,details{margin-top:32px}
-.find{padding-top:26px;border-top:1px solid var(--border)}
-.find p+button{margin-top:14px}
+.box p+button{margin-top:16px}
+.box details{margin-top:16px}
+details.box{padding-block:8px}
+details.box ol{margin-bottom:16px}
 summary{min-height:44px;align-content:center;font-weight:600;cursor:pointer}
 pre{max-height:220px;overflow:auto;padding:12px;border-radius:var(--radius-sm);background:var(--surface-2);font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
-footer{border-top:1px solid var(--border);color:var(--muted)}
-footer>div{padding-block:22px 44px}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.sign>div{padding-block:18px}.plate svg{width:150px}}
+footer{border-top:1px solid var(--border);color:var(--muted);font-size:.925rem}
+footer>div{padding-block:24px 32px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:16px;padding-block:16px 32px}main>div{gap:16px}.box{padding:16px}details.box{padding-block:4px}.plate svg{width:120px}h1{font-size:1.25rem}}
 </style>
 </head>
 <body>
-<header class="sign"><div>
+<header class="top"><div>
   <div class="plate"><!--LOGO--></div>
   <div>
     <h1>Nạp firmware Phúc An Print</h1>
@@ -69,30 +72,27 @@ footer>div{padding-block:22px 44px}
 </div></header>
 <main>
   <p id="unsupported" class="note warn" hidden></p>
-  <section>
-    <h2>1. Chọn máy in</h2>
+  <section class="box">
+    <h2><span class="n">1</span>Chọn máy in</h2>
     <input id="q" class="input" type="search" placeholder="Gõ mã máy, ví dụ 2900, P1102, L2321" aria-label="Tìm mã máy in" autocomplete="off">
     <ul id="found"></ul>
     <p id="note" class="note" role="status" hidden></p>
     <div id="editions"></div>
   </section>
   <div>
-    <section>
-      <h2>2. Cắm mạch và nạp</h2>
-      <div class="printer">
-        <div class="slot"></div>
-        <div id="sheet">
-          <p id="chosen"></p>
-          <button id="flash" class="btn primary big" type="button">Nạp firmware</button>
-          <p id="phase" role="status"></p>
-          <progress id="bar" max="1" value="0" aria-label="Tiến độ nạp"></progress>
-        </div>
+    <section class="box">
+      <h2><span class="n">2</span>Cắm mạch và nạp</h2>
+      <div id="sheet">
+        <p id="chosen"></p>
+        <button id="flash" class="btn primary big" type="button">Nạp firmware</button>
+        <p id="phase" role="status"></p>
+        <progress id="bar" max="1" value="0" aria-label="Tiến độ nạp"></progress>
       </div>
-      <label class="check"><input type="checkbox" id="wipe"><span>Xóa Wi-Fi, IP và tên máy in đã lưu<br><span class="muted small">Chọn khi mạch từng dùng ở nơi khác.</span></span></label>
+      <label class="check"><span>Xóa Wi-Fi, IP và tên máy in đã lưu<br><span class="muted small">Chọn khi mạch từng dùng ở nơi khác.</span></span><input class="switch" type="checkbox" id="wipe"></label>
       <details id="details" hidden><summary>Chi tiết lỗi cho kỹ thuật</summary><pre id="log"></pre></details>
     </section>
-    <section id="done" hidden>
-      <h2>3. Cài Wi-Fi bằng điện thoại</h2>
+    <section id="done" class="box" hidden>
+      <h2><span class="n">3</span>Cài Wi-Fi bằng điện thoại</h2>
       <p id="kept" class="muted">Mạch đã có Wi-Fi từ trước thì tự vào lại và không phát PhucAn-Print-XXXX. Khi đó dùng mục Tìm mạch bên dưới.</p>
       <ol>
         <li>Rút mạch khỏi máy tính, cắm máy in vào cổng USB OTG và cấp nguồn.</li>
@@ -100,13 +100,13 @@ footer>div{padding-block:22px 44px}
         <li>Trang không tự mở thì vào <b>http://192.168.4.1/setup</b>.</li>
       </ol>
     </section>
-    <section class="find">
+    <section class="box find">
       <h2>Tìm mạch đã có Wi-Fi</h2>
       <p class="muted">Cắm mạch vào máy tính để hỏi địa chỉ. Wi-Fi đã lưu vẫn giữ nguyên.</p>
       <button id="find" class="btn" type="button">Tìm mạch qua cáp USB</button>
       <p id="where" role="status"></p>
     </section>
-    <details>
+    <details class="box">
       <summary>Không thấy cổng hoặc nạp lỗi</summary>
       <ol>
         <li>Dùng cáp USB có truyền dữ liệu, cắm vào cổng ghi UART hoặc COM trên mạch.</li>

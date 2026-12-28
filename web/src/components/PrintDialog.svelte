@@ -540,18 +540,18 @@
   .layout {
     display: grid;
     grid-template-columns: 0.95fr 1.15fr;
-    gap: 22px;
-    padding: 20px;
+    gap: 24px;
+    padding: 16px;
   }
   .left {
     display: grid;
-    gap: 10px;
+    gap: 12px;
     align-content: start;
     justify-items: center;
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 18px;
+    padding: 16px;
   }
   .preview-meta {
     width: 100%;
@@ -567,8 +567,8 @@
     max-width: 340px;
     max-height: 58dvh;
     background: var(--paper);
-    border: 1px solid rgba(24, 29, 27, 0.18);
-    box-shadow: 0 6px 22px rgba(24, 29, 27, 0.14);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(16, 19, 24, 0.14);
   }
   .preview :global(canvas.sheet) {
     display: block;
@@ -577,7 +577,7 @@
   }
   .margins {
     position: absolute;
-    border: 1px dashed var(--accent);
+    border: 1px dashed var(--brand);
     pointer-events: none;
   }
   .loading {
@@ -585,8 +585,8 @@
     inset: 0;
     display: grid;
     place-items: center;
-    color: #888;
-    padding: 20px;
+    color: #5b6370;
+    padding: 16px;
     text-align: center;
   }
   .pager {
@@ -597,7 +597,7 @@
   }
   .opts {
     display: grid;
-    gap: 14px;
+    gap: 16px;
     align-content: start;
   }
   fieldset {
@@ -605,7 +605,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 14px;
+    gap: 16px;
     min-width: 0;
   }
   fieldset:disabled {
@@ -640,7 +640,7 @@
     background: var(--surface);
     color: var(--muted);
     min-height: 44px;
-    padding: 7px 14px;
+    padding: 8px 16px;
     border-radius: var(--radius-sm);
     font-size: 0.9rem;
     font-weight: 600;
@@ -654,7 +654,7 @@
   }
   .paper-group {
     display: grid;
-    gap: 5px;
+    gap: 4px;
     margin-top: 2px;
   }
   .grp-tag {
@@ -665,13 +665,13 @@
   .paper-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-    gap: 6px;
+    gap: 8px;
   }
   .paper-btn {
     display: grid;
     gap: 1px;
     text-align: left;
-    padding: 8px 10px;
+    padding: 8px 12px;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--surface);
@@ -680,7 +680,7 @@
     transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
   }
   .paper-btn:hover {
-    border-color: var(--accent);
+    border-color: var(--border-strong);
     background: var(--surface-2);
   }
   .paper-btn.on {
@@ -701,14 +701,14 @@
   }
   .paper-note {
     margin-top: 4px;
-    padding: 8px 10px;
+    padding: 8px 12px;
     border-radius: 8px;
     background: var(--warn-soft);
     color: var(--warn);
     font-weight: 600;
   }
   .tone-box {
-    padding: 12px 14px;
+    padding: 12px 16px;
     border-radius: 10px;
     background: var(--surface-2);
     border: 1px solid var(--border);
@@ -720,7 +720,7 @@
     border: 1px solid var(--border-strong);
     background: var(--surface);
     min-height: 44px;
-    padding: 3px 12px;
+    padding: 4px 12px;
     border-radius: var(--radius-sm);
     font-size: 0.875rem;
     font-weight: 600;
@@ -730,11 +730,11 @@
     display: grid;
     grid-template-columns: 78px 1fr 38px;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
   .slider-row input[type='range'] {
     min-height: 44px;
-    accent-color: var(--accent);
+    accent-color: var(--fill);
     width: 100%;
   }
   .val {
@@ -744,7 +744,7 @@
   }
   .progress {
     display: grid;
-    gap: 10px;
+    gap: 12px;
     border-color: var(--accent);
   }
   .progress .btn {
@@ -753,7 +753,7 @@
   @media (max-width: 820px) {
     .layout {
       grid-template-columns: 1fr;
-      padding: 14px;
+      padding: 16px;
       gap: 16px;
     }
     .two-col {

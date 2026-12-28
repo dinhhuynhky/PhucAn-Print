@@ -4,10 +4,16 @@
   import FileText from '@lucide/svelte/icons/file-text';
   import Layers from '@lucide/svelte/icons/layers';
   import ScanLine from '@lucide/svelte/icons/scan-line';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import Laptop from '@lucide/svelte/icons/laptop';
+  import Monitor from '@lucide/svelte/icons/monitor';
+  import Smartphone from '@lucide/svelte/icons/smartphone';
   import Printer from '@lucide/svelte/icons/printer';
   import JobRows from '../components/JobRows.svelte';
   import InkRows from '../components/InkRows.svelte';
+  import PrinterArt from '../components/PrinterArt.svelte';
+  import StatusPill from '../components/StatusPill.svelte';
   import WifiBars from '../components/WifiBars.svelte';
   import { board, watchBoard } from '../lib/board.svelte';
   import { caps } from '../lib/caps.svelte';
@@ -23,16 +29,20 @@
   const status = $derived(printerStatus());
   const active = $derived(p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')));
   const ready = $derived(caps.connected);
-  const extra = $derived((p?.reasons ?? []).filter((r) => reasonText(r) !== status.text && r !== 'offline-report'));
+  const extra = $derived((device.online && p?.reasons ? p.reasons : []).filter((r) => r !== status.reason && r !== 'offline-report'));
   const waiting = $derived((p?.jobs ?? []).filter((j) => j !== active && j.state === 'pending').length);
   const recent = $derived((p?.jobs ?? []).filter((j) => j !== active).slice(0, 3));
   const wifi = $derived(board.wifi);
-  const signal = $derived(wifiSignal(wifi?.connected ?? null, wifi?.rssi));
+  const signal = $derived(wifiSignal(device.online ? (wifi?.connected ?? null) : null, wifi?.rssi));
   const strength = $derived(
     signal.rssi === null
       ? ''
       : [L('rất yếu', 'very weak'), L('yếu', 'weak'), L('khá', 'fair'), L('tốt', 'good')][signal.bars - 1],
   );
+
+  const ip = $derived(board.status?.ip);
+  const host = $derived(board.status?.hostname ? `${board.status.hostname}.local` : '');
+  const ICONS: Record<string, typeof Laptop> = { ios: Smartphone, android: Smartphone, windows: Monitor, mac: Laptop };
 
   let input: HTMLInputElement;
   let testing = $state(false);
@@ -51,267 +61,264 @@
 </script>
 
 <div class="home">
-  <section class="sign">
-    <h1>{p?.name || t('defaultStation')}</h1>
-    <p class="model">{caps.model || (device.loaded ? t('waitingUsb') : t('stConnecting'))}</p>
+  <div class="col">
+    <section class="card device">
+      <div class="art"><PrinterArt /></div>
+      <div class="info">
+        <StatusPill />
+        <h1>{p?.name || t('defaultStation')}</h1>
+        {#if caps.model}<p class="muted">{caps.model}</p>{/if}
 
-    <div class="status {status.tone}" role="status">
-      <span class="lamp"></span>
-      <span class="grow">
-        <b>{status.text}</b>
         {#if active}
-          <span class="small sub ellipsis">{active.name}, {active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}</span>
-        {:else if !device.online && device.loaded}
-          <span class="small sub">{t('offlineHint')}</span>
-        {:else if status.code === 'E06' && p?.message}
-          <span class="small sub">{p.message}</span>
-        {:else if device.loaded && !p?.connected}
-          <span class="small sub">{t('plugUsbHint')}</span>
-        {:else if waiting}
-          <span class="small sub">{L(`${waiting} lệnh đang chờ`, `${waiting} jobs waiting`)}</span>
+          <div class="job">
+            <span class="grow">
+              <b class="ellipsis">{active.name}</b>
+              <span class="muted small">{active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}{#if waiting}{L(`, ${waiting} lệnh đang chờ`, `, ${waiting} jobs waiting`)}{/if}</span>
+            </span>
+            <button class="btn danger" onclick={() => cancelPrint(active.id)}>{t('btnCancel')}</button>
+          </div>
         {/if}
-      </span>
-      {#if status.code}<span class="code">{status.code}</span>{/if}
-      {#if active}<button class="btn" onclick={() => cancelPrint(active.id)}>{t('btnCancel')}</button>{/if}
-    </div>
-    {#each extra as r (r)}
-      <p class="status also">{reasonText(r)}</p>
-    {/each}
-    <button class="btn big main" onclick={() => {
-        input.click();
-        void loadDocs().catch(() => {}); // while the user is choosing
-      }} disabled={!ready}>
-      <Printer size={21} />
-      {t('btnPickPrint')}
-    </button>
-  </section>
+        {#if status.hint}<p class="note {status.tone}">{status.hint}</p>{/if}
+        {#each extra as r (r)}
+          <p class="note {r.endsWith('-error') ? 'err' : 'warn'}">{reasonText(r)}</p>
+        {/each}
 
-  <section class="acts" aria-label={L('Thao tác nhanh', 'Quick actions')}>
-    <button class="btn" onclick={test} disabled={!ready || testing}><FileText size={18} /> {L('In trang kiểm tra', 'Print a test page')}</button>
-    <a class="btn" href="#/process"><Layers size={18} /> {L('Ghép PDF', 'Combine PDF')}</a>
-    {#if caps.scanner}
-      <a class="btn wide" href="#/scanner"><ScanLine size={18} /> {t('scanTitle')}</a>
-    {/if}
-    <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={picked} />
-  </section>
-
-  {#if caps.ink.length}
-    <section>
-      <h2>{t('suppliesTitle')}</h2>
-      <InkRows />
-    </section>
-  {/if}
-
-  <section class="net">
-    <h2>{L('Kết nối', 'Connection')}</h2>
-    <ul class="rows">
-      <li class="line">
-        <span class="grow">
-          <span class="muted small">Wi-Fi</span>
-          <b class="val">{wifi?.connected ? wifi.ssid || '—' : board.status?.ap ? board.status.ap_name : '—'}</b>
-          {#if signal.rssi !== null}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)}</span>{/if}
-        </span>
+        <button class="btn primary big main" onclick={() => {
+            input.click();
+            void loadDocs().catch(() => {}); // while the user is choosing
+          }} disabled={!ready}>
+          <Printer size={20} />
+          {t('btnPickPrint')}
+        </button>
+        <input bind:this={input} type="file" accept="application/pdf,image/*" hidden onchange={picked} />
+      </div>
+      <div class="where">
         <WifiBars bars={signal.bars} />
-      </li>
-      {#if board.status?.ip}
-        {@const ip = board.status.ip}
-        <li class="line">
-          <span class="grow"><span class="muted small">{L('Địa chỉ IP', 'IP address')}</span><b class="val mono">{ip}</b></span>
-          <button class="icon-btn" onclick={() => copyAddress(`http://${ip}/`)} aria-label={L('Chép địa chỉ IP', 'Copy the IP address')}><Copy size={19} /></button>
-        </li>
-      {/if}
-      {#if board.status?.hostname}
-        {@const host = `${board.status.hostname}.local`}
-        <li class="line">
-          <span class="grow"><span class="muted small">{L('Tên trong mạng', 'Network name')}</span><b class="val">{host}</b></span>
-          <button class="icon-btn" onclick={() => copyAddress(`http://${host}/`)} aria-label={L('Chép tên trong mạng', 'Copy the network name')}><Copy size={19} /></button>
-        </li>
-      {/if}
-      <li class="line">
-        <span class="grow"><span class="muted small">{L('Phiên bản firmware', 'Firmware version')}</span><b class="val mono">{board.status?.firmware || '—'}</b></span>
-        <a class="icon-btn" href="#/update" aria-label={L('Mở trang cập nhật', 'Open updates')}><ChevronRight size={20} /></a>
-      </li>
-    </ul>
-  </section>
-
-  <section class="from">
-    <h2>{L('In từ thiết bị của bạn', 'Print from your device')}</h2>
-    <div class="os">
-      {#each SYSTEMS as s (s.id)}
-        <a href={`#/connect/${s.id}`}>
-          <b>{s.name}</b>
-          <span class="muted small">{i18n.lang === 'en' ? s.en.short : s.vi.short}</span>
-        </a>
-      {/each}
-    </div>
-  </section>
-
-  {#if recent.length}
-    <section>
-      <h2>{L('Lệnh in gần đây', 'Recent jobs')}</h2>
-      <JobRows jobs={recent} />
+        <span class="grow">
+          <b>{wifi?.connected ? wifi.ssid || '—' : board.status?.ap ? board.status.ap_name : '—'}</b>
+          {#if strength}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)}</span>{/if}
+        </span>
+        {#if ip}
+          <button class="ip mono" onclick={() => copyAddress(`http://${ip}/`)} aria-label={L(`Chép địa chỉ IP ${ip}`, `Copy the IP address ${ip}`)}>{ip} <Copy size={16} /></button>
+        {/if}
+      </div>
     </section>
-  {/if}
+
+    <section class="acts" aria-label={L('Thao tác nhanh', 'Quick actions')}>
+      <button onclick={test} disabled={!ready || testing}><FileText size={22} /> {L('In thử', 'Test page')}</button>
+      <a href="#/process"><Layers size={22} /> {L('Ghép PDF', 'Combine PDF')}</a>
+      {#if caps.scanner}<a href="#/scanner"><ScanLine size={22} /> {t('tabScanner')}</a>{/if}
+    </section>
+
+    {#if recent.length}
+      <section>
+        <h2>{L('Lệnh in gần đây', 'Recent jobs')}</h2>
+        <JobRows jobs={recent} />
+      </section>
+    {/if}
+  </div>
+
+  <div class="col">
+    {#if caps.ink.length}
+      <section>
+        <h2>{t('suppliesTitle')}</h2>
+        <InkRows />
+      </section>
+    {/if}
+
+    <section>
+      <h2>{L('In từ thiết bị của bạn', 'Print from your device')}</h2>
+      <ul class="rows">
+        {#each SYSTEMS as s (s.id)}
+          {@const Icon = ICONS[s.id] ?? Laptop}
+          <li>
+            <a class="line" href={`#/connect/${s.id}`}>
+              <Icon size={20} />
+              <span class="grow"><b>{s.name}</b><span class="muted small">{i18n.lang === 'en' ? s.en.short : s.vi.short}</span></span>
+              <ChevronRight size={18} />
+            </a>
+          </li>
+        {/each}
+      </ul>
+    </section>
+
+    <details class="fold">
+      <summary>{L('Thông tin kỹ thuật', 'Technical details')} <ChevronDown size={20} /></summary>
+      <ul class="rows">
+        {#if host}
+          <li class="line">
+            <span class="grow"><span class="muted small">{L('Tên trong mạng', 'Network name')}</span><b>{host}</b></span>
+            <button class="icon-btn" onclick={() => copyAddress(`http://${host}/`)} aria-label={L('Chép tên trong mạng', 'Copy the network name')}><Copy size={18} /></button>
+          </li>
+        {/if}
+        <li>
+          <a class="line" href="#/update"><span class="grow"><span class="muted small">{L('Phiên bản firmware', 'Firmware version')}</span><b class="mono">{board.status?.firmware || '—'}</b></span><ChevronRight size={18} /></a>
+        </li>
+        <li>
+          <a class="line" href="#/tech"><span class="grow"><b>{L('Địa chỉ in, mạng và nhật ký', 'Print addresses, network and log')}</b></span><ChevronRight size={18} /></a>
+        </li>
+      </ul>
+    </details>
+  </div>
 </div>
 
 <style>
   .home {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: 28px 48px;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: 24px;
     align-items: start;
   }
-  /* the shop sign: one orange field, status on a white plate like the P on the real sign */
-  .sign {
-    grid-column: 1 / -1;
-    padding: 30px 32px 32px;
-    border-radius: var(--radius);
-    background: var(--brand-orange);
-    color: var(--brand-ink);
-  }
-  h1 {
-    font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.4rem);
-    line-height: 1.15;
-    overflow-wrap: anywhere;
-  }
-  .model {
-    margin-top: 6px;
-  }
-  .status {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    max-width: 620px;
-    min-height: 64px;
-    margin-top: 20px;
-    padding: 12px 16px;
-    border-radius: var(--radius-sm);
-    background: #fff;
-  }
-  .status b {
-    display: block;
-    font-size: 1.075rem;
-    line-height: 1.35;
-  }
-  .sub {
-    display: block;
-    color: var(--muted);
-  }
-  .lamp {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--border-strong);
-  }
-  .ok .lamp { background: var(--ok); }
-  .busy .lamp { background: var(--busy); animation: lamp 1s ease-in-out infinite alternate; }
-  .warn .lamp { background: #d99a00; }
-  .err .lamp { background: var(--err); }
-  .status.err { color: var(--err); }
-  .also {
-    min-height: 0;
-    margin-top: 8px;
-  }
-  @keyframes lamp {
-    to { opacity: 0.25; }
-  }
-  .code {
-    padding: 2px 8px;
-    border-radius: 6px;
-    background: var(--surface-3);
-    color: var(--text);
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-  .acts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .acts .btn {
-    flex: 1 1 auto;
-    padding-inline: 12px;
-  }
-  .acts .btn :global(svg) {
-    flex: none;
-  }
-  .acts .wide {
-    flex-basis: 100%;
-  }
-  /* on the orange sign the main action is ink, not orange */
-  .main,
-  .main:hover:not(:disabled) {
-    min-width: 260px;
-    min-height: 60px;
-    margin-top: 12px;
-    border-color: var(--brand-ink);
-    background: var(--brand-ink);
-    color: #fff;
-  }
-  .net {
-    grid-row: span 3;
-  }
-  h2 {
-    margin-bottom: 10px;
-  }
-  .net .grow > * {
-    display: block;
-  }
-  .val {
-    overflow-wrap: anywhere;
-  }
-  .os {
+  .col {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    border-top: 1px solid var(--border);
+    gap: 24px;
+    min-width: 0;
   }
-  .os a {
+  .device {
+    display: grid;
+    grid-template-columns: minmax(200px, 5fr) minmax(0, 6fr);
+    overflow: hidden;
+  }
+  .art {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: var(--surface-2);
+  }
+  .art :global(svg) {
+    max-width: 290px;
+  }
+  .info {
     display: grid;
     align-content: center;
-    gap: 1px;
-    min-height: 74px;
-    padding: 10px 12px 10px 0;
-    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    min-width: 0;
+    padding: 32px 24px;
+  }
+  h1 {
+    overflow-wrap: anywhere;
+  }
+  h1 + p {
+    margin-top: -8px;
+  }
+  .job {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .grow > * {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .main {
+    margin-top: 4px;
+  }
+  .where {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 4px 4px 4px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .where .grow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+    line-height: 1.3;
+  }
+  .ip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .ip :global(svg) {
+    color: var(--muted);
+  }
+  .ip:hover {
+    background: var(--surface-2);
+  }
+  .acts {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .acts > * {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    min-height: 84px;
+    padding: 12px 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    font-size: 0.925rem;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .acts > :hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+  .acts > :disabled {
+    color: var(--muted);
+    box-shadow: none;
+    background: none;
+    cursor: not-allowed;
+  }
+  .acts :global(svg) {
+    color: var(--accent);
+  }
+  .acts > :disabled :global(svg) {
+    color: inherit;
+  }
+  h2 {
+    margin-bottom: 12px;
+  }
+  a.line {
     color: inherit;
     text-decoration: none;
   }
-  .os a:nth-child(even) {
-    padding-left: 14px;
-    border-left: 1px solid var(--border);
+  a.line:hover {
+    background: var(--surface-2);
   }
-  .os a:hover b {
-    color: var(--accent);
+  a.line :global(svg) {
+    flex: none;
+    color: var(--muted);
   }
-  @media (max-width: 860px) {
+  /* tablets and phones: one column; the card keeps its two halves while they fit */
+  @media (max-width: 1080px) {
     .home {
       grid-template-columns: minmax(0, 1fr);
-      gap: 28px;
-    }
-    .net {
-      grid-row: auto;
-    }
-    /* phones: the sign runs to the screen's edges, joined to the header above it */
-    .sign {
-      margin: calc(var(--pad-top) * -1) calc(var(--pad) * -1) 0;
-      padding: 14px var(--pad) 22px;
-      border-radius: 0 0 20px 20px;
-    }
-    .status {
-      max-width: none;
-    }
-    .main,
-    .main:hover:not(:disabled) {
-      width: 100%;
-    }
-    .acts {
-      margin-top: -8px;
     }
   }
-  @media (max-width: 370px) {
-    .acts .btn {
-      padding: 0 8px;
-      font-size: 0.925rem;
+  @media (max-width: 600px) {
+    .device {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .art {
+      padding: 16px;
+    }
+    .art :global(svg) {
+      max-width: 196px;
+    }
+    .info {
+      padding: 16px;
     }
   }
 </style>

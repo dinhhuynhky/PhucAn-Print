@@ -216,14 +216,14 @@
 
 <style>
   .head {
-    margin-bottom: 14px;
+    margin-bottom: 16px;
   }
   .toolbar {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .grid {
     list-style: none;
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -237,7 +237,7 @@
   .preview {
     position: relative;
     aspect-ratio: 3 / 4;
-    padding: 14px;
+    padding: 16px;
     border: 0;
     background: var(--surface-3);
     cursor: pointer;
@@ -248,7 +248,7 @@
     top: 8px;
     min-width: 24px;
     height: 24px;
-    padding: 0 6px;
+    padding: 0 8px;
     border-radius: 12px;
     background: var(--surface);
     font-size: 0.8rem;
@@ -286,7 +286,7 @@
   .export {
     display: flex;
     flex-wrap: wrap;
-    gap: 22px;
+    gap: 24px;
     align-items: flex-end;
     position: sticky;
     bottom: 12px;
@@ -295,7 +295,7 @@
   .go {
     margin-left: auto;
     display: grid;
-    gap: 6px;
+    gap: 8px;
     justify-items: end;
   }
   .go .bar {
@@ -304,11 +304,12 @@
   @media (max-width: 760px) {
     .grid {
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
     .export {
-      gap: 14px;
-      bottom: 6px;
+      position: static;
+      gap: 16px;
+      box-shadow: var(--shadow);
     }
     .go {
       margin-left: 0;

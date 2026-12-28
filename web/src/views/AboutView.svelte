@@ -29,17 +29,23 @@
 <style>
   img {
     display: block;
+    box-sizing: content-box;
+    max-width: calc(100% - 32px);
     height: auto;
-    margin: 28px 0 22px;
+    margin: 16px 0 24px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
   }
   address {
-    margin-bottom: 20px;
+    margin-bottom: 16px;
     font-style: normal;
   }
   p {
-    margin-top: 22px;
+    margin-top: 24px;
   }
   p + p {
-    margin-top: 10px;
+    margin-top: 12px;
   }
 </style>

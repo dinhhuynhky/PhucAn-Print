@@ -20,7 +20,7 @@
       { id: 'printer-info', icon: Printer, label: L('Máy in', 'Printer'), hint: L('Tên máy in, trang thử, khổ giấy', 'Name, test page, paper') },
       { id: 'setup', icon: Wifi, label: 'Wi-Fi', hint: L('Đổi mạng Wi-Fi cho mạch', 'Move the board to another network') },
       { id: 'print-defaults', icon: SlidersHorizontal, label: L('Cài đặt in', 'Print settings'), hint: L('Khổ giấy, lề, độ đậm', 'Paper, margins, darkness') },
-      { id: 'general', icon: Volume2, label: L('Âm báo và ngôn ngữ', 'Sounds and language'), hint: L('Tiếng Việt, English', 'Tiếng Việt, English') },
+      { id: 'general', icon: Volume2, label: L('Giao diện và âm báo', 'Appearance and sounds'), hint: L('Nền sáng tối, ngôn ngữ', 'Light or dark, language') },
     ],
     [
       { id: 'guide', icon: Lightbulb, label: L('Đèn báo và nút BOOT', 'Light and BOOT button'), hint: L('Ý nghĩa màu đèn, cách bấm nút', 'What the colours and presses mean') },
@@ -51,12 +51,12 @@
 <nav aria-label={t('tabSettings')}>
   <h1>{t('tabSettings')}</h1>
   {#each groups as g, i}
-    <ul>
+    <ul class="rows">
       {#each g as l (l.id)}
         {@const Icon = l.icon}
         <li>
           <a href={'#/' + l.id} aria-current={current === l.id ? 'page' : undefined}>
-            <Icon size={21} strokeWidth={1.8} />
+            <span class="chip"><Icon size={20} strokeWidth={1.9} /></span>
             <span class="grow"><b>{l.label}</b><span class="muted small">{l.hint}</span></span>
             <ChevronRight size={18} />
           </a>
@@ -65,7 +65,7 @@
       {#if i === 1}
         <li>
           <button onclick={reboot} disabled={!device.online || rebooting}>
-            <RotateCw size={21} strokeWidth={1.8} />
+            <span class="chip"><RotateCw size={20} strokeWidth={1.9} /></span>
             <span class="grow"><b>{t('btnReboot')}</b><span class="muted small">{t('setRebootHint')}</span></span>
           </button>
         </li>
@@ -76,26 +76,20 @@
 
 <style>
   h1 {
-    margin-bottom: 14px;
-  }
-  ul {
-    list-style: none;
-    margin: 0;
-    padding: 8px 0;
+    margin-bottom: 16px;
   }
   ul + ul {
-    border-top: 1px solid var(--border);
+    margin-top: 16px;
   }
   a,
   button {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     width: 100%;
-    min-height: 62px;
-    padding: 8px 10px;
+    min-height: 64px;
+    padding: 8px 12px;
     border: 0;
-    border-radius: var(--radius-sm);
     background: none;
     color: inherit;
     text-align: left;
@@ -106,30 +100,36 @@
     opacity: 0.45;
   }
   a:hover,
-  button:hover:enabled {
+  button:hover:enabled,
+  a[aria-current] {
     background: var(--surface-2);
   }
   a[aria-current] {
-    background: var(--accent-soft);
+    box-shadow: inset 3px 0 var(--brand);
+  }
+  :focus-visible {
+    outline-offset: -2px;
   }
   nav :global(svg) {
     flex: none;
     color: var(--muted);
   }
-  a[aria-current] :global(svg) {
-    color: var(--accent);
+  .chip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--surface-3);
+  }
+  .chip :global(svg) {
+    color: var(--text);
   }
   .grow > * {
     display: block;
   }
   b {
     line-height: 1.35;
-  }
-  /* phones: rows line up with the page's text, not with their hover box */
-  @media (max-width: 860px) {
-    a,
-    button {
-      padding-inline: 0;
-    }
   }
 </style>

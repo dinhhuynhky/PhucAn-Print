@@ -25,9 +25,9 @@
   /* bottom left: dialogs keep their buttons on the right */
   .toasts {
     position: fixed;
-    left: 18px;
-    bottom: 18px;
-    bottom: max(18px, env(safe-area-inset-bottom));
+    left: 16px;
+    bottom: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
     z-index: 100;
     display: grid;
     gap: 8px;
@@ -36,19 +36,17 @@
   .toast {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 9px 8px 9px 14px;
+    gap: 8px;
+    padding: 8px 8px 8px 16px;
     border-radius: 12px;
-    background: var(--text);
-    border: 1px solid var(--border);
-    color: #f8fafc;
+    background: var(--fill);
+    color: var(--fill-text);
     box-shadow: var(--shadow-lg);
     animation: up 0.18s ease-out;
     font-weight: 500;
   }
   .toast.error {
-    background: var(--err);
-    border-color: transparent;
+    background: var(--err-fill);
     color: #fff;
   }
   .toast .icon-btn {
@@ -60,7 +58,7 @@
     color: inherit;
     min-height: 44px;
     margin-block: -9px;
-    padding: 0 10px;
+    padding: 0 12px;
     text-decoration: underline;
     text-underline-offset: 3px;
   }

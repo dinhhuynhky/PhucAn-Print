@@ -4,38 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Giao diện Phúc An Print</title>
-<meta name="claude:search" content="Interactive preview of the redesigned Phúc An Print interface: the printer board's web app, its first-time Wi-Fi setup wizard and the firmware flashing page. Pick a page and a situation (ready, printing, out of paper, no printer, offline), and a printer model, and use it in a phone or desktop frame. Orange and white brand look, sample data, no real printer. UI prototype, mock-up.">
+<meta name="claude:search" content="Interactive UAT prototype of the Phúc An Print design system (PRINT-UX-003): Device Center (printer overview, printing, files, combine PDF, scanner, settings, updates, logs), first-time Wi-Fi setup wizard and web firmware installer. Choose a page, printer model, printer state (ready, printing, out of paper, paper jam, error, unplugged, offline), light or dark mode, phone or desktop size. Modern consumer IoT look, charcoal with an orange accent. Sample data, no real printer.">
 <style>
 *{box-sizing:border-box;min-width:0}
+:root{--bg:#eceef2;--bar:#fff;--ink:#20242b;--line:#d5d9e0;--ctl:#f8f9fb;--sub:#5b6370;color-scheme:light}
+:root[data-theme=dark]{--bg:#0b0d10;--bar:#1c2026;--ink:#f1f3f6;--line:#3a414d;--ctl:#252a32;--sub:#a4acb9;color-scheme:dark}
 html,body{height:100%}
-body{display:flex;flex-direction:column;margin:0;background:#dcdad5;color:#262626;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
-.bar{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;padding:8px 14px 10px;background:#262626;color:#fff}
-label{display:grid;gap:3px;flex:1 1 150px;max-width:280px;font-size:13px}
-select,button{height:44px;padding:0 12px;border:1px solid #6b6965;border-radius:10px;background:#3a3936;color:#fff;font:inherit;font-size:16px}
-button{cursor:pointer}
-button[aria-pressed=true]{border-color:#ee9a3a;background:#ee9a3a;color:#262626;font-weight:600}
-.size{display:none;gap:6px}
-.say{margin:0 0 0 auto;padding-bottom:12px;font-size:13px;color:#d5d3ce}
+body{display:flex;flex-direction:column;margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.bar{display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:8px;padding:8px 12px 12px;border-bottom:1px solid var(--line);background:var(--bar)}
+label{display:grid;gap:4px;color:var(--sub);font-size:13px}
+select,button{width:100%;height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--ctl);color:var(--ink);font:inherit;font-size:16px}
+button{white-space:nowrap;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bar);font-weight:600}
+.size{display:none;gap:8px}
+.say{margin:0 0 0 auto;padding-bottom:12px;color:var(--sub);font-size:13px}
 :focus-visible{outline:2px solid #ee9a3a;outline-offset:2px}
 .stage{flex:1;display:grid;min-height:0}
-#show{position:fixed;z-index:9;top:10px;right:10px;height:44px;border-color:#fff;background:#262626;font-size:14px}
+#show{flex:none;border-width:0 0 1px;border-radius:0;background:var(--bar);font-size:14px}
 [hidden]{display:none!important}
-iframe{width:100%;height:100%;border:0;background:#fff}
+iframe{width:100%;height:100%;border:0;background:var(--bar)}
+#hide{grid-column:1/-1}
 @media(max-width:899px){.say{display:none}}
 @media(min-width:900px){
+.bar{display:flex;gap:12px;padding:12px 16px}
+label{flex:1 1 130px;max-width:230px}
 #hide{display:none}
 .size{display:flex}
-.phone .stage{place-items:center;padding:18px}
-.phone iframe{width:390px;height:min(844px,100%);border-radius:28px;box-shadow:0 0 0 9px #262626,0 18px 50px rgba(38,38,38,.35)}
+.phone .stage{place-items:center;padding:20px}
+.phone iframe{width:390px;height:min(844px,100%);border-radius:32px;box-shadow:0 0 0 8px #20242b,0 0 0 9px var(--line),0 16px 48px rgba(16,19,24,.24)}
 }
 </style>
 </head>
 <body class="phone">
 <div class="bar">
   <label>Trang<select id="page">
-    <option value="device.html">Giao diện mạch</option>
-    <option value="setup.html">Thiết lập lần đầu</option>
-    <option value="flasher.html">Trang nạp firmware</option>
+    <option value="device.html">Device Center</option>
+    <option value="setup.html">Setup Wizard</option>
+    <option value="flasher.html">Web Installer</option>
   </select></label>
   <label id="modelBox">Máy in<select id="model">
     <option value="lbp2900">Canon LBP2900</option>
@@ -46,6 +51,7 @@ iframe{width:100%;height:100%;border:0;background:#fff}
     <option value="mg2500">Canon MG2500 (có quét)</option>
   </select></label>
   <label id="sceneBox">Tình huống<select id="scene"></select></label>
+  <label>Nền<select id="theme"><option value="light">Sáng</option><option value="dark">Tối</option></select></label>
   <div class="size" role="group" aria-label="Cỡ màn hình">
     <button id="phone" type="button" aria-pressed="true">Điện thoại</button>
     <button id="desk" type="button" aria-pressed="false">Máy tính</button>
@@ -58,14 +64,16 @@ iframe{width:100%;height:100%;border:0;background:#fff}
 <script>{
 const $ = (id) => document.getElementById(id);
 const SCENES = {
-  'device.html': [['ready', 'Sẵn sàng in'], ['printing', 'Đang in'], ['paper', 'Hết giấy (E02)'], ['usb', 'Chưa cắm máy in (E01)'], ['offline', 'Mất kết nối']],
+  'device.html': [['ready', 'Sẵn sàng in'], ['printing', 'Đang in'], ['paper', 'Hết giấy (E02)'], ['jam', 'Kẹt giấy (E03)', 'mg2500'], ['error', 'Máy in lỗi (E06)', 'lbp2900'], ['usb', 'Chưa cắm máy in (E01)'], ['offline', 'Mất kết nối']],
   'setup.html': [['ready', 'Kết nối được'], ['wrong-password', 'Sai mật khẩu'], ['lost', 'Điện thoại rời Wi-Fi của mạch']],
   'flasher.html': [],
 };
-const send = () => $('view').contentWindow.postMessage({ scene: $('scene').value, model: $('model').value }, '*');
+const send = () => $('view').contentWindow.postMessage({ scene: $('scene').value, model: $('model').value, theme: $('theme').value }, '*');
 function scenes() {
-  const list = SCENES[$('page').value];
-  $('scene').replaceChildren(...list.map(([v, t]) => new Option(t, v)));
+  // a state shows only for a model whose driver really reports it
+  const was = $('scene').value;
+  const list = SCENES[$('page').value].filter(([, , only]) => !only || only === $('model').value);
+  $('scene').replaceChildren(...list.map(([v, t]) => new Option(t, v, false, v === was)));
   $('sceneBox').hidden = !list.length;
   $('modelBox').hidden = $('page').value !== 'device.html';
 }
@@ -76,13 +84,19 @@ function size(phone) {
 }
 $('page').onchange = () => { scenes(); $('view').src = $('page').value; size($('page').value !== 'flasher.html'); };
 $('scene').onchange = () => { if ($('page').value === 'setup.html') $('view').src = 'setup.html'; else send(); };
-$('model').onchange = send;
+$('model').onchange = () => { scenes(); send(); };
+const theme = () => { document.documentElement.dataset.theme = $('theme').value; send(); };
+$('theme').onchange = theme;
 const bar = (on) => { document.querySelector('.bar').hidden = !on; $('show').hidden = on; };
 $('hide').onclick = () => bar(false);
 $('show').onclick = () => bar(true);
 $('phone').onclick = () => size(true);
 $('desk').onclick = () => size(false);
 addEventListener('message', (e) => { if (e.source === $('view').contentWindow && e.data?.ready) send(); });
+const auto = matchMedia('(prefers-color-scheme:dark)').matches;
+const asked = document.documentElement.dataset.theme;
+$('theme').value = (asked ? asked === 'dark' : auto) ? 'dark' : 'light';
+document.documentElement.dataset.theme = $('theme').value;
 scenes();
 }</script>
 </body>

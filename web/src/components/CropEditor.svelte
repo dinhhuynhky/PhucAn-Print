@@ -224,7 +224,7 @@
   .wrap {
     display: grid;
     place-items: center;
-    padding: 20px;
+    padding: 16px;
     background: var(--surface-3);
     touch-action: none;
     min-height: 100%;
@@ -260,7 +260,7 @@
     height: 22px;
     margin: -11px;
     background: #fff;
-    border: 2px solid var(--accent);
+    border: 2px solid var(--brand);
     border-radius: 50%;
     touch-action: none;
   }

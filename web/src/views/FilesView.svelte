@@ -342,7 +342,7 @@
     flex: 1 1 260px;
   }
   .filters {
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .grid {
     list-style: none;
@@ -372,24 +372,23 @@
     width: 100%;
     height: 100%;
     object-fit: contain;
-    
   }
   .badge {
     position: absolute;
     top: 10px;
     left: 10px;
-    background: var(--err);
+    background: var(--err-fill);
     color: #fff;
     font-size: 0.7rem;
     font-weight: 700;
-    padding: 2px 6px;
+    padding: 2px 8px;
     border-radius: 5px;
   }
   .meta {
-    padding: 10px 12px 12px;
+    padding: 12px 12px 12px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
   }
   .name {
     font-weight: 600;
@@ -406,18 +405,19 @@
     top: 38px;
     z-index: 10;
     display: grid;
-    padding: 6px;
+    padding: 8px;
     min-width: 180px;
     box-shadow: var(--shadow-lg);
   }
   .menu button {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
+    gap: 12px;
+    padding: 8px 12px;
     border: 0;
     background: none;
-    border-radius: 7px;
+    border-radius: 8px;
+    min-height: 44px;
     cursor: pointer;
     text-align: left;
   }
@@ -428,7 +428,7 @@
     color: var(--err);
   }
   .day + .day {
-    margin-top: 26px;
+    margin-top: 24px;
   }
   .day-head {
     display: flex;
@@ -465,7 +465,7 @@
   }
   .day-check.on {
     background: var(--fill);
-    border-color: var(--accent);
+    border-color: var(--fill);
     color: var(--fill-text);
     opacity: 1;
   }
@@ -484,12 +484,12 @@
     font-weight: 700;
   }
   .picked .pick {
-    border-color: var(--accent);
+    border-color: var(--fill);
     background: var(--fill);
     color: var(--fill-text);
   }
   .tile.picked {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--brand);
     outline-offset: -1px;
   }
   .bulk {
@@ -499,13 +499,13 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    margin-top: 18px;
-    padding: 12px 14px;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 12px 16px;
     box-shadow: var(--shadow-lg);
   }
   .bulk .bar {
-    margin-top: 6px;
+    margin-top: 8px;
   }
   .btn.on {
     background: var(--accent-soft);
@@ -517,13 +517,22 @@
     display: grid;
     place-items: center;
     align-content: center;
-    gap: 10px;
-    border: 2px dashed var(--accent);
+    gap: 12px;
+    border: 2px dashed var(--brand);
     border-radius: var(--radius);
     background: color-mix(in srgb, var(--accent-soft) 80%, var(--bg));
     color: var(--accent);
     font-weight: 600;
     pointer-events: none;
+  }
+  /* above the bottom navigation */
+  @media (max-width: 860px) {
+    .bulk {
+      bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+    .bulk > .grow {
+      flex-basis: 100%;
+    }
   }
   @media (max-width: 760px) {
     .grid {

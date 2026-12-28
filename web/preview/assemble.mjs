@@ -10,7 +10,8 @@ for (const f of ['device.html', 'setup.html']) writeFileSync(dist + f, readFileS
 const out = dist + 'flasher.html';
 execFileSync('node', [here + '../../flasher/build.mjs', out, '--no-firmware'], { stdio: 'inherit' });
 // no USB in the preview: flashing and finding are acted out
-const before = `<script>Object.defineProperty(navigator,'serial',{value:{},configurable:true})</script>`;
+const before = `<script>Object.defineProperty(navigator,'serial',{value:{},configurable:true});
+addEventListener('message',(e)=>{if(e.source===parent&&/^(light|dark)$/.test(e.data?.theme))document.documentElement.dataset.theme=e.data.theme});parent.postMessage({ready:true},'*')</script>`;
 const after = `<script>{
 const $=(id)=>document.getElementById(id),wait=(ms)=>new Promise((r)=>setTimeout(r,ms));
 $('flash').onclick=async()=>{$('flash').disabled=true;$('done').hidden=true;$('phase').className='';

@@ -1,5 +1,5 @@
 import { device } from './device.svelte';
-import { t } from './i18n.svelte';
+import { L, t } from './i18n.svelte';
 
 export type Tone = 'ok' | 'busy' | 'warn' | 'err' | '';
 
@@ -14,18 +14,39 @@ export const ERROR_CODES: Record<string, string> = {
   'marker-supply-low-warning': 'W01',
 };
 
+export interface Status {
+  text: string;
+  tone: Tone;
+  code?: string;
+  /** what the person can do about it */
+  hint?: string;
+  printing?: boolean;
+  /** the firmware's reason behind this status */
+  reason?: string;
+}
+
 /** One sentence and a tone for the printer as it is now. Reads reactive state. */
-export function printerStatus(): { text: string; tone: Tone; code?: string } {
+export function printerStatus(): Status {
   const p = device.printer;
   if (!device.loaded) return { text: t('stConnecting'), tone: '' };
-  if (!device.online) return { text: t('stOffline'), tone: 'err' };
+  if (!device.online) return { text: t('stOffline'), tone: 'err', hint: t('offlineHint') };
   if (!p) return { text: t('stNotReady'), tone: 'err' };
   const error = p.reasons.find((r) => r.endsWith('-error'));
-  if (error) return { text: reasonText(error), tone: 'err', code: ERROR_CODES[error] };
-  if (!p.connected) return { text: t('stNoPrinter'), tone: 'warn', code: ERROR_CODES['offline-report'] };
-  if (p.state === 'processing') return { text: t('stPrinting'), tone: 'busy' };
+  if (error) return errorStatus(error, p.message);
+  if (!p.connected) return { text: t('stNoPrinter'), tone: 'warn', code: ERROR_CODES['offline-report'], hint: t('plugUsbHint') };
+  if (p.state === 'processing') return { text: t('stPrinting'), tone: 'busy', printing: true };
   if (device.scan?.state === 'scanning') return { text: t('stScanning'), tone: 'busy' };
   return { text: t('stReadyPrint'), tone: 'ok' };
+}
+
+/** The short name of an error and what to do: reasonText is "name: what to do". */
+function errorStatus(reason: string, message: string): Status {
+  const [name, rest = ''] = reasonText(reason).split(': ');
+  let hint = rest && rest[0].toUpperCase() + rest.slice(1) + '.';
+  if (reason === 'cover-open-error') hint = L('Đóng nắp máy in lại.', 'Close the printer cover.');
+  if (reason === 'marker-supply-empty-error') hint = L('Lắp lại hoặc thay hộp mực.', 'Refit or replace the cartridge.');
+  const other = reason === 'other-error'; // here the firmware's own words say more
+  return { text: other ? L('Máy in báo lỗi', 'Printer error') : name, tone: 'err', code: ERROR_CODES[reason], hint: (other && message) || hint, reason };
 }
 
 export function reasonText(r: string): string {
