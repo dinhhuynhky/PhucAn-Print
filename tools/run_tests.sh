@@ -20,6 +20,9 @@ make -C host -s
 host/bjl_host selftest
 host/scan_host selftest 2>/dev/null | tail -1
 host/oled_host selftest
+host/capt_panel_host
+host/pc_share_host
+python3 tools/test_pc_share.py
 
 echo "== status screen (all screens in $OUT/oled.png)"
 rm -f $OUT/oled-*.pbm

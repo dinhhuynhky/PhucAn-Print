@@ -1,6 +1,7 @@
 #include "hp_raw_bridge.h"
 #include "network_settings.h"
 #include "cloud_update.h"
+#include "canon_panel.h"
 // ESP32-S3 print server for the Canon PIXMA MG2500 series.
 //
 // LED: solid yellow = ready, no printer / solid green = printer attached /
@@ -11,6 +12,10 @@
 //      it to its Files), double press = print an A4 colour test page (dry run
 //      without a printer), hold 2 s while printing or scanning = cancel. While
 //      the screen is off, a press only turns it on.
+// Canon LBP2900: 5 quick presses of its own Paper key = hold BOOT 5 s, its
+//      Paper lamp blinks while the setup Wi-Fi is open (canon_panel.h).
+// A computer on the printer's own USB port goes first, if the board is wired
+//      for it (pc_share.h).
 // User button (GPIO5): wired and debounced, but does nothing yet: a free
 //      button for your own feature (on_user_button below).
 // AirPrint: joins the WiFi from .env and serves IPP on port 631; the web UI
@@ -32,6 +37,7 @@
 #include "debug.h"
 #include "local_config.h"
 #include "oled.h"
+#include "pc_share.h"
 #include "print_job.h"
 #include "scan_service.h"
 #include "sdkconfig.h"
@@ -51,7 +57,8 @@ static volatile bool s_showing_error;
 
 static void show_idle_state(void)
 {
-    bool recovery = airprint_printer_restart_required() || usb_printer_needs_reconnect();
+    bool recovery = !pc_share_pc_active() &&
+                    (airprint_printer_restart_required() || usb_printer_needs_reconnect());
     status_led_set(status_led_select(recovery, s_showing_error,
                                     s_busy || s_airprint_busy, usb_printer_connected()));
 }
@@ -64,6 +71,7 @@ static void on_printer(bool connected, const usb_printer_info_t *info)
         if (print_job_set_printer(info))
             airprint_esp_driver_changed();     // another model: announce it
         scan_service_recalibrate();     // maybe powered off and on: calibrate again
+        canon_panel_start();            // only does something on a Canon LBP2900/LBP3000
     }
     show_idle_state();
 }
@@ -125,6 +133,10 @@ static void on_double_press(void)
 {
     if (s_busy || s_airprint_busy) {
         ESP_LOGI(TAG, "busy; hold BOOT for 2 s to cancel");
+        return;
+    }
+    if (pc_share_pc_active()) {
+        ESP_LOGW(TAG, "a computer is using the printer over USB");
         return;
     }
     bool dry_run = !usb_printer_connected();
@@ -278,7 +290,8 @@ void app_main(void)
     ESP_ERROR_CHECK(status_led_init());
     status_led_set(LED_WAITING);
     oled_start(HOSTNAME);
-    ESP_ERROR_CHECK(usb_printer_start(on_printer));
+    ESP_ERROR_CHECK(usb_printer_start(on_printer, !pc_share_init()));
+    pc_share_start();
     xTaskCreate(button_task, "button", 3072, NULL, 5, NULL);
     ESP_LOGI(TAG, "ready: BOOT (or GPIO%d) = test page on mono models; hold 2 s = cancel; hold 10 s = DHCP", CONFIG_PRINT_BUTTON2_GPIO);
 

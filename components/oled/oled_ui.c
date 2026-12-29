@@ -366,6 +366,10 @@ void oled_ui_render(const oled_state_t *st, uint8_t *fb)
         render_scan(fb, sc);
     } else if (job_recent) {
         render_job(fb, pa);
+    } else if (pa->status.pc_in_use) {
+        headline(fb, "PC PRINTS");
+        line(fb, Y_LINE1, "Printer is used by");
+        line(fb, Y_LINE2, "a computer over USB");
     } else if (!pa->status.connected) {
         headline(fb, "NO PRINTER");
         line(fb, Y_LINE1, "Turn on the printer,");

@@ -45,6 +45,10 @@
     background: var(--warn-soft);
     color: var(--warn);
   }
+  .alert.busy {
+    background: var(--surface);
+    color: var(--text);
+  }
   .alert :global(svg) {
     flex: none;
   }

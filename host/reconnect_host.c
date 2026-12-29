@@ -61,11 +61,37 @@ static void real_session_recovery(const printer_driver_t *d)
 
 
 static void connected(void *ctx, airprint_status_t *st) { st->connected = true; }
+static void pc_has_it(void *ctx, airprint_status_t *st)
+{
+    st->pc_in_use = true;
+    snprintf(st->message, sizeof(st->message), "PC");
+}
+// A computer on the printer's own USB port: busy, not a missing printer
+static void computer_has_printer(void)
+{
+    airprint_config_t cfg = {.name = "p", .make_model = "m", .driver = printer_driver_find("canon-lbp2900"),
+                             .get_status = pc_has_it};
+    const airprint_config_t *old = s_cfg;
+    s_cfg = &cfg;
+    airprint_status_t st;
+    get_status(&st);
+    assert(printer_state(&st) == 4);
+    static char json[4096];
+    airprint_printer_reconnected();     // drops the cached status
+    assert(airprint_status_json(NULL, json, sizeof(json)) > 0);
+    assert(strstr(json, "\"connected\":false") && strstr(json, "\"pcInUse\":true"));
+    assert(strstr(json, "\"state\":\"processing\"") && strstr(json, "\"reasons\":[]"));
+    s_cfg = old;
+    airprint_printer_reconnected();
+    puts("computer on the printer's USB port: busy, no E01");
+}
+
 int main(void)
 {
     airprint_config_t cfg = {.driver = printer_driver_find("canon-lbp2900"), .get_status = connected};
     assert(cfg.driver);
     s_cfg = &cfg;
+    computer_has_printer();
     pipe_t old = {.link_generation = s_link_generation};
     airprint_status_t st;
     pipe_restart_required(&old, true);

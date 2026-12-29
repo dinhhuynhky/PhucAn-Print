@@ -77,12 +77,18 @@
   .now.warn {
     background: var(--warn-soft);
   }
+  .now.busy {
+    background: var(--surface-2);
+  }
   .now + .now {
     margin-top: 12px;
   }
   .now h2 {
     margin: 0 0 4px;
     color: var(--err);
+  }
+  .now.busy h2 {
+    color: var(--text);
   }
   .now.warn h2 {
     color: var(--warn);

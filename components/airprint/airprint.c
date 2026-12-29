@@ -896,6 +896,8 @@ static int hp_pending_reservations(void)
 
 static int printer_state(const airprint_status_t *st)
 {
+    if (st->pc_in_use)
+        return 4;   // busy elsewhere, not a fault: clients keep their job and try again
     if (!st->connected)
         return 5;   // stopped
     return (s_active && s_active->state == JOB_PROCESSING) || st->busy ? 4 : 3;
@@ -1071,7 +1073,7 @@ static void add_printer_attrs(ipp_out_t *o, const conn_t *c, const filter_t *f)
     if (W("printer-info"))
         ipp_out_str(o, IPP_TAG_TEXT, "printer-info", cfg->name);
     if (W("printer-is-accepting-jobs"))
-        ipp_out_bool(o, "printer-is-accepting-jobs", st.connected);
+        ipp_out_bool(o, "printer-is-accepting-jobs", st.connected || st.pc_in_use);
     if (W("printer-kind"))
         ipp_out_str(o, IPP_TAG_KEYWORD, "printer-kind", "document");
     if (W("printer-location"))
@@ -1104,7 +1106,7 @@ static void add_printer_attrs(ipp_out_t *o, const conn_t *c, const filter_t *f)
         ipp_out_str(o, IPP_TAG_TEXT, "printer-state-message",
                     st.message[0] ? st.message : st.connected ? "Ready" : "Printer not connected");
     if (W("printer-state-reasons")) {
-        if (!st.connected) {
+        if (!st.connected && !st.pc_in_use) {
             ipp_out_str(o, IPP_TAG_KEYWORD, "printer-state-reasons", "offline-report");
         } else if (st.nreasons == 0) {
             ipp_out_str(o, IPP_TAG_KEYWORD, "printer-state-reasons", "none");
@@ -2133,6 +2135,11 @@ static void handle_ipp(conn_t *c)
             if (status)
                 break;
             get_status(&st);
+            if (st.pc_in_use) {
+                status = IPP_BUSY;
+                message = "A computer is using the printer over USB";
+                break;
+            }
             if (!st.connected) {
                 status = IPP_NOT_ACCEPTING_JOBS;
                 message = st.message[0] ? st.message : "Printer not connected";
@@ -2414,6 +2421,8 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
     PUT(",\"connected\":%s,\"state\":\"%s\",\"message\":", st.connected ? "true" : "false",
         state == 5 ? "stopped" : state == 4 ? "processing" : "idle");
     STR(st.message[0] ? st.message : st.connected ? "Ready" : "Printer not connected");
+    if (st.pc_in_use)
+        PUT(",\"pcInUse\":true");
     PUT(",\"reasons\":[");
     for (int i = 0; i < st.nreasons; i++) {
         PUT(i ? "," : "");

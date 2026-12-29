@@ -4,7 +4,7 @@
 import { setTheme } from '../src/lib/theme';
 import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
 
-type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'usb' | 'offline' | 'wrong-password' | 'lost';
+type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'lost';
 let scene: Scene = 'ready';
 
 // What each firmware edition reports, copied from GET /api/state of the real server code
@@ -45,7 +45,7 @@ function printer(): PrinterState {
   const demo: Job | null =
     scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 2, bytes: 640000, time: now() } : null;
   const active = demo ?? running ?? null;
-  const connected = scene !== 'usb';
+  const connected = scene !== 'usb' && scene !== 'pc';
   const m = MODELS[kind];
   // only the PIXMA driver reads a jam; only Canon LBP reports hanging
   const trouble = (scene === 'jam' && kind !== 'mg2500') || (scene === 'error' && kind !== 'lbp2900') ? undefined : TROUBLE[scene];
@@ -54,7 +54,8 @@ function printer(): PrinterState {
     model: m.model, // the firmware sends it with no printer attached too
     connected,
     state: active ? 'processing' : 'idle',
-    message: trouble ? trouble[0] : connected ? 'Ready' : 'Printer not connected',
+    ...(scene === 'pc' ? { pcInUse: true } : {}),
+    message: scene === 'pc' ? 'Máy tính đang dùng máy in qua cáp USB.' : trouble ? trouble[0] : connected ? 'Ready' : 'Printer not connected',
     reasons: trouble ? [trouble[1]] : [],
     papers: m.papers,
     resolutions: m.resolutions,

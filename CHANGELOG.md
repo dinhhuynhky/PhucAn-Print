@@ -6,6 +6,13 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC3 — 29/12/2026
+
+- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.
+- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.
+- Web hiện "Máy tính đang dùng máy in" thay cho lỗi E01 lúc nhường.
+- Mới thử giả lập, chưa in trên máy thật.
+
 ## 3.0.0-RC2 — 29/12/2026
 
 - Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.

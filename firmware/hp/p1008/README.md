@@ -1,11 +1,11 @@
-# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC2
+# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC3
 
 **Ngày phát hành** 29/12/2026 · **Profile** `hp_p1008` · **Model** `p1008`
 
-- Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.
-- Trang Báo lỗi trong Cài đặt: cách xử lý từng bước, lệnh in bị dừng, bảng mã lỗi.
-- Wi-Fi, IP và tên máy in được giữ nguyên.
-- Chưa in thử trên máy thật.
+- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.
+- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.
+- Web hiện "Máy tính đang dùng máy in" thay cho lỗi E01 lúc nhường.
+- Mới thử giả lập, chưa in trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 

@@ -41,6 +41,18 @@ menu "Printer server"
         int "User button GPIO (no action assigned: on_user_button in main.c; active low, -1 = none)"
         default 5
 
+    config PC_SHARE_DETECT_GPIO
+        int "Printer cable-detect GPIO, through 1.2 kOhm (-1 = none)"
+        default 6
+        help
+            For a printer whose own USB port stays usable by a computer
+            (docs/PHUCAN.md). A board without the resistor between this GPIO
+            and PC_SHARE_SENSE_GPIO is found at boot and works as before.
+
+    config PC_SHARE_SENSE_GPIO
+        int "Cable-detect voltage GPIO, on ADC1 (-1 = none)"
+        default 7
+
     config OLED_SDA_GPIO
         int "Status screen (I2C OLED) SDA GPIO"
         default 42

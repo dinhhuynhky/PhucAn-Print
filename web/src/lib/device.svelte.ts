@@ -28,6 +28,8 @@ export interface PrinterState {
   connected: boolean;
   state: 'idle' | 'processing' | 'stopped';
   message: string;
+  /** a computer on the printer's own USB port has it: Wi-Fi jobs wait */
+  pcInUse?: boolean;
   reasons: string[];
   supplies: Supply[];
   active: number;

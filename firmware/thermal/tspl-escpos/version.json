@@ -2,10 +2,10 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "3.0.0-RC2",
+  "version": "3.0.0-RC3",
   "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2193012,
-  "sha256": "22d1f880747b023a2d29909ce6deab13fa1a67496d6c59554dcfdcd5fca32b8c",
-  "notes": "- Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.\n- Trang Báo lỗi trong Cài đặt: cách xử lý từng bước, lệnh in bị dừng, bảng mã lỗi.\n- Wi-Fi, IP và tên máy in được giữ nguyên.\n- Chưa in thử trên máy thật."
+  "size": 2201538,
+  "sha256": "361d4504c07df4935f0ffd857e470b1e7d2277c8cb32207f47634d1f152e098f",
+  "notes": "- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.\n- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.\n- Web hiện \"Máy tính đang dùng máy in\" thay cho lỗi E01 lúc nhường.\n- Mới thử giả lập, chưa in trên máy thật."
 }

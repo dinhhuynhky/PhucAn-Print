@@ -33,6 +33,7 @@ export function printerStatus(): Status {
   if (!p) return { text: t('stNotReady'), tone: 'err' };
   const error = p.reasons.find((r) => r.endsWith('-error'));
   if (error) return errorStatus(error, p.message);
+  if (p.pcInUse) return { text: t('stPcInUse'), tone: 'busy', hint: t('pcInUseHint') };
   if (!p.connected) return { text: t('stNoPrinter'), tone: 'warn', code: ERROR_CODES['offline-report'], hint: t('plugUsbHint') };
   if (p.state === 'processing') return { text: t('stPrinting'), tone: 'busy', printing: true };
   if (device.scan?.state === 'scanning') return { text: t('stScanning'), tone: 'busy' };
@@ -52,7 +53,7 @@ function errorStatus(reason: string, message: string): Status {
 /** Everything wrong right now, the most serious first. Empty when all is well. */
 export function troubles(): Status[] {
   const main = printerStatus();
-  const list = main.tone === 'err' || main.tone === 'warn' ? [main] : [];
+  const list = main.tone === 'err' || main.tone === 'warn' || device.printer?.pcInUse ? [main] : [];
   for (const r of (device.online && device.printer?.reasons) || []) {
     if (r === main.reason || (r === 'offline-report' && main.code === 'E01')) continue;
     list.push(r.endsWith('-error') ? errorStatus(r, '') : { text: reasonText(r), tone: 'warn', code: ERROR_CODES[r], reason: r });
