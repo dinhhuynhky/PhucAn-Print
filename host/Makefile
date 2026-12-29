@@ -15,7 +15,7 @@ INC = -I../components/brlaser/include -I../components/xqx/vendor -I../components
       -I../components/scanner/include -I../components/scanner -I../components/webui/include \
       -I../components/oled/include
 
-all: status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
+all: capt_panel_host status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
 
 bjl_host: bjl_host.c $(BJL) $(PRINTERS) ../components/airprint/printer_driver.c ../components/canon_bjl/include/*.h \
           ../components/airprint/include/printer_driver.h
@@ -41,6 +41,9 @@ oled_host: oled_host.c $(OLED) ../components/oled/include/*.h ../components/airp
 
 clean:
 	rm -rf status_led_host reconnect_host bjl_host airprint_host scan_host oled_host hp_p1006_profile_host hp_p1008_host out *.prn *.png *.raw
+
+capt_panel_host: capt_panel_host.c ../components/capt/capt_panel.c ../components/capt/include/capt_panel.h
+	$(CC) $(CFLAGS) $(INC) capt_panel_host.c ../components/capt/capt_panel.c -o $@
 
 capt_host: capt_reference/hiscoa-decompress.c capt_host.c capt_sim.h $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
 	$(CC) $(CFLAGS) $(INC) capt_host.c capt_reference/hiscoa-decompress.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c -lm -o $@

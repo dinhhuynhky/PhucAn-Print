@@ -91,6 +91,8 @@ typedef struct {
     // job state
     volatile bool job_active;           // a print job or a scan holds the device
     volatile bool cancel;
+    volatile bool panel_active;         // a short status or lamp exchange holds the device
+    volatile bool panel_lamp;           // the Paper lamp was told to blink
     atomic_int recovery;
     bool lbp2900;
     volatile usb_transfer_status_t out_status;  // first failed OUT status in the job
@@ -608,6 +610,7 @@ static void open_device(uint8_t addr)
     s_p.raw_len = 0;
     s_p.raw_error = false;
     s_p.raw_wanted = false;
+    s_p.panel_lamp = false;
     s_p.connected = true;
     if (!s_p.capt) in_submit();
     if (s_p.conn_cb)
@@ -694,7 +697,7 @@ static void client_task(void *arg)
                 s_p.conn_cb(false, NULL);
         }
         // free everything once the job and all transfers are finished
-        if (teardown && !s_p.job_active) {
+        if (teardown && !s_p.job_active && !s_p.panel_active) {
             if (atomic_load(&s_p.out_inflight) > 0)
                 abort_endpoint(s_p.ep_out);
             if (s_p.in_inflight)
@@ -802,7 +805,15 @@ bool usb_printer_get_info(usb_printer_info_t *out)
 static bool claim_device(void)
 {
     xSemaphoreTake(s_p.lock, portMAX_DELAY);
-    bool ok = usb_printer_connected() && !s_p.job_active && atomic_load(&s_p.recovery) == RECOVERY_IDLE;
+    // A panel exchange lasts milliseconds, a failing one a few seconds: a job
+    // takes its turn after it instead of failing.
+    for (int i = 0; s_p.panel_active && i < 1000; i++) {
+        xSemaphoreGive(s_p.lock);
+        vTaskDelay(pdMS_TO_TICKS(10));
+        xSemaphoreTake(s_p.lock, portMAX_DELAY);
+    }
+    bool ok = usb_printer_connected() && !s_p.job_active && !s_p.panel_active &&
+              atomic_load(&s_p.recovery) == RECOVERY_IDLE;
     if (ok) s_p.job_active = true;
     xSemaphoreGive(s_p.lock);
     return ok;
@@ -836,6 +847,8 @@ static esp_err_t hp_p1006_check_boot(bool *ready)
 }
 #endif
 
+static esp_err_t panel_exchange(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got);
+
 esp_err_t usb_printer_job_begin(void)
 {
     if (!usb_printer_connected() || cloud_update_busy() || wifi_setup_pending())
@@ -866,6 +879,17 @@ esp_err_t usb_printer_job_begin(void)
     s_p.raw_wanted = false;
     xSemaphoreGive(s_p.lock);
     s_p.job_active = true;
+    if (s_p.panel_lamp) {
+        // the job starts from the lamp state the driver expects
+        uint8_t req[CAPT_PANEL_CMD_MAX], reply[64];
+        size_t got;
+        size_t n = capt_panel_lamp_request(req, false);
+        s_p.panel_lamp = false;
+        if (panel_exchange(req, n, reply, sizeof(reply), &got) != ESP_OK) {
+            usb_printer_job_end(false);
+            return ESP_FAIL;
+        }
+    }
 #if defined(PRINTSERVER_PROFILE_HP) && !defined(PRINTSERVER_PROFILE_HP_P1008)
     if (s_p.hp) {
         bool ready = false;
@@ -1068,6 +1092,122 @@ int usb_printer_read(uint8_t *buf, size_t len, uint32_t timeout_ms)
     ESP_LOGE(TAG,"bulk IN timeout: endpoint 0x%02x, wanted %u bytes, timeout %lu ms",s_p.ep_in,(unsigned)len,(unsigned long)timeout_ms);
     usb_printer_cancel();
     return -1;
+}
+
+// --- the printer's own key and lamp -----------------------------------------
+#define PANEL_TIMEOUT_MS 1000
+
+// One request and its whole reply. The caller owns the device.
+static esp_err_t panel_exchange(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got)
+{
+    const TickType_t limit = pdMS_TO_TICKS(PANEL_TIMEOUT_MS);
+    *got = 0;
+    ESP_RETURN_ON_ERROR(write_with_timeout(req, len, limit), TAG, "panel write");
+    ESP_RETURN_ON_ERROR(flush_with_timeout(limit), TAG, "panel flush");
+    TickType_t start = xTaskGetTickCount();
+    while (xTaskGetTickCount() - start < limit) {
+        ESP_RETURN_ON_ERROR(job_check(), TAG, "panel read");
+        size_t size = 0;
+        xSemaphoreTake(s_p.lock, portMAX_DELAY);
+        bool bad = s_p.raw_error;
+        size_t have = s_p.raw_len;
+        if (!bad) {
+            size = capt_panel_reply_size(req, s_p.raw, have);
+            bad = size > cap || (size && have > size);
+        }
+        bool done = !bad && size && have == size;
+        if (done) {
+            memcpy(reply, s_p.raw, size);
+            s_p.raw_len = 0;
+        } else if (!bad) {
+            xSemaphoreTake(s_p.raw_sem, 0);
+            s_p.raw_wanted = true;
+        }
+        xSemaphoreGive(s_p.lock);
+        if (bad)
+            return ESP_ERR_INVALID_RESPONSE;
+        if (done) {
+            *got = size;
+            return ESP_OK;
+        }
+        usb_host_client_unblock(s_p.client);
+        xSemaphoreTake(s_p.raw_sem, pdMS_TO_TICKS(100));
+    }
+    return ESP_ERR_TIMEOUT;
+}
+
+bool usb_printer_has_panel(void)
+{
+    // The two models that use captdriver's LBP2900 lamp payload
+    return usb_printer_connected() && s_p.lbp2900 && s_p.ep_in && s_p.info.vid == CANON_VID &&
+           (s_p.info.pid == 0x2676 || s_p.info.pid == 0x266a);
+}
+
+static esp_err_t panel_transfer(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got)
+{
+    xSemaphoreTake(s_p.lock, portMAX_DELAY);
+    bool ok = usb_printer_has_panel() && !s_p.job_active && !s_p.panel_active && !s_p.in_inflight &&
+              atomic_load(&s_p.recovery) == RECOVERY_IDLE &&
+              uxQueueMessagesWaiting(s_p.out_free) == OUT_XFER_COUNT;
+    if (ok) {
+        s_p.panel_active = true;
+        s_p.cancel = false;
+        s_p.out_status = USB_TRANSFER_STATUS_COMPLETED;
+        s_p.fill = NULL;
+        s_p.raw_len = 0;
+        s_p.raw_error = false;
+        s_p.raw_wanted = false;
+    }
+    xSemaphoreGive(s_p.lock);
+    if (!ok)
+        return ESP_ERR_INVALID_STATE;
+    esp_err_t err = panel_exchange(req, len, reply, cap, got);
+    if (err != ESP_OK) {
+        // A late reply must not reach the next job: drop it and reset the
+        // printer's USB interface, as a failed job does.
+        s_p.cancel = true;
+        if (s_p.fill) {
+            usb_transfer_t *x = s_p.fill;
+            s_p.fill = NULL;
+            xQueueSend(s_p.out_free, &x, 0);
+        }
+        s_p.raw_wanted = false;
+        if (atomic_load(&s_p.out_inflight) > 0 && !s_p.gone)
+            abort_endpoint(s_p.ep_out);
+        if (s_p.in_inflight && !s_p.gone)
+            abort_endpoint(s_p.ep_in);
+        if (usb_printer_connected())
+            ctrl_request(USB_BM_REQUEST_TYPE_DIR_OUT | USB_BM_REQUEST_TYPE_TYPE_CLASS |
+                         USB_BM_REQUEST_TYPE_RECIP_INTERFACE, PRN_REQ_SOFT_RESET, 0, s_p.intf, 0, NULL, NULL);
+    }
+    s_p.panel_active = false;
+    // ESP_ERR_INVALID_STATE means "not now", so a broken exchange is ESP_FAIL
+    return err == ESP_ERR_INVALID_STATE ? ESP_FAIL : err;
+}
+
+esp_err_t usb_printer_panel_status(capt_panel_status_t *st)
+{
+    uint8_t req[CAPT_PANEL_CMD_MAX], reply[256];
+    size_t got = 0;
+    esp_err_t err = panel_transfer(req, capt_panel_status_request(req), reply, sizeof(reply), &got);
+    if (err != ESP_OK)
+        return err;
+    return capt_panel_parse_status(reply, got, st) ? ESP_OK : ESP_ERR_INVALID_RESPONSE;
+}
+
+esp_err_t usb_printer_panel_set_lamp(bool blink)
+{
+    uint8_t req[CAPT_PANEL_CMD_MAX], reply[64];
+    size_t got = 0;
+    esp_err_t err = panel_transfer(req, capt_panel_lamp_request(req, blink), reply, sizeof(reply), &got);
+    if (err == ESP_OK)
+        s_p.panel_lamp = blink;
+    return err;
+}
+
+bool usb_printer_panel_lamp(void)
+{
+    return s_p.panel_lamp;
 }
 
 esp_err_t usb_printer_wait_response(const char *needle, uint32_t timeout_ms)

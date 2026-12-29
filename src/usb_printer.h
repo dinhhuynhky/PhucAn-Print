@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "capt_panel.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 
@@ -63,6 +64,14 @@ bool usb_printer_recovering(void);
 void usb_printer_cancel(void);
 // Printer class GET_PORT_STATUS: bit 5 paper empty, bit 4 selected, bit 3 no error.
 esp_err_t usb_printer_port_status(uint8_t *status);
+
+// --- the Paper key and lamp of a Canon LBP2900/LBP3000, only between jobs.
+// ESP_ERR_INVALID_STATE = the device is in use, try later; any other error =
+// the printer did not answer as expected.
+bool usb_printer_has_panel(void);
+esp_err_t usb_printer_panel_status(capt_panel_status_t *st);
+esp_err_t usb_printer_panel_set_lamp(bool blink);
+bool usb_printer_panel_lamp(void);      // told to blink; a job turns it off first
 
 // --- scanner: the device's vendor-specific interface (interface 0 on the
 // MG2500), Canon's pixma protocol on its bulk endpoints. A scan holds the

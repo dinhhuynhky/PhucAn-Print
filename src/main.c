@@ -1,6 +1,7 @@
 #include "hp_raw_bridge.h"
 #include "network_settings.h"
 #include "cloud_update.h"
+#include "canon_panel.h"
 // ESP32-S3 print server for the Canon PIXMA MG2500 series.
 //
 // LED: solid yellow = ready, no printer / solid green = printer attached /
@@ -11,6 +12,8 @@
 //      it to its Files), double press = print an A4 colour test page (dry run
 //      without a printer), hold 2 s while printing or scanning = cancel. While
 //      the screen is off, a press only turns it on.
+// Canon LBP2900: 5 quick presses of its own Paper key = hold BOOT 5 s, its
+//      Paper lamp blinks while the setup Wi-Fi is open (canon_panel.h).
 // User button (GPIO5): wired and debounced, but does nothing yet: a free
 //      button for your own feature (on_user_button below).
 // AirPrint: joins the WiFi from .env and serves IPP on port 631; the web UI
@@ -64,6 +67,7 @@ static void on_printer(bool connected, const usb_printer_info_t *info)
         if (print_job_set_printer(info))
             airprint_esp_driver_changed();     // another model: announce it
         scan_service_recalibrate();     // maybe powered off and on: calibrate again
+        canon_panel_start();            // only does something on a Canon LBP2900/LBP3000
     }
     show_idle_state();
 }

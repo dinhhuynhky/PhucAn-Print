@@ -1,4 +1,4 @@
-idf_component_register(SRCS "capt_transport.c" "vendor/prn_lbp2900.c"
+idf_component_register(SRCS "capt_transport.c" "capt_panel.c" "vendor/prn_lbp2900.c"
     "vendor/capt-status.c" "vendor/generic-ops.c" "vendor/hiscoa-common.c"
     "vendor/hiscoa-compress.c"
     INCLUDE_DIRS "include" "vendor" REQUIRES airprint)

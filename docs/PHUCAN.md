@@ -56,3 +56,16 @@ từ cùng chỗ đó: trạng thái, trang đang in, hàng chờ, mã lỗi, IP
 
 Đề xuất ILI9341 SPI 320x240, chân dự kiến: SCK 12, MOSI 11, CS 10, DC 9, RST 14, đèn nền 13.
 Không dùng GPIO19/20 (USB), 33 đến 37 (PSRAM), 48 (đèn RGB), 0, 4, 5 (nút).
+
+## Nút và đèn Paper của Canon LBP2900
+
+`src/canon_panel.c` dùng nút Paper và đèn Paper (cam) của máy LBP2900, LBP3000 qua cáp USB, không hàn thêm dây.
+Mã trạng thái và lệnh đèn lấy từ captdriver. Mới thử giả lập, chưa thử trên máy thật.
+
+- Khi máy rảnh, nhấn nút Paper 5 lần liền (mỗi lần cách nhau dưới 2 giây): như giữ BOOT 5 giây, mở Wi-Fi cài đặt,
+  giữ Wi-Fi đã lưu.
+- Đèn Paper nháy khi Wi-Fi cài đặt đang mở, kể cả khi mạch mất Wi-Fi quá 1 phút. Tắt trước mỗi lệnh in.
+- Không hỏi máy in khi đang in và 3 giây sau đó. Máy in không trả lời đúng thì thôi hỏi cho tới khi nối lại USB.
+- Đèn nguồn (xanh): chưa biết lệnh USB nào điều khiển được.
+- Cần xác nhận trên máy thật: bit nút có đổi khi máy rảnh không. Xem dòng `canon_panel` trong `/diagnostics.txt`.
+- Kiểm tra: `host/capt_panel_host` và `python3 tools/test_canon_panel.py`.
