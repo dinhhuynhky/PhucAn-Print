@@ -2,10 +2,10 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "3.0.0-RC1",
+  "version": "3.0.0-RC2",
   "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2204923,
-  "sha256": "4ea2d7657c308f8b6f3c973864c750a89326c2364e28f9607697b6c51270f685",
-  "notes": "- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành \"Print Server ESP 32\".\n- Tên mạng mới: phucan-print.local.\n- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.\n- Trang Tổng quan gọn hơn.\n- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.\n- Chưa in thử trên máy thật."
+  "size": 2207323,
+  "sha256": "08d1f24bba85abe18d4f7b05a1f4a5eefd5828dc48ae8c0aa3f58bbd284f5b09",
+  "notes": "- Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.\n- Trang Báo lỗi trong Cài đặt: cách xử lý từng bước, lệnh in bị dừng, bảng mã lỗi.\n- Wi-Fi, IP và tên máy in được giữ nguyên.\n- Chưa in thử trên máy thật."
 }

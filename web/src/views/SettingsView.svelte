@@ -8,13 +8,16 @@
   import Wrench from '@lucide/svelte/icons/wrench';
   import Volume2 from '@lucide/svelte/icons/volume-2';
   import RotateCw from '@lucide/svelte/icons/rotate-cw';
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import Info from '@lucide/svelte/icons/info';
   import { device } from '../lib/device.svelte';
+  import { troubles } from '../lib/printer-status';
   import { L, t } from '../lib/i18n.svelte';
   import { askConfirm, toast } from '../lib/ui.svelte';
 
   let { current }: { current: string } = $props();
 
+  const problems = $derived(troubles());
   const groups = $derived([
     [
       { id: 'printer-info', icon: Printer, label: L('Máy in', 'Printer'), hint: L('Tên máy in, trang thử, khổ giấy', 'Name, test page, paper') },
@@ -23,6 +26,7 @@
       { id: 'general', icon: Volume2, label: L('Giao diện và âm báo', 'Appearance and sounds'), hint: L('Nền sáng tối, ngôn ngữ', 'Light or dark, language') },
     ],
     [
+      { id: 'errors', icon: TriangleAlert, label: L('Báo lỗi', 'Problems'), hint: problems[0] ? [problems[0].text, problems[0].code].filter(Boolean).join(' · ') : L('Không có lỗi. Xem mã lỗi, cách xử lý', 'None now. Codes and what to do') },
       { id: 'guide', icon: Lightbulb, label: L('Đèn báo và nút BOOT', 'Light and BOOT button'), hint: L('Ý nghĩa màu đèn, cách bấm nút', 'What the colours and presses mean') },
       { id: 'update', icon: CloudDownload, label: L('Hệ thống và cập nhật', 'System and updates'), hint: L('Phiên bản, tự cập nhật', 'Version, automatic updates') },
     ],

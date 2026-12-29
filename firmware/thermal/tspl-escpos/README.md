@@ -1,12 +1,10 @@
-# Thermal TSPL ESC-POS ESP 32 — 3.0.0-RC1
+# Thermal TSPL ESC-POS ESP 32 — 3.0.0-RC2
 
 **Ngày phát hành** 29/12/2026 · **Profile** `thermal` · **Model** `tspl-escpos`
 
-- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành "Print Server ESP 32".
-- Tên mạng mới: phucan-print.local.
-- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.
-- Trang Tổng quan gọn hơn.
-- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.
+- Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.
+- Trang Báo lỗi trong Cài đặt: cách xử lý từng bước, lệnh in bị dừng, bảng mã lỗi.
+- Wi-Fi, IP và tên máy in được giữ nguyên.
 - Chưa in thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.

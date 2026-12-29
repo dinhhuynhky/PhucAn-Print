@@ -15,6 +15,8 @@
   import PrintDefaultsView from './views/PrintDefaultsView.svelte';
   import GeneralView from './views/GeneralView.svelte';
   import AboutView from './views/AboutView.svelte';
+  import AlertBar from './components/AlertBar.svelte';
+  import ErrorsView from './views/ErrorsView.svelte';
   import Toasts from './components/Toasts.svelte';
   import PrintView from './views/PrintView.svelte';
   import SettingsView from './views/SettingsView.svelte';
@@ -31,7 +33,7 @@
   import { i18n, L, t } from './lib/i18n.svelte';
 
   const DOCS = ['files', 'process', 'scanner'] as const;
-  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'guide', 'tech', 'diagnostics', 'general', 'about'] as const;
+  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'errors', 'guide', 'tech', 'diagnostics', 'general', 'about'] as const;
   const ROUTES = ['home', 'connect', 'printer', ...DOCS, ...SETTINGS] as const;
   type Route = (typeof ROUTES)[number];
   type Tab = 'home' | 'printer' | 'files' | 'settings';
@@ -243,6 +245,7 @@
   </nav>
 
   <main class:split={inSettings && split} class:reading={(inSettings && !split) || current === 'connect'}>
+    {#if current !== 'errors'}<div class="alert-row"><AlertBar /></div>{/if}
     {#if inSettings}
       {#if split || current === 'settings'}
         <SettingsView current={split ? (inTech ? 'tech' : page) : ''} />
@@ -259,6 +262,8 @@
             <TechView />
           {:else if page === 'setup' || page === 'network' || page === 'update' || page === 'diagnostics'}
             <SystemView tab={page} />
+          {:else if page === 'errors'}
+            <ErrorsView />
           {:else if page === 'guide'}
             <GuideView />
           {:else if page === 'general'}
@@ -357,6 +362,12 @@
   }
   .plate img {
     display: block;
+  }
+  .alert-row {
+    grid-column: 1 / -1;
+  }
+  .alert-row:not(:has(a)) {
+    display: none;
   }
   .ring {
     color: var(--accent);

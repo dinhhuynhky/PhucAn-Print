@@ -22,7 +22,7 @@
   import { device } from '../lib/device.svelte';
   import { loadDocs } from '../lib/docs.svelte';
   import { cancelPrint, copyAddress, openToPrint, printTestPage } from '../lib/actions';
-  import { printerStatus, reasonText } from '../lib/printer-status';
+  import { printerStatus } from '../lib/printer-status';
   import { wifiSignal } from '../lib/wifi-signal';
   import { SYSTEMS } from '../lib/systems';
   import { i18n, L, t } from '../lib/i18n.svelte';
@@ -31,7 +31,6 @@
   const status = $derived(printerStatus());
   const active = $derived(p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')));
   const ready = $derived(caps.connected);
-  const extra = $derived((device.online && p?.reasons ? p.reasons : []).filter((r) => r !== status.reason && r !== 'offline-report'));
   const waiting = $derived((p?.jobs ?? []).filter((j) => j !== active && j.state === 'pending').length);
   const recent = $derived((p?.jobs ?? []).filter((j) => j !== active).slice(0, 3));
   const wifi = $derived(board.wifi);
@@ -76,22 +75,14 @@
           <ChevronRight size={22} />
         </a>
       </div>
-      {#if active || status.hint || extra.length}
-      <div class="more">
-        {#if active}
-          <div class="job">
-            <span class="grow">
-              <b class="ellipsis">{active.name}</b>
-              <span class="muted small">{active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}{#if waiting}{L(`, ${waiting} lệnh đang chờ`, `, ${waiting} jobs waiting`)}{/if}</span>
-            </span>
-            <button class="btn danger" onclick={() => cancelPrint(active.id)}>{t('btnCancel')}</button>
-          </div>
-        {/if}
-        {#if status.hint}<p class="note {status.tone}">{status.hint}</p>{/if}
-        {#each extra as r (r)}
-          <p class="note {r.endsWith('-error') ? 'err' : 'warn'}">{reasonText(r)}</p>
-        {/each}
-      </div>
+      {#if active}
+        <div class="more job">
+          <span class="grow">
+            <b class="ellipsis">{active.name}</b>
+            <span class="muted small">{active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}{#if waiting}{L(`, ${waiting} lệnh đang chờ`, `, ${waiting} jobs waiting`)}{/if}</span>
+          </span>
+          <button class="btn danger" onclick={() => cancelPrint(active.id)}>{t('btnCancel')}</button>
+        </div>
       {/if}
     </section>
 
@@ -232,9 +223,7 @@
     padding: 16px 24px;
   }
   .more {
-    display: grid;
     grid-column: 1 / -1;
-    gap: 12px;
     padding: 16px;
     border-top: 1px solid var(--border);
   }

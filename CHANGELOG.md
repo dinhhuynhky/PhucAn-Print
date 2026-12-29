@@ -6,6 +6,13 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC2 — 29/12/2026
+
+- Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.
+- Trang Báo lỗi trong Cài đặt: cách xử lý từng bước, lệnh in bị dừng, bảng mã lỗi.
+- Wi-Fi, IP và tên máy in được giữ nguyên.
+- Chưa in thử trên máy thật.
+
 ## 3.0.0-RC1 — 29/12/2026
 
 - Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành "Print Server ESP 32".

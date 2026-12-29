@@ -2,10 +2,10 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "3.0.0-RC1",
+  "version": "3.0.0-RC2",
   "released": "29/12/2026",
   "file": "firmware.bin",
-  "size": 2200105,
-  "sha256": "c402fecc02dda4423fa70290e94e95d3927ba91bd5e6755711da85fc2206ce25",
-  "notes": "- Sửa lỗi bản 29/12/2026: máy in chưa đặt tên riêng bị đổi thành \"Print Server ESP 32\".\n- Tên mạng mới: phucan-print.local.\n- Phiên bản ghi theo số, có RC, ngày phát hành và nội dung thay đổi.\n- Trang Tổng quan gọn hơn.\n- Wi-Fi, IP và tên máy in đã đặt được giữ nguyên.\n- Chưa in thử trên máy thật."
+  "size": 2202505,
+  "sha256": "84b6d56599e446a8b0021f4dbd4dee8eb151c3c35ce8fac2ec1097ef4d957ba8",
+  "notes": "- Khung báo lỗi ở đầu mọi trang: đang lỗi gì, mã E01 đến E06.\n- Trang Báo lỗi trong Cài đặt: cách xử lý từng bước, lệnh in bị dừng, bảng mã lỗi.\n- Wi-Fi, IP và tên máy in được giữ nguyên.\n- Chưa in thử trên máy thật."
 }

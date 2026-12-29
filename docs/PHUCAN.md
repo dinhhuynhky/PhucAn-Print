@@ -37,7 +37,8 @@ UART, trang cũng tự hỏi sau khi nạp xong. Đổi biểu tượng hoặc `
 
 ## Mã lỗi
 
-Web panel và màn hình trên hộp dùng chung bảng này. Bảng trong mã: `web/src/lib/printer-status.ts`.
+Web panel và màn hình trên hộp dùng chung bảng này. Bảng trong mã: `web/src/lib/printer-status.ts`
+(mã và cách xử lý từng bước, hiện ở khung báo lỗi đầu trang và trang `#/errors`).
 
 | Mã | `reasons` trong `/api/state` | Ý nghĩa |
 |---|---|---|

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { printerStatus } from '../lib/printer-status';
   import FileUp from '@lucide/svelte/icons/file-up';
   import JobRows from '../components/JobRows.svelte';
   import PrinterArt from '../components/PrinterArt.svelte';
@@ -7,18 +8,16 @@
   import { caps } from '../lib/caps.svelte';
   import { loadDocs } from '../lib/docs.svelte';
   import { device } from '../lib/device.svelte';
-  import { reasonText, printerStatus } from '../lib/printer-status';
   import { openPrint, pickFiles, toast } from '../lib/ui.svelte';
   import { t } from '../lib/i18n.svelte';
 
-  const p = $derived(device.printer);
   const status = $derived(printerStatus());
+  const p = $derived(device.printer);
   const active = $derived(
     p?.jobs.find((j) => j.id === p.active && (j.state === 'processing' || j.state === 'pending')),
   );
   const history = $derived((p?.jobs ?? []).filter((j) => j !== active));
   const ready = $derived(caps.connected);
-  const extra = $derived((device.online && p?.reasons ? p.reasons : []).filter((r) => r !== status.reason && r !== 'offline-report'));
 
   let input: HTMLInputElement;
   let dragging = $state(false);
@@ -47,11 +46,6 @@
       <h1>{t('tabPrinter')}</h1>
       <StatusPill />
     </header>
-
-    {#if status.hint}<p class="note {status.tone}">{status.hint}</p>{/if}
-    {#each extra as r (r)}
-      <p class="note {r.endsWith('-error') ? 'err' : 'warn'}">{reasonText(r)}</p>
-    {/each}
 
     <div
       class="drop"
