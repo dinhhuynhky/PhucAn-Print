@@ -21,6 +21,7 @@ struct printer_driver;                          // printer_driver.h
 
 typedef struct {
     bool connected;             // printer attached and usable
+    bool pc_in_use;             // not connected: a computer has the printer, jobs must wait
     bool busy;                  // printer in use by something else (local test page)
     // IPP printer-state-reasons keywords, e.g. "marker-supply-low-warning"
     const char *reasons[6];

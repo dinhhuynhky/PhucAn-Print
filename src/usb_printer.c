@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include "esp_check.h"
+#include "hal/usb_wrap_ll.h"
 #include "esp_log.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
@@ -94,6 +95,9 @@ typedef struct {
     volatile bool panel_active;         // a short status or lamp exchange holds the device
     volatile bool panel_lamp;           // the Paper lamp was told to blink
     atomic_int recovery;
+    atomic_bool port_wanted;            // the ESP may use the USB lines
+    atomic_bool port_released;          // off the bus, pads disabled
+    bool port_on;                       // client task: root port state set by port_wanted
     bool lbp2900;
     volatile usb_transfer_status_t out_status;  // first failed OUT status in the job
 
@@ -673,6 +677,47 @@ static void recover_usb(TickType_t *since)
     }
 }
 
+// Off the bus for real: a powered-off root port still pulls D+ and D- down.
+static void set_pads(bool on)
+{
+    const usb_wrap_pull_override_vals_t vals = {.dp_pd = on, .dm_pd = on};
+    usb_wrap_ll_phy_enable_pull_override(&USB_WRAP, &vals);
+    usb_wrap_ll_phy_enable_pad(&USB_WRAP, on);
+}
+
+// The computer's turn, or ours again. True while the port is ours to use.
+static bool switch_port(void)
+{
+    bool wanted = atomic_load(&s_p.port_wanted);
+    if (wanted && !s_p.port_on) {
+        if (s_p.dev || s_p.gone)
+            return false;       // the old connection is still being freed
+        atomic_store(&s_p.port_released, false);
+        set_pads(true);
+        esp_err_t err = usb_host_lib_set_root_port_power(true);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "Cannot enable USB root port: %s", esp_err_to_name(err));
+            return false;
+        }
+        s_p.port_on = true;
+    } else if (!wanted && s_p.port_on) {
+        esp_err_t err = usb_host_lib_set_root_port_power(false);
+        if (err != ESP_OK)
+            ESP_LOGW(TAG, "Cannot disable USB root port: %s", esp_err_to_name(err));
+        set_pads(false);        // even then: the computer is on the bus
+        s_p.port_on = false;
+        s_p.pending_addr = 0;
+        if (s_p.job_active)
+            s_p.cancel = true;
+    }
+    if (!s_p.port_on) {
+        atomic_store(&s_p.recovery, RECOVERY_IDLE);
+        if (!s_p.dev && !s_p.gone)
+            atomic_store(&s_p.port_released, true);
+    }
+    return s_p.port_on;
+}
+
 static void client_task(void *arg)
 {
     bool teardown = false;
@@ -712,7 +757,8 @@ static void client_task(void *arg)
                 ESP_LOGI(TAG, "printer resources released");
             }
         }
-        recover_usb(&recovery_since);
+        if (switch_port())
+            recover_usb(&recovery_since);
     }
 }
 
@@ -729,8 +775,10 @@ static void lib_task(void *arg)
 // ---------------------------------------------------------------------------
 // public API
 
-esp_err_t usb_printer_start(usb_printer_conn_cb_t cb)
+esp_err_t usb_printer_start(usb_printer_conn_cb_t cb, bool port_on)
 {
+    s_p.port_on = port_on;
+    atomic_store(&s_p.port_wanted, port_on);
     s_p.conn_cb = cb;
     s_p.lock = xSemaphoreCreateMutex();
     s_p.ctrl_mutex = xSemaphoreCreateMutex();
@@ -743,8 +791,11 @@ esp_err_t usb_printer_start(usb_printer_conn_cb_t cb)
     if (!s_p.raw_sem || !s_p.out_sem || !s_p.lock || !s_p.ctrl_mutex || !s_p.ctrl_sem || !s_p.out_free || !s_p.scan_out_sem || !s_p.scan_in_sem)
         return ESP_ERR_NO_MEM;
 
-    const usb_host_config_t host_cfg = {.skip_phy_setup = false, .intr_flags = ESP_INTR_FLAG_LEVEL1};
+    const usb_host_config_t host_cfg = {.skip_phy_setup = false, .root_port_unpowered = !port_on,
+                                        .intr_flags = ESP_INTR_FLAG_LEVEL1};
     ESP_RETURN_ON_ERROR(usb_host_install(&host_cfg), TAG, "usb_host_install");
+    if (!port_on)
+        set_pads(false);
     if (xTaskCreate(lib_task, "usb_lib", 4096, NULL, 6, NULL) != pdPASS)
         return ESP_ERR_NO_MEM;
 
@@ -758,6 +809,17 @@ esp_err_t usb_printer_start(usb_printer_conn_cb_t cb)
         return ESP_ERR_NO_MEM;
     ESP_LOGI(TAG, "USB host started, waiting for a printer");
     return ESP_OK;
+}
+
+void usb_printer_set_port(bool on)
+{
+    atomic_store(&s_p.port_wanted, on);
+    usb_host_client_unblock(s_p.client);
+}
+
+bool usb_printer_port_released(void)
+{
+    return !atomic_load(&s_p.port_wanted) && atomic_load(&s_p.port_released);
 }
 
 bool usb_printer_connected(void)
@@ -851,7 +913,7 @@ static esp_err_t panel_exchange(const uint8_t *req, size_t len, uint8_t *reply, 
 
 esp_err_t usb_printer_job_begin(void)
 {
-    if (!usb_printer_connected() || cloud_update_busy() || wifi_setup_pending())
+    if (!usb_printer_connected() || !atomic_load(&s_p.port_wanted) || cloud_update_busy() || wifi_setup_pending())
         return ESP_ERR_INVALID_STATE;
     if (!claim_device())
         return ESP_ERR_INVALID_STATE;

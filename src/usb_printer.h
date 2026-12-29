@@ -32,7 +32,12 @@ typedef struct {
 // Called from the USB client task on attach/detach of a printer-class device.
 typedef void (*usb_printer_conn_cb_t)(bool connected, const usb_printer_info_t *info);
 
-esp_err_t usb_printer_start(usb_printer_conn_cb_t cb);
+// port_on = false: the port stays off the bus until usb_printer_set_port(true)
+esp_err_t usb_printer_start(usb_printer_conn_cb_t cb, bool port_on);
+// Hands the USB lines to another host and takes them back (pc_share.h). Off
+// ends a running job at once. The USB client task does the switching.
+void usb_printer_set_port(bool on);
+bool usb_printer_port_released(void);   // off, and D+/D- are not driven
 bool usb_printer_connected(void);
 bool usb_printer_get_info(usb_printer_info_t *out);
 bool usb_printer_get_status(usb_printer_status_t *out);

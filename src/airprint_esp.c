@@ -25,6 +25,7 @@
 #include "local_config.h"
 #include "mdns.h"
 #include "nvs.h"
+#include "pc_share.h"
 #include "print_job.h"
 #include "printer_driver.h"
 #include "scan_service.h"
@@ -79,6 +80,11 @@ static void add_reason(airprint_status_t *st, const char *reason)
 
 static void get_status(void *ctx, airprint_status_t *st)
 {
+    if (pc_share_pc_active()) {
+        st->pc_in_use = true;
+        snprintf(st->message, sizeof(st->message), "Máy tính đang dùng máy in qua cáp USB.");
+        return;
+    }
     if (usb_printer_recovering()) {
         add_reason(st, "other-error");
         snprintf(st->message, sizeof(st->message), "Đang tự kết nối lại máy in Canon.");

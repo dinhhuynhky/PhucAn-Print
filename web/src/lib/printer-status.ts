@@ -33,6 +33,7 @@ export function printerStatus(): Status {
   if (!p) return { text: t('stNotReady'), tone: 'err' };
   const error = p.reasons.find((r) => r.endsWith('-error'));
   if (error) return errorStatus(error, p.message);
+  if (p.pcInUse) return { text: t('stPcInUse'), tone: 'busy', hint: t('pcInUseHint') };
   if (!p.connected) return { text: t('stNoPrinter'), tone: 'warn', code: ERROR_CODES['offline-report'], hint: t('plugUsbHint') };
   if (p.state === 'processing') return { text: t('stPrinting'), tone: 'busy', printing: true };
   if (device.scan?.state === 'scanning') return { text: t('stScanning'), tone: 'busy' };

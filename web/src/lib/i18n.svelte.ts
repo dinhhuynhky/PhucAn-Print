@@ -49,6 +49,7 @@ const DICT = {
     stConnecting: 'Đang kết nối…',
     stNotReady: 'Chưa sẵn sàng',
     stNoPrinter: 'Chưa cắm máy in',
+    stPcInUse: 'Máy tính đang dùng máy in',
     stPrinting: 'Đang in',
     stScanning: 'Đang quét',
     stWarming: 'Đang khởi động…',
@@ -115,6 +116,7 @@ const DICT = {
     // Supplies & tips
     suppliesTitle: 'Mực',
     plugUsbHint: 'Bật máy in và cắm cáp USB của máy in vào mạch.',
+    pcInUseHint: 'Rút cáp USB hoặc tắt máy tính để in qua Wi-Fi.',
     duplexTipTitle: 'In hai mặt',
     duplexTipBody: 'Trong hộp thoại in, chọn Trang lẻ và in. Lật xấp giấy, nạp lại, chọn Trang chẵn cùng Đảo ngược thứ tự rồi in tiếp.',
 
@@ -379,6 +381,7 @@ const DICT = {
     stConnecting: 'Connecting…',
     stNotReady: 'Not ready',
     stNoPrinter: 'No printer connected',
+    stPcInUse: 'A computer is using the printer',
     stPrinting: 'Printing',
     stScanning: 'Scanning',
     stWarming: 'Warming up…',
@@ -445,6 +448,7 @@ const DICT = {
     // Supplies & tips
     suppliesTitle: 'Ink',
     plugUsbHint: 'Turn the printer on and plug its USB cable into the board.',
+    pcInUseHint: 'Unplug the USB cable or turn the computer off to print over Wi-Fi.',
     duplexTipTitle: 'Printing on both sides',
     duplexTipBody: 'In the print dialog choose Odd pages and print. Turn the stack over, reload it, choose Even pages with Reverse order and print again.',
 
