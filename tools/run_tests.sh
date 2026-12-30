@@ -23,6 +23,7 @@ host/oled_host selftest
 host/capt_panel_host
 host/pc_share_host
 python3 tools/test_pc_share.py
+python3 tools/test_print_bridge.py
 
 echo "== status screen (all screens in $OUT/oled.png)"
 rm -f $OUT/oled-*.pbm

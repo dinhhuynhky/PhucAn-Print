@@ -31,6 +31,10 @@
 #define APP_PROFILE "thermal"
 #define APP_MODEL "tspl-escpos"
 #define APP_OTA_PATH "firmware/thermal/tspl-escpos/"
+#elif defined(PRINTSERVER_PROFILE_BRIDGE)
+#define APP_PROFILE "bridge"
+#define APP_MODEL "airprint"
+#define APP_OTA_PATH "firmware/bridge/airprint/"
 #else
 #define APP_PROFILE "all"
 #define APP_MODEL "universal"

@@ -10,6 +10,7 @@
 // usb_printer_write()/flush()/wait_response(). A scan uses the device's
 // vendor interface through usb_scanner_*(); it holds the device like a job.
 #include "usb_printer.h"
+#include "bridge_esp.h"
 #include "hp_firmware.h"
 #include "printer_driver.h"
 
@@ -840,6 +841,9 @@ bool usb_printer_recovering(void)
 
 bool usb_printer_job_active(void)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    return bridge_esp_busy();   // so updates and restarts wait for a job passing through
+#endif
     return s_p.job_active;
 }
 

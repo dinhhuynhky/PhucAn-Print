@@ -15,7 +15,7 @@ INC = -I../components/brlaser/include -I../components/xqx/vendor -I../components
       -I../components/scanner/include -I../components/scanner -I../components/webui/include \
       -I../components/oled/include
 
-all: pc_share_host capt_panel_host status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
+all: pc_share_host capt_panel_host status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host print_bridge_host
 
 bjl_host: bjl_host.c $(BJL) $(PRINTERS) ../components/airprint/printer_driver.c ../components/canon_bjl/include/*.h \
           ../components/airprint/include/printer_driver.h
@@ -108,3 +108,6 @@ hp_host hp_p1008_host: ../components/printers/hp_p1006_expand.h
 test_l3210_p2035:
 	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
 	/tmp/test_l3210_p2035
+
+print_bridge_host: print_bridge_host.c ../components/print_bridge/print_bridge.c ../components/print_bridge/include/print_bridge.h ../components/airprint/ipp.c
+	$(CC) $(CFLAGS) $(INC) -I../components/print_bridge/include print_bridge_host.c ../components/print_bridge/print_bridge.c ../components/airprint/ipp.c -lpthread -o $@

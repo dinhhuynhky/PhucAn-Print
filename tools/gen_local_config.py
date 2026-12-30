@@ -68,6 +68,7 @@ PROFILE_VALUES = {
     "hp_p1008": {"PRINTER_NAME": "HP LaserJet P1008 ESP 32"},
     "standard": {"PRINTER_NAME": "USB Printer PCL PS ESP 32"},
     "thermal": {"PRINTER_NAME": "Thermal TSPL ESC-POS ESP 32"},
+    "bridge": {"PRINTER_NAME": "Phuc An Bridge"},    # until renamed: called after the printer
 }
 
 

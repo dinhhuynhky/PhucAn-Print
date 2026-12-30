@@ -4,6 +4,7 @@
 #include "debug.h"
 #include "hp_firmware.h"
 #include "airprint_esp.h"
+#include "bridge_esp.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -80,6 +81,10 @@ static void add_reason(airprint_status_t *st, const char *reason)
 
 static void get_status(void *ctx, airprint_status_t *st)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    bridge_esp_status(st);
+    return;
+#endif
     if (pc_share_pc_active()) {
         st->pc_in_use = true;
         snprintf(st->message, sizeof(st->message), "Máy tính đang dùng máy in qua cáp USB.");
@@ -544,6 +549,10 @@ static void scan_sleep(void *ctx, int ms)
 
 static bool http_handler(void *ctx, airprint_http_t *h, const char *method, const char *path)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    if (wifi_setup_http(h, method, path) || bridge_esp_http(h, method, path))
+        return true;
+#endif
     return moved_http(h,method,path) || wifi_setup_http(h,method,path) || cloud_update_http(h,method,path) || network_settings_http(h,method,path) || debug_http(h, method, path) || hp_firmware_http(h, method, path) || web_http(h, method, path);
 }
 
@@ -567,6 +576,9 @@ static void alloc_shared_buf(void)
 // The printer and scanner services of the current driver
 static esp_err_t announce(const char *hostname)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    return bridge_esp_announce(hostname, strcmp(s_cfg.name, PRINTER_NAME) ? s_cfg.name : "", s_uuid);
+#endif
     esp_err_t err;
     const printer_driver_t *drv = s_cfg.driver;
     char adminurl[96], product[64], urf[64];
@@ -698,6 +710,16 @@ void airprint_esp_driver_changed(void)
     xSemaphoreGive(s_identity_lock);
 }
 
+void airprint_esp_reannounce(void)
+{
+    if (!s_identity_lock)
+        return;
+    xSemaphoreTake(s_identity_lock, portMAX_DELAY);
+    mdns_service_remove_all();
+    announce(s_hostname);
+    xSemaphoreGive(s_identity_lock);
+}
+
 esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool printing))
 {
     s_on_job_state = on_job_state;
@@ -738,6 +760,10 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
         .job_state = job_state,
         .identify = identify,
     };
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    s_cfg.port = WEB_PORT;      // 631 belongs to the printer behind the bridge
+    s_cfg.web_port = 0;
+#endif
     load_printer_name();
     alloc_shared_buf();
     s_scan_cfg = (scan_config_t){
