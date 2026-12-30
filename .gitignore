@@ -11,6 +11,7 @@ sdkconfig.hp_p1008
 sdkconfig.pixma
 sdkconfig.standard
 sdkconfig.thermal
+sdkconfig.bridge
 sdkconfig.qemu
 sdkconfig.old
 

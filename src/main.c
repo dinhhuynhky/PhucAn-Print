@@ -2,6 +2,7 @@
 #include "network_settings.h"
 #include "cloud_update.h"
 #include "canon_panel.h"
+#include "bridge_esp.h"
 // ESP32-S3 print server for the Canon PIXMA MG2500 series.
 //
 // LED: solid yellow = ready, no printer / solid green = printer attached /
@@ -57,6 +58,10 @@ static volatile bool s_showing_error;
 
 static void show_idle_state(void)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    status_led_set(status_led_select(false, false, bridge_esp_busy(), bridge_esp_ready()));
+    return;
+#endif
     bool recovery = !pc_share_pc_active() &&
                     (airprint_printer_restart_required() || usb_printer_needs_reconnect());
     status_led_set(status_led_select(recovery, s_showing_error,
@@ -111,6 +116,9 @@ static void on_double_press(void);
 
 static void on_press(void)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    return;     // no printer or scanner of its own
+#endif
     if (s_busy || s_airprint_busy) {
         ESP_LOGI(TAG, "busy; hold BOOT for 2 s to cancel");
         return;
@@ -131,6 +139,9 @@ static void on_press(void)
 
 static void on_double_press(void)
 {
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+    return;
+#endif
     if (s_busy || s_airprint_busy) {
         ESP_LOGI(TAG, "busy; hold BOOT for 2 s to cancel");
         return;
@@ -290,8 +301,12 @@ void app_main(void)
     ESP_ERROR_CHECK(status_led_init());
     status_led_set(LED_WAITING);
     oled_start(HOSTNAME);
+#ifndef PRINTSERVER_PROFILE_BRIDGE
     ESP_ERROR_CHECK(usb_printer_start(on_printer, !pc_share_init()));
     pc_share_start();
+#else
+    (void)on_printer;
+#endif
     xTaskCreate(button_task, "button", 3072, NULL, 5, NULL);
     ESP_LOGI(TAG, "ready: BOOT (or GPIO%d) = test page on mono models; hold 2 s = cancel; hold 10 s = DHCP", CONFIG_PRINT_BUTTON2_GPIO);
 
@@ -302,8 +317,13 @@ void app_main(void)
         if (airprint_esp_start(HOSTNAME, on_airprint_job) != ESP_OK)
             ESP_LOGE(TAG, "AirPrint failed to start");
         cloud_update_start();
+#ifdef PRINTSERVER_PROFILE_BRIDGE
+        if (bridge_esp_start() != ESP_OK)
+            ESP_LOGE(TAG, "print bridge failed to start");
+#else
         if (hp_raw_bridge_start() != ESP_OK)
             ESP_LOGE(TAG, "RAW TCP 9100 bridge failed to start");
+#endif
         if (debug)
             s_debug_server_up = debug_server_start(device_busy) == ESP_OK;
     }
