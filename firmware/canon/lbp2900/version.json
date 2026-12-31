@@ -2,10 +2,10 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "3.0.0-RC7",
+  "version": "3.0.0-RC8",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2344624,
-  "sha256": "52363555c5d57a030d23e4a1c6a5b59a96032619851adec84068a70c4eadeed6",
-  "notes": "- Chỉ có ở bản Canon LBP. LBP2900, LBP3300: lúc máy rảnh, mạch thử hỏi số trang máy in tự lưu, ghi vào /diagnostics.txt để kỹ thuật xem.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2355072,
+  "sha256": "c31f56565d0717d285f579215c655a8b6b116230f3a4623d594c159c060c1ef2",
+  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
 }

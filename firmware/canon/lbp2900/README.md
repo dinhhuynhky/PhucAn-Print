@@ -1,9 +1,10 @@
-# Canon LBP CAPT ESP 32 — 3.0.0-RC7
+# Canon LBP CAPT ESP 32 — 3.0.0-RC8
 
 **Ngày phát hành** 31/12/2026 · **Profile** `canon` · **Model** `lbp2900`
 
-- Chỉ có ở bản Canon LBP. LBP2900, LBP3300: lúc máy rảnh, mạch thử hỏi số trang máy in tự lưu, ghi vào /diagnostics.txt để kỹ thuật xem.
-- Mới thử giả lập, chưa thử trên máy thật.
+- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.
+- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.
+- Mới thử giả lập, chưa in trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 

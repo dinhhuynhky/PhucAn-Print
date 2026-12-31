@@ -2,10 +2,10 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "3.0.0-RC6",
+  "version": "3.0.0-RC8",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2338256,
-  "sha256": "7ccb9c196cce4f01bc9e09e64a10e411ba711d4c2fd69c2ff8fb3ff50a13292a",
-  "notes": "- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.\n- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.\n- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.\n- Mới thử giả lập, chưa in trên LBP3300 thật."
+  "size": 2348288,
+  "sha256": "6354b6a4e28f898c8ff2061bca580765c754835c8585a9ec8bcb91041b224992",
+  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
 }

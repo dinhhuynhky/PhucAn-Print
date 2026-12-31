@@ -2,10 +2,10 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "3.0.0-RC6",
+  "version": "3.0.0-RC8",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2020464,
-  "sha256": "4db5ab5cd20e8631675be186346dd2fba69ff5cf91c5b24041660d36a7438d30",
-  "notes": "- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.\n- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.\n- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.\n- Mới thử giả lập, chưa in trên LBP3300 thật."
+  "size": 2030512,
+  "sha256": "c3247b89ca653face2f7e3140e100c35edfd642fcfac91132c530bb6b9dedf3f",
+  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
 }
