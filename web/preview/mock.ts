@@ -13,6 +13,7 @@ const OFFICE = ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'na_legal_8.5x14in', '
 const ENVELOPES = ['iso_dl_110x220mm', 'iso_c5_162x229mm', 'na_number-10_4.125x9.5in', 'na_monarch_3.875x7.5in'];
 const MODELS = {
   lbp2900: { model: 'Canon LBP2900 (CAPT)', name: 'Phuc An Printer', papers: [...OFFICE, 'prc_16k_146x215mm', ...ENVELOPES, 'na_index-3x5_3x5in'], resolutions: [300], jobLimit: 3 },
+  lbp3300: { model: 'Canon LBP3300 (CAPT)', name: 'Phuc An Printer', papers: [...OFFICE, 'prc_16k_146x215mm', ...ENVELOPES, 'na_index-3x5_3x5in'], resolutions: [300], jobLimit: 3 },
   p1006: { model: 'HP LaserJet P1006 (XQX)', name: 'Phuc An Printer', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'iso_a5_148x210mm', 'iso_a6_105x148mm'], resolutions: [300], jobLimit: 1 },
   p1102: { model: 'HP LaserJet Professional P1102 (ZjStream)', name: 'Phuc An Printer', papers: [...OFFICE, ...ENVELOPES], resolutions: [300], jobLimit: 1 },
   brother: { model: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW', name: 'Phuc An Printer', papers: OFFICE, resolutions: [300, 600], jobLimit: 1 },
@@ -29,6 +30,7 @@ let kind: keyof typeof MODELS = 'lbp2900';
 
 const now = () => Math.floor(Date.now() / 1000);
 let named = '';
+let tray = 1;
 const name = () => named || MODELS[kind].name;
 let auto = true;
 let mode = 'dhcp';
@@ -59,6 +61,7 @@ function printer(): PrinterState {
     reasons: trouble ? [trouble[1]] : [],
     papers: m.papers,
     resolutions: m.resolutions,
+    ...(kind === 'lbp3300' ? { trays: 2, tray } : {}),
     supplies:
       kind === 'mg2500' && connected
         ? [{ name: 'Black', color: '#000000', level: 60 }, { name: 'Color', color: '#00FFFF#FF00FF#FFFF00', level: 35 }]
@@ -206,6 +209,10 @@ window.fetch = async (input, init) => {
         push();
       }
       return reply({ name: name(), default: MODELS[kind].name });
+    case '/api/paper-tray':
+      tray = body.tray;
+      push();
+      return reply({ tray, message: 'Đã lưu khay giấy.' });
     case '/api/update':
       if (post) {
         if (body.action === 'auto') auto = body.enabled;

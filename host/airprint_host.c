@@ -53,6 +53,8 @@ static int job_open(void *ctx)
         usleep(s_open_delay_us);
     assert(!s_out);  // overlapping jobs must never share the printer
     memset(&s_capt, 0, sizeof(s_capt));
+    if (s_job == 0 && getenv("PRINTER_JAM"))     // the first job jams
+        s_capt.jam = s_capt.paper_out_page = 1, s_capt.pap_out = 0xe0;
     char path[64];
     snprintf(path, sizeof(path), "out/job-%d.prn", ++s_job);
     s_out = fopen(path, "wb");
@@ -87,6 +89,8 @@ static void job_close(void *ctx, bool ok)
 {
     fclose(s_out);
     s_out = NULL;
+    if (s_is_capt)
+        fprintf(stderr, "host: PaperSrc %u\n", s_capt.paper_source);
     fprintf(stderr, "host: job closed (%s)\n", ok ? "ok" : "printer error");
 }
 
@@ -181,7 +185,9 @@ int main(int argc, char **argv)
         fprintf(stderr, "unknown PRINTER_DRIVER\n");
         return 1;
     }
-    s_is_capt = !strcmp(cfg.driver->id, "canon-lbp2900");
+    s_is_capt = !strcmp(cfg.driver->id, "canon-lbp2900") || !strcmp(cfg.driver->id, "canon-lbp3300");
+    if (getenv("PRINTER_TRAY"))     // the board keeps this one in NVS
+        airprint_set_default_tray(atoi(getenv("PRINTER_TRAY")));
     cfg.make_model = cfg.driver->make_model;
     if (s_is_capt) { cfg.name="LBP2900 simulator"; cfg.device_id="MFG:Canon;MDL:LBP2900;CMD:CAPT;"; }
     if (getenv("AIRPRINT_HOST_OPEN_DELAY_US"))

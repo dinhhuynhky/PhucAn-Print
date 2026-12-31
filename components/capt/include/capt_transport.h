@@ -19,6 +19,7 @@ void capt_bind(capt_transport_t *t);
 void capt_deadline(capt_transport_t *t, unsigned timeout_ms);
 void capt_current_deadline(unsigned timeout_ms);
 void capt_paper_out(bool waiting);
+void capt_fault(const char *reason);  // why the job is about to fail, an IPP reason
 void capt_restart_required(bool required);
 _Noreturn void capt_fail(const char *message);
 

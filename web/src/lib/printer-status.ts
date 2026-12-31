@@ -47,7 +47,7 @@ function errorStatus(reason: string, message: string): Status {
   if (reason === 'cover-open-error') hint = L('Đóng nắp máy in lại.', 'Close the printer cover.');
   if (reason === 'marker-supply-empty-error') hint = L('Lắp lại hoặc thay hộp mực.', 'Refit or replace the cartridge.');
   const other = reason === 'other-error'; // here the firmware's own words say more
-  return { text: other ? L('Máy in báo lỗi', 'Printer error') : name, tone: 'err', code: ERROR_CODES[reason], hint: (other && message) || hint, reason };
+  return { text: other ? L('Máy in báo lỗi', 'Printer error') : name, tone: 'err', code: ERROR_CODES[reason], hint: ((other || (reason === 'media-empty-error' && device.printer?.trays)) && message) || hint, reason };
 }
 
 /** Everything wrong right now, the most serious first. Empty when all is well. */
@@ -57,6 +57,11 @@ export function troubles(): Status[] {
   for (const r of (device.online && device.printer?.reasons) || []) {
     if (r === main.reason || (r === 'offline-report' && main.code === 'E01')) continue;
     list.push(r.endsWith('-error') ? errorStatus(r, '') : { text: reasonText(r), tone: 'warn', code: ERROR_CODES[r], reason: r });
+  }
+  const fault = device.online ? device.printer?.fault : undefined;
+  if (fault && !list.length) {
+    const s = errorStatus(fault, '');
+    list.push({ ...s, text: L(`Lần in vừa rồi bị lỗi: ${s.text}`, `The last print failed: ${s.text}`) });
   }
   return list;
 }

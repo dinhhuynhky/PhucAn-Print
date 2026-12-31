@@ -21,6 +21,9 @@ const TAG = {
   URI: 0x45,
   CHARSET: 0x47,
   LANGUAGE: 0x48,
+  BEGIN_COLLECTION: 0x34,
+  END_COLLECTION: 0x37,
+  MEMBER_NAME: 0x4a,
   MIMETYPE: 0x49,
 } as const;
 
@@ -131,13 +134,19 @@ function user(): string {
 
 export const WEB_PRINT_PATH = "/ipp/web-print";
 
-export function printJobRequest(jobName: string, format: string): Uint8Array {
+/** tray: 0 = the board's default, 1.. = that cassette, for this job only */
+export function printJobRequest(jobName: string, format: string, tray = 0): Uint8Array {
   return encodeRequest(OP.PRINT_JOB, [
     ['printer-uri', { tag: TAG.URI, value: `ipp://${location.host}${WEB_PRINT_PATH}` }],
     ['requesting-user-name', { tag: TAG.NAME, value: user() }],
     ['job-name', { tag: TAG.NAME, value: jobName.slice(0, 60) }],
     ['document-format', { tag: TAG.MIMETYPE, value: format }],
-  ]);
+  ], tray ? [
+    ['media-col', { tag: TAG.BEGIN_COLLECTION, value: '' }],
+    ['', { tag: TAG.MEMBER_NAME, value: 'media-source' }],
+    ['', { tag: TAG.KEYWORD, value: `tray-${tray}` }],
+    ['', { tag: TAG.END_COLLECTION, value: '' }],
+  ] : []);
 }
 
 async function call(body: Uint8Array): Promise<IppResponse> {

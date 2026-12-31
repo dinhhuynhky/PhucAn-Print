@@ -367,6 +367,9 @@ static void *begin(const printer_driver_t *d, const printer_io_t *io, int dpi, i
     m->band_size = BAND_LINES; m->media_adapt = 0x11;
     m->media_type = strncmp(p->name, "Env", 3) == 0 ? 0x05 : 0x80;
     m->ink_k = 7;
+    m->media_source = (unsigned)printer_driver_tray(d, io->tray, paper);
+    if (d->ntrays)      // bPaperAvailableBits: the manual slot, cassette 1, cassette 2
+        j->state.paper_bit = 0x80 >> m->media_source;
     // Standard CAPT paper codes live in prn_lbp2900.c; A6 uses the upstream
     // fallback paper id with explicit custom dimensions. Physical feed
     // validation is required for newly added sizes on a real LBP2900.
@@ -592,6 +595,8 @@ static void stats(void *ctx, char *buf, size_t n)
              600/j->scale, j->bands, (int)j->async, j->compress_us/1e6, send_us/1e6);
 }
 
+// The first six are the sizes Canon lists for the cassettes (LBP3300 user's guide)
+#define CASSETTE_PAPERS 6
 static const printer_paper_t papers[] = {
     {"A4", "iso_a4_210x297mm", 21000, 29700},
     {"Letter", "na_letter_8.5x11in", 21590, 27940},
@@ -607,26 +612,28 @@ static const printer_paper_t papers[] = {
     {"EnvMonarch", "na_monarch_3.875x7.5in", 9843, 19050},
     {"3x5", "na_index-3x5_3x5in", 7620, 12700}
 };
-#define CANON_CAPT_DRIVER(var, id_, name_, mdl_, pid_, model_ptr_) \
+#define CANON_CAPT_DRIVER(var, id_, name_, mdl_, pid_, model_ptr_, ntrays_) \
     const printer_driver_t var = { \
         .id = id_, .make_model = name_, \
         .usb_mfg = "Canon", .usb_mdl = mdl_, .usb_vid = 0x04a9, .usb_pid = pid_, \
         .color = false, .scanner = false, .resolutions = {300}, .nresolutions = 1, \
         .papers = papers, .npapers = (int)(sizeof(papers) / sizeof(papers[0])), \
         .margin_left = 500, .margin_right = 450, .margin_top = 400, .margin_bottom = 400, \
-        .model = model_ptr_, \
+        .ntrays = ntrays_, .ncassette_papers = CASSETTE_PAPERS, .model = model_ptr_, \
         .job_begin = begin, .page_begin = page_begin, .page_line = page_line, \
         .page_line_repeat = page_line_repeat, .page_end = page_end, .job_end = end, \
         .job_abort = abort_job, .job_stats = stats, .test_page = test_sheet_print \
     }
 
-CANON_CAPT_DRIVER(canon_lbp2900_driver, "canon-lbp2900", "Canon LBP2900 (CAPT)", "LBP2900", 0x2676, &capt_model_lbp2900);
+CANON_CAPT_DRIVER(canon_lbp2900_driver, "canon-lbp2900", "Canon LBP2900 (CAPT)", "LBP2900", 0x2676, &capt_model_lbp2900, 0);
 // Additional Canon CAPT laser models using upstream captdriver ops tables.
 // Experimental until validated on physical printers.
-CANON_CAPT_DRIVER(canon_lbp3000_driver, "canon-lbp3000", "Canon LBP3000 (CAPT)", "LBP3000", 0x266a, &capt_model_lbp2900);
-CANON_CAPT_DRIVER(canon_lbp3300_driver, "canon-lbp3300", "Canon LBP3300 (CAPT)", "LBP3300", 0x267e, &capt_model_lbp2900);
-CANON_CAPT_DRIVER(canon_lbp3010_driver, "canon-lbp3010", "Canon LBP3010 / 3018 / 3050 (CAPT)", "LBP3010/LBP3018/LBP3050", 0x26da, &capt_model_lbp3010);
-CANON_CAPT_DRIVER(canon_lbp3100_driver, "canon-lbp3100", "Canon LBP3100 / 3108 / 3150 (CAPT)", "LBP3100/LBP3108/LBP3150", 0x26db, &capt_model_lbp3010);
-CANON_CAPT_DRIVER(canon_lbp3310_driver, "canon-lbp3310", "Canon LBP3310 (CAPT)", "LBP3310", 0x26b9, &capt_model_lbp3010);
-CANON_CAPT_DRIVER(canon_lbp6000_driver, "canon-lbp6000", "Canon LBP6000 / 6018 (CAPT)", "LBP6000/LBP6018", 0x271a, &capt_model_lbp6000);
-CANON_CAPT_DRIVER(canon_lbp6020_driver, "canon-lbp6020", "Canon LBP6020 (CAPT)", "LBP6020", 0x2771, &capt_model_lbp6000);
+// The LBP3300 has a cassette and room for a second one below it. The LBP3310
+// may have the same but speaks a newer page command, so no choice there yet.
+CANON_CAPT_DRIVER(canon_lbp3000_driver, "canon-lbp3000", "Canon LBP3000 (CAPT)", "LBP3000", 0x266a, &capt_model_lbp2900, 0);
+CANON_CAPT_DRIVER(canon_lbp3300_driver, "canon-lbp3300", "Canon LBP3300 (CAPT)", "LBP3300", 0x267e, &capt_model_lbp2900, 2);
+CANON_CAPT_DRIVER(canon_lbp3010_driver, "canon-lbp3010", "Canon LBP3010 / 3018 / 3050 (CAPT)", "LBP3010/LBP3018/LBP3050", 0x26da, &capt_model_lbp3010, 0);
+CANON_CAPT_DRIVER(canon_lbp3100_driver, "canon-lbp3100", "Canon LBP3100 / 3108 / 3150 (CAPT)", "LBP3100/LBP3108/LBP3150", 0x26db, &capt_model_lbp3010, 0);
+CANON_CAPT_DRIVER(canon_lbp3310_driver, "canon-lbp3310", "Canon LBP3310 (CAPT)", "LBP3310", 0x26b9, &capt_model_lbp3010, 0);
+CANON_CAPT_DRIVER(canon_lbp6000_driver, "canon-lbp6000", "Canon LBP6000 / 6018 (CAPT)", "LBP6000/LBP6018", 0x271a, &capt_model_lbp6000, 0);
+CANON_CAPT_DRIVER(canon_lbp6020_driver, "canon-lbp6020", "Canon LBP6020 (CAPT)", "LBP6020", 0x2771, &capt_model_lbp6000, 0);

@@ -159,6 +159,7 @@ export function sendJob(
   name: string,
   upload: (fraction: number) => void,
   signal: AbortSignal,
+  tray = 0,
 ): Promise<SendResult> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -182,6 +183,6 @@ export function sendJob(
     xhr.onerror = () => reject(new Error('the connection to the printer was lost'));
     xhr.onabort = () => reject(new DOMException('canceled', 'AbortError'));
     signal.addEventListener('abort', () => xhr.abort());
-    xhr.send(new Blob([printJobRequest(name, 'image/urf') as BlobPart, doc]));
+    xhr.send(new Blob([printJobRequest(name, 'image/urf', tray) as BlobPart, doc]));
   });
 }

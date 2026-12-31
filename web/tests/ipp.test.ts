@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeResponse, encodeRequest, OP } from '../src/lib/ipp.ts';
+import { decodeResponse, encodeRequest, OP, printJobRequest } from '../src/lib/ipp.ts';
 import { imageDpi } from '../src/lib/imageinfo.ts';
 import { detectContent } from '../src/lib/autocrop.ts';
 
@@ -13,6 +13,13 @@ test('request layout', () => {
   const d = decodeResponse(r.buffer as ArrayBuffer);
   assert.deepEqual(d.attrs['attributes-charset'], ['utf-8']);
   assert.deepEqual(d.attrs['job-id'], [258]);
+});
+
+test('a job names its cassette only when one was chosen', () => {
+  Object.assign(globalThis, { location: { host: 'x' } });
+  const text = (tray: number) => new TextDecoder().decode(printJobRequest('a', 'image/urf', tray));
+  assert.ok(text(2).includes('media-col') && text(2).includes('tray-2'));
+  assert.ok(!text(0).includes('media-col'));
 });
 
 test('JFIF dpi', () => {

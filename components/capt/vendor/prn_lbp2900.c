@@ -507,7 +507,8 @@ static bool lbp2900_page_prologue(struct printer_state_s *state, const struct pa
 	 * idx  2- 3: ModelConst = 0x2a30 for LBP3000 (LE: 0x30, 0x2a)
 	 * idx  4   : PaperSzByte
 	 * idx  5   : Unk6 = 0x00 (Windows value)
-	 * idx  6   : PaperSrc = 0x00 (auto-feed)
+	 * idx  6   : PaperSrc: 0x00 = auto or manual slot, 0x01 = cassette 1, 0x02 = cassette 2
+	 *            (tPaperSourceTbl in Canon's Linux driver, for models with cassettes)
 	 * idx  7   : 0x00
 	 * idx  8-11: TonerDensity — all 4 bytes equal (default 0x1f)
 	 * idx 12   : PaperType (special_mode_for_papertype: 0x00=Plain, 0x20=Env, 0x24=Trans)
@@ -533,7 +534,7 @@ static bool lbp2900_page_prologue(struct printer_state_s *state, const struct pa
 	 */
 	uint8_t pageparms[] = {
 		/* idx  0- 7 */
-		0x00, 0x00, 0x30, 0x2A, sz, 0x00, 0x00, 0x00,
+		0x00, 0x00, 0x30, 0x2A, sz, 0x00, (uint8_t)dims->media_source, 0x00,
 		/* idx  8-15: TonerDensity, PaperType, ResFlag=0x11, Fixed_04, Fixed_00 */
 		td, 0x1C, 0x1C, 0x1C, paper_type, dims->media_adapt, 0x04, 0x00,
 		/* idx 16-23: Fixed_01, Fixed_01b, SuperSmooth=0x02, TonerSave, Unk21=0x00, 0x00, MarginW LE */
@@ -653,10 +654,20 @@ static void lbp3000_oop_recovery(struct printer_state_s *state)
 	 * reads and a hard 10-minute deadline. */
 	capt_current_deadline(600000);
 
+	uint8_t pap_empty = capt_get_xstatus_only()->xstat_pap;
 	/* [Wait for user — poll loop:]
 	 * 18. Poll GetBasicStatus repeatedly until NEED_INPUT_STATUS bit set
 	 *     (user inserts paper and presses physical go button). */
 	while (1) {
+		if (state->paper_bit) {
+			/* Cassettes have sensors: go on once there is paper, not at
+			 * every change of some tray. */
+			status = capt_get_xstatus_only();
+			if ((status->xstat_pap & state->paper_bit) || status->xstat_pap & ~pap_empty)
+				break;
+			usleep(100000);
+			continue;
+		}
 		status = lbp2900_get_status(state->ops);
 		/* CAPT_FL2_NEED_INPUT_STATUS (byte 2 bit 0x02) signals button press */
 		if (FLAG(status, CAPT_FL_NEED_INPUT_STATUS))
@@ -772,8 +783,12 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 			/* Confirm with GetExtendedStatus — this populates xstat_cnt and xstat_pap */
 			status = capt_get_xstatus_only();
 			/* Do NOT call lbp2900_get_status() here — it would overwrite xstat fields */
-			if ((status->xstat_cnt & CAPT_CNT_PRINT_REJECTED)
-			    && status->xstat_pap == 0x00) {
+			/* xstat_pap has a bit per source. With paper in another one it is
+			 * not 0; rejected for 5 s with no other fault is no paper too. */
+			bool empty = status->xstat_pap == 0x00 ||
+				(state->paper_bit && (!(status->xstat_pap & state->paper_bit) ||
+				 (idle_fault_polls >= 49 && !(status->xstat_eng & CAPT_ENG_FAULTS))));
+			if ((status->xstat_cnt & CAPT_CNT_PRINT_REJECTED) && empty) {
 				capt_log( "DEBUG: CAPT: out-of-paper confirmed (Cnt=0x%02x, Pap=0x%02x)\n",
 					status->xstat_cnt, status->xstat_pap);
 				/*
@@ -827,6 +842,7 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 				if (confirmed) {
 					const char *reason = (confirmed & CAPT_ENG_JAM)
 						? "paper jam" : "door open";
+					capt_fault((confirmed & CAPT_ENG_JAM) ? "media-jam-error" : "cover-open-error");
 					capt_log("ERROR: CAPT: confirmed printer fault: %s (Eng=0x%04x, Bas=0x%04x)\n",
 						reason, status->xstat_eng, status->status[0]);
 					capt_fail("CAPT printer error");
@@ -847,6 +863,8 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 				capt_log("WARNING: CAPT: paper-out unconfirmed page=%u Basic=%04x Flags=%04x Cnt=%02x Pap=%02x Eng=%04x Printed=%u\n",
 					pipage, status->status[0], status->status[1], status->xstat_cnt,
 					status->xstat_pap, status->xstat_eng, status->page_completed);
+				if (status->xstat_eng & CAPT_ENG_NO_CARTRIDGE)
+					capt_fault("marker-supply-empty-error");
 				return false;
 			}
 		} else {

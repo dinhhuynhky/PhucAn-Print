@@ -45,6 +45,11 @@ void printer_driver_urf(const printer_driver_t *d, char *buf, size_t n)
     snprintf(buf, n, "V1.4,CP1,W8%s,RS%s,MT1,PQ3-4-5", d->color ? ",SRGB24" : "", rs);
 }
 
+int printer_driver_tray(const printer_driver_t *d, int tray, int paper)
+{
+    return tray > 0 && tray <= d->ntrays && paper < d->ncassette_papers ? tray : 0;
+}
+
 bool printer_driver_has_dpi(const printer_driver_t *d, int dpi)
 {
     for (int i = 0; i < d->nresolutions; i++)
