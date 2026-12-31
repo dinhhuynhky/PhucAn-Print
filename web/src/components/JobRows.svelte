@@ -2,7 +2,7 @@
   import type { Job } from '../lib/device.svelte';
   import { cancelPrint } from '../lib/actions';
   import { codeName } from '../lib/printer-status';
-  import { ago, t, type I18nKey } from '../lib/i18n.svelte';
+  import { ago, printingLine, t, trayName, type I18nKey } from '../lib/i18n.svelte';
 
   let { jobs }: { jobs: Job[] } = $props();
 
@@ -17,8 +17,10 @@
   function jobLine(j: Job): string {
     if (j.receiving) return t('receiving');
     if (j.queuePosition) return t('queuedPos', { n: j.queuePosition });
+    if (j.state === 'processing') return printingLine(j);
     const parts = [t(STATES[j.state])];
     if (j.pages) parts.push(t('pagesCount', { n: j.pages }));
+    if (j.tray !== undefined && j.pages) parts.push(trayName(j.tray));
     if (j.code) parts.push(`${j.code} ${codeName(j.code)}`.trim());
     const when = j.time < 1.6e9 ? '' : ago(Date.now() / 1000 - j.time); // the board may have no clock yet
     if (when) parts.push(when);

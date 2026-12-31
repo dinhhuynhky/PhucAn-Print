@@ -331,7 +331,11 @@ static void render_job(uint8_t *fb, const airprint_activity_t *pa)
         if (is(state, "pending")) {
             line(fb, Y_LINE2, "Receiving...");
         } else {
-            snprintf(buf, sizeof(buf), "Page %d", pa->job.pages + 1);
+            int page = pa->job.page > 0 ? pa->job.page : pa->job.pages + 1;
+            if (pa->job.tray)
+                snprintf(buf, sizeof(buf), "Cas.%d p.%d", pa->job.tray, page);
+            else
+                snprintf(buf, sizeof(buf), "Page %d", page);
             int x = oled_text(fb, 0, Y_LINE2, buf, 1) + 4;
             progress(fb, x, Y_LINE2, pa->job.percent);
         }
