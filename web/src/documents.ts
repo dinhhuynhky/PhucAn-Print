@@ -9,4 +9,5 @@ export { addFile, files, isSupported, loadFiles } from './lib/files.svelte';
 export { loadWork } from './lib/process.svelte';
 export { initScanSync } from './lib/scan.svelte';
 export { sendJob } from './lib/print';
-export { renderTestSheet } from './lib/test-sheet';
+export { drawSheet, renderTestSheet } from './lib/test-sheet';
+export { readLogo, saveIdentity } from './lib/shop-logo';

@@ -105,6 +105,30 @@ int main(int argc, char **argv)
                 assert(inside || page[(size_t)y * W + x] == small[(size_t)y * W + x]);
             }
     }
+    // a page of the web UI's own: only a whole one is taken (shop_brand.c)
+    size_t len = test_sheet_rows_len;
+    uint8_t *own = malloc(len + 1);     // exact size below: the sanitizer sees a read past it
+    memcpy(own, test_sheet_rows, len);
+    assert(test_sheet_check(own, len) && !test_sheet_check(own, len + 1) && !test_sheet_check(own, 0));
+    for (size_t cut = 1; cut < len; cut += 997) {
+        uint8_t *part = malloc(cut);
+        memcpy(part, own, cut);
+        assert(!test_sheet_check(part, cut));
+        free(part);
+    }
+    srand(1);
+    for (int k = 0; k < 300; k++) {     // damaged pages: refused, or safe to print
+        uint8_t *bad = malloc(len);
+        memcpy(bad, own, len);
+        for (int i = 0; i < 3; i++)
+            bad[(size_t)rand() % (k % 2 ? 400 : len)] = (uint8_t)rand();
+        if (test_sheet_check(bad, len)) {
+            const printer_test_info_t i = {.name = "x", .sheet = bad};
+            assert(test_sheet_print(&fake, &io, 300, &i) == 0);
+        }
+        free(bad);
+    }
+    free(own);
     // a printer that goes away still has its job ended, once
     fail_at = 1000;
     assert(test_sheet_print(&fake, &io, 300, &sample) != 0 && ended == 1);

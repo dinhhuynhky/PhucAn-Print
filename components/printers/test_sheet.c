@@ -77,22 +77,16 @@ static void layout(sheet_t *s, int f, const char *text)
     s->len[f] = n;
 }
 
-static int number(const uint8_t **p)
-{
-    int n = *(*p)++;
-    return n < 128 ? n : (n & 127) << 8 | *(*p)++;
-}
-
 // The next 300 dpi row into s->row; false if it is the same as the one before.
 static bool next_row(sheet_t *s, int y)
 {
     bool fresh = s->repeat == 0;
     if (fresh) {
-        s->repeat = number(&s->next);
+        s->repeat = test_sheet_number(&s->next);
         s->grey = false;
         uint8_t plain = 255;
         for (int x = 0; x < TEST_SHEET_W;) {
-            int n = number(&s->next);
+            int n = test_sheet_number(&s->next);
             uint8_t v = n & 1 ? *s->next++ : plain;
             n >>= 1;
             memset(s->row + x, v, (size_t)n);
@@ -153,7 +147,7 @@ int test_sheet_print(const printer_driver_t *d, const printer_io_t *io, int dpi,
     sheet_t *s = calloc(1, sizeof(*s));
     if (!s)
         return -1;
-    s->next = test_sheet_rows;
+    s->next = info->sheet ? info->sheet : test_sheet_rows;
     for (int f = 0; f < TEST_SHEET_FIELDS; f++)
         layout(s, f, *(const char *const *)((const char *)info + test_sheet_fields[f].offset));
 

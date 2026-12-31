@@ -20,6 +20,15 @@ export interface SheetInfo {
   firmware: string;
 }
 
+/** A shop's own identity in place of Phúc An's, on an activated board (src/shop_brand.c). */
+export interface Identity {
+  name: string;
+  address: string;
+  phone: string;
+  logo?: ImageBitmap | HTMLCanvasElement | null;
+}
+export const LOGO_MM = { w: 80, h: 15 };
+
 export const NOT_REPORTED = 'Máy in không báo';
 
 /** Pages this board has printed; no printer it drives reports its own total. */
@@ -35,6 +44,7 @@ export async function renderTestSheet(opts: {
   address?: string;
   paper?: PaperId;
   dpi?: 300 | 600;
+  own?: Identity | null;
 }): Promise<Blob> {
   const paper: PaperId = opts.paper ?? 'a4';
   const dpi: 300 | 600 = opts.dpi ?? 300;
@@ -50,7 +60,7 @@ export async function renderTestSheet(opts: {
   if (PAPERS[paper].wIn < 5) {
     const lines = [opts.printerName, opts.model, `${PAPERS[paper].mm}, ${dpi} dpi`, date];
     if (opts.serial) lines.splice(2, 0, `SN: ${opts.serial}`);
-    drawLabel(ctx, W, H, lines);
+    drawLabel(ctx, W, H, lines, opts.own?.name.toUpperCase());
     return encode(ctx, W, H, dpi);
   }
 
@@ -63,7 +73,7 @@ export async function renderTestSheet(opts: {
     paper: `${PAPERS[paper].name}, ${dpi} dpi`,
     address: opts.address || location.host,
     firmware: opts.firmware || '',
-  });
+  }, undefined, opts.own);
   return encode(ctx, W, H, dpi, tones);
 }
 
@@ -76,6 +86,7 @@ export function drawSheet(
   H: number,
   info: SheetInfo,
   family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  own?: Identity | null,
 ) {
   const u = Math.min(W / 210, H / 297); // px per mm
   const px = (mm: number) => Math.round(mm * u);
@@ -149,7 +160,13 @@ export function drawSheet(
   }
 
   // --- head
-  logo(logoWide, L - 1, 9.5, 15);
+  if (!own) logo(logoWide, L - 1, 9.5, 15);
+  else if (own.logo) {
+    const k = Math.min(LOGO_MM.w / own.logo.width, LOGO_MM.h / own.logo.height);
+    const [w, h] = [own.logo.width * k, own.logo.height * k];
+    ctx.drawImage(own.logo, px(L), px(9.5 + (LOGO_MM.h - h) / 2), px(w), px(h));
+    tone(L, 9, LOGO_MM.w + 0.5, LOGO_MM.h + 1); // its colours come out as greys
+  } else text(own.name, L, 19.5, 17, 800, 'left', LOGO_MM.w);
   text('TRANG KIỂM TRA MÁY IN', R, 17, 17, 800, 'right');
   text('PRINTER TEST PAGE', R, 22.5, 8.5, 500, 'right');
   box(L, 27, R - L, 0.9);
@@ -230,7 +247,7 @@ export function drawSheet(
       text(`${Math.round(k * 100)}`, cx + Math.cos(a) * d, cy + Math.sin(a) * d + 1.1, 8, 700, 'center');
     }
   ctx.fillStyle = '#000';
-  logo(logoP, cx - 5.4, cy - 6, 12);
+  if (!own) logo(logoP, cx - 5.4, cy - 6, 12);
   hline(cx - rim - 2, cx - rim, cy, 0.25);
   hline(cx + rim, cx + rim + 2, cy, 0.25);
 
@@ -259,7 +276,7 @@ export function drawSheet(
 
   // --- 6 type
   title('6. Chữ và dấu tiếng Việt', L, 191);
-  const sample = 'Phúc An in rõ từng nét: ă â đ ê ô ơ ư, ắ ằ ẳ ẵ ặ, 0123';
+  const sample = `${own ? 'Bản' : 'Phúc An'} in rõ từng nét: ă â đ ê ô ơ ư, ắ ằ ẳ ẵ ặ, 0123`;
   let y = 198;
   for (const size of [14, 11, 9, 7, 5]) {
     text(`${size}`, L, y, 7, 500);
@@ -268,7 +285,7 @@ export function drawSheet(
   }
   box(162, 194, 38, 24);
   ctx.fillStyle = '#fff';
-  text('Phúc An', 181, 201.5, 14, 700, 'center');
+  text(own ? 'In thử' : 'Phúc An', 181, 201.5, 14, 700, 'center');
   text('Chữ trắng nền đen', 181, 207, 9, 500, 'center');
   text('Chữ trắng nền đen', 181, 211.2, 7, 400, 'center');
   text('Chữ trắng nền đen', 181, 214.8, 5, 400, 'center');
@@ -308,10 +325,10 @@ export function drawSheet(
 
   // --- foot
   box(L, 278.5, R - L, 0.5);
-  text(SHOP, L, 283.5, 9, 700);
-  text(SHOP_ADDR, L, 287.7, 8);
-  text(SHOP_TEL.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3'), R, 283.5, 9, 700, 'right');
-  text(BRAND, R, 287.7, 8, 400, 'right');
+  text(own ? own.name : SHOP, L, 283.5, 9, 700, 'left', 130);
+  text(own ? own.address : SHOP_ADDR, L, 287.7, 8, 400, 'left', own ? 180 : 0);
+  text((own ? own.phone : SHOP_TEL).replace(/^(\d{4})(\d{3})(\d{3})$/, '$1 $2 $3'), R, 283.5, 9, 700, 'right');
+  if (!own) text(BRAND, R, 287.7, 8, 400, 'right');
   return { tones, fields };
 }
 
@@ -342,8 +359,70 @@ export function sharpen(data: Uint8ClampedArray, W: number, y0: number, rows: nu
   }
 }
 
+/**
+ * A page of greys as components/printers/test_sheet.c reads it. Rows: a repeat count,
+ * then runs of one grey until the row is full. Lengths and counts are 1 byte, or 2 with
+ * the top bit of the first set (big endian). Most runs alternate black and white, so a
+ * run is one number, (length << 1 | other), where "other" is followed by the grey and
+ * everything else flips black/white.
+ */
+export function packRows(grey: Uint8Array, W: number, H: number): Uint8Array {
+  const data: number[] = [];
+  const number = (n: number) => (n < 128 ? data.push(n) : data.push(0x80 | (n >> 8), n & 255));
+  const same = (a: number, b: number) => {
+    for (let x = 0; x < W; x++) if (grey[a * W + x] !== grey[b * W + x]) return false;
+    return true;
+  };
+  for (let y = 0; y < H; ) {
+    let n = 1;
+    while (y + n < H && same(y, y + n)) n++;
+    number(n);
+    let flip = 255; // what the next plain run is
+    const row = grey.subarray(y * W, (y + 1) * W);
+    for (let x = 0; x < W; ) {
+      let e = x + 1;
+      while (e < W && row[e] === row[x]) e++;
+      const other = row[x] !== flip;
+      number(((e - x) << 1) | (other ? 1 : 0));
+      if (other) data.push(row[x]);
+      flip = row[x] === 255 ? 0 : 255;
+      x = e;
+    }
+    y += n;
+  }
+  return Uint8Array.from(data);
+}
+
+/** The page without its values, packed for the board, whose own button then prints it. */
+export function packSheet(own: Identity | null, most = Infinity, family?: string) {
+  const [W, H] = [2480, 3507]; // TEST_SHEET_W, TEST_SHEET_H
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false })!;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+  const none = { name: '', model: '', serial: '', pages: '', date: '', paper: '', address: '', firmware: '' };
+  const { tones, fields } = drawSheet(ctx, W, H, none, family, own);
+  let rows: Uint8Array;
+  for (const greyLogo of own?.logo ? [true, false] : [true]) {
+    const px = ctx.getImageData(0, 0, W, H);
+    sharpen(px.data, W, 0, H, greyLogo ? tones : tones.slice(1), false);
+    const grey = new Uint8Array(W * H);
+    for (let i = 0; i < grey.length; i++) grey[i] = px.data[i * 4];
+    if (own?.logo && greyLogo) {
+      // 16 greys are enough for a logo and pack much better
+      const [x0, y0, x1, y1] = tones[0];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) grey[y * W + x] = Math.round(grey[y * W + x] / 17) * 17;
+    }
+    rows = packRows(grey, W, H);
+    if (rows.length <= most) break; // else once more with the logo in plain black and white
+  }
+  return { rows: rows!, fields, canvas };
+}
+
 // Labels and receipts: a frame to check the edges, the details, a density ramp.
-function drawLabel(ctx: CanvasRenderingContext2D, W: number, H: number, lines: string[]) {
+function drawLabel(ctx: CanvasRenderingContext2D, W: number, H: number, lines: string[], head = 'PHÚC AN PRINT') {
   const m = Math.round(W * 0.05);
   const h = Math.min(H, W * 1.5) - m * 2; // a receipt roll is long: keep to its top
   const size = Math.round(Math.min(W * 0.052, h * 0.085));
@@ -354,7 +433,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, W: number, H: number, lines: s
   const w = W - x * 2;
   let y = m + size * 1.7;
   ctx.font = `700 ${Math.round(size * 1.25)}px system-ui, sans-serif`;
-  ctx.fillText('PHÚC AN PRINT', x, y, w);
+  ctx.fillText(head, x, y, w);
   ctx.font = `400 ${size}px system-ui, sans-serif`;
   for (const line of lines) ctx.fillText(line, x, (y += size * 1.45), w);
   y += size * 0.8;

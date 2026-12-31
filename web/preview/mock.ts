@@ -119,6 +119,11 @@ function setupStatus() {
   };
 }
 
+// --- activation and report; any code that starts with PA1. is taken here
+const brand: import('../src/lib/shop.svelte').BrandState = { id: '3C8427AB01FF', available: true, active: false, logo: false };
+let logo: Blob | null = null;
+const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'ask', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284 } };
+
 // --- update
 let checked = false;
 const update = () => ({
@@ -213,6 +218,29 @@ window.fetch = async (input, init) => {
         return reply({ message: body.action === 'auto' ? (auto ? 'Đã bật tự cập nhật.' : 'Đã tắt tự cập nhật.') : 'Đang kiểm tra…' });
       }
       return reply(update());
+    case '/api/brand':
+      if (post) {
+        const all = new Uint8Array(await (init!.body as Blob).arrayBuffer());
+        const n = new DataView(all.buffer);
+        const [text, pic] = [n.getUint32(0, true), n.getUint32(4, true)];
+        brand.own = JSON.parse(new TextDecoder().decode(all.slice(12, 12 + text)));
+        logo = pic ? new Blob([all.slice(12 + text, 12 + text + pic)], { type: 'image/png' }) : null;
+        brand.logo = !!pic;
+      }
+      return reply(brand);
+    case '/api/brand/activate':
+      if (!/^PA1\./.test(body.code)) return reply({ message: 'Mã không đúng cho mạch này. Kiểm tra lại mã máy và chép đủ mã.' }, 400);
+      brand.active = true;
+      return reply(brand);
+    case '/api/brand/reset':
+      delete brand.own;
+      brand.logo = false;
+      return reply(brand);
+    case '/api/brand/logo.png':
+      return new Response(logo);
+    case '/api/report':
+      if (post) report.mode = body.enabled ? 'on' : 'off';
+      return reply({ ...report, ...(report.mode === 'on' ? { sentAgo: 20 } : {}) });
     case '/api/reboot':
       return reply({ ok: true });
     case '/hp-firmware':

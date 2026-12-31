@@ -3,6 +3,7 @@
 #include "airprint_esp.h"
 #include "esp_app_desc.h"
 #include "nvs.h"
+#include "shop_brand.h"
 #include "wifi.h"
 
 #include <stdio.h>
@@ -259,7 +260,7 @@ esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats)
         .label = label, .name = airprint_esp_name(), .model = d->make_model,
         .serial = serial[0] ? serial : "Máy in không báo",
         .pages = pages, .date = date[0] ? date : "Chưa có giờ mạng", .paper = paper,
-        .address = ip[0] ? ip : "Chưa vào Wi-Fi", .firmware = esp_app_get_description()->version,
+        .address = ip[0] ? ip : "Chưa vào Wi-Fi", .firmware = esp_app_get_description()->version, .sheet = shop_brand_sheet(),
     };
     err = d->test_page(d, &io, dpi, &info) == 0 ? ESP_OK : ESP_FAIL;
     if (!dry_run && err == ESP_OK)

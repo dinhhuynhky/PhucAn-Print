@@ -5,3 +5,9 @@ CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
 
 # Keep upstream PIXMA regression tests; CAPT uses host/capt_host simulator.
 CONFIG_PRINTER_DRIVER="canon-mg2500"
+
+# QEMU: core 1 reads zeros from RTC fast memory, and a heap there crashes the first
+# request that lands on it (seen 31/12/2026, also without any change to the firmware)
+CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP=n
+# no PSRAM in QEMU: mbedtls would find no memory at all
+CONFIG_MBEDTLS_DEFAULT_MEM_ALLOC=y

@@ -10,7 +10,11 @@
 #include <string.h>
 
 #include "airprint.h"
+#include "activation.h"
 #include "canon_bjl.h"
+#include "device_report.h"
+#include "shop_brand.h"
+#include "nvs_flash.h"
 #include "debug.h"
 #include "esp_eth.h"
 #include "esp_event.h"
@@ -115,7 +119,8 @@ static void scan_close(void *ctx)
 
 static bool http_handler(void *ctx, airprint_http_t *h, const char *method, const char *path)
 {
-    return scan_service_http(h, method, path) || events_http(h, method, path) || webui_http(h, method, path);
+    return shop_brand_http(h, method, path) || device_report_http(h, method, path) ||
+           scan_service_http(h, method, path) || events_http(h, method, path) || webui_http(h, method, path);
 }
 
 static bool net_up(void)
@@ -133,6 +138,9 @@ static void ota_confirm_task(void *arg)
 void app_main(void)
 {
     debug_log_start(16 * 1024);
+    nvs_flash_init();
+    activation_start();
+    shop_brand_start();
     xTaskCreate(ota_confirm_task, "ota_confirm", 3072, NULL, 2, NULL);
     oled_start("qemu");     // no display on the emulated I2C bus: must just say so
     const printer_driver_t *drv = print_job_driver();
@@ -177,6 +185,7 @@ void app_main(void)
     events_add_source("scan", scan_service_status_json, NULL);
     airprint_start(&cfg);
     events_start();
+    device_report_start(net_up);
     debug_server_start(NULL);
     vTaskDelay(pdMS_TO_TICKS(500));
     ESP_LOGI(TAG, "QEMU_SELFTEST ipp ready");

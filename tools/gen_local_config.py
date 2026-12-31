@@ -93,6 +93,13 @@ def main():
     update_base=values.get("FIRMWARE_UPDATE_BASE_URL", "")
     if not update_base.startswith("https://") or not update_base.endswith("/"):
         raise SystemExit("FIRMWARE_UPDATE_BASE_URL must use HTTPS and end in / ")
+    pubkey = values.get("ACTIVATION_PUBKEY", "")
+    if pubkey and not re.fullmatch(r"04[0-9a-fA-F]{128}", pubkey):
+        raise SystemExit("ACTIVATION_PUBKEY must be the 130 hex digits shown by the management page")
+    server = values.get("DEVICE_SERVER_URL", "")
+    # http only for the computer that runs QEMU
+    if server and not re.fullmatch(r"https://[^/\s]+|http://10\.0\.2\.2(:\d+)?", server):
+        raise SystemExit("DEVICE_SERVER_URL must be https://name, without a / at the end")
     lines = ["// Generated from .env.example and .env by tools/gen_local_config.py. Do not edit.",
              "#pragma once", ""]
     for key in sorted(values):

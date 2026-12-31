@@ -1,4 +1,6 @@
 #include "network_settings.h"
+#include "device_report.h"
+#include "shop_brand.h"
 #include "cloud_update.h"
 #include "wifi.h"
 #include "debug.h"
@@ -498,6 +500,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
     return printer_name_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
+           shop_brand_http(h, method, path) || device_report_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);
 }

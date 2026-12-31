@@ -51,6 +51,8 @@ typedef struct {
 typedef struct {
     const char *label;          // "PRINTER: MG2500 series 04A9:176D", ASCII
     const char *name, *model, *serial, *pages, *date, *paper, *address, *firmware;
+    // a page drawn by the web UI in place of the built-in one (test_sheet.h), NULL = built-in
+    const uint8_t *sheet;
 } printer_test_info_t;
 
 typedef struct printer_driver {
