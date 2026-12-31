@@ -1,6 +1,7 @@
 #include "brand.h"
 #include "cJSON.h"
 #include "cloud_update.h"
+#include "device_report.h"
 #include "esp_log.h"
 #include "esp_app_desc.h"
 #include "esp_wifi.h"
@@ -84,6 +85,7 @@ bool wifi_setup_http(airprint_http_t *h, const char *method, const char *path) {
     char host[MDNS_NAME_BUF_LEN];
     if (mdns_hostname_get(host) == ESP_OK && host[0])
       cJSON_AddStringToObject(j, "hostname", host);
+    cJSON_AddBoolToObject(j, "reports", device_report_available());
     cJSON_AddStringToObject(j, "firmware", esp_app_get_description()->version);
     json(h, "200 OK", j);
     return true;
@@ -176,6 +178,8 @@ bool wifi_setup_http(airprint_http_t *h, const char *method, const char *path) {
                                      value(j, "gateway"), value(j, "dns"))));
   esp_err_t e = valid ? wifi_submit_setup(ssid, password, &cfg, false)
                       : ESP_ERR_INVALID_ARG;
+  if (e == ESP_OK && cJSON_IsTrue(cJSON_GetObjectItemCaseSensitive(j, "agreed")))
+    device_report_agreed();
   cJSON_Delete(j);
   memset(b, 0, sizeof(b));
   message(h,

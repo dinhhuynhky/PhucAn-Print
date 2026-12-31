@@ -33,7 +33,7 @@
       { id: 'errors', icon: TriangleAlert, label: L('Báo lỗi', 'Problems'), hint: problems[0] ? [problems[0].text, problems[0].code].filter(Boolean).join(' · ') : L('Không có lỗi. Xem mã lỗi, cách xử lý', 'None now. Codes and what to do') },
       { id: 'guide', icon: Lightbulb, label: L('Đèn báo và nút BOOT', 'Light and BOOT button'), hint: L('Ý nghĩa màu đèn, cách bấm nút', 'What the colours and presses mean') },
       { id: 'update', icon: CloudDownload, label: L('Hệ thống và cập nhật', 'System and updates'), hint: L('Phiên bản, tự cập nhật', 'Version, automatic updates') },
-      ...(shop.report ? [{ id: 'report', icon: Activity, label: L('Gửi số liệu', 'Usage report'), hint: shop.report.mode === 'on' ? L('Đang bật: phiên bản, số trang', 'On: version, pages') : L('Đang tắt', 'Off') }] : []),
+      ...(shop.report ? [{ id: 'report', icon: Activity, label: L('Gửi số liệu', 'Usage report'), hint: shop.report.mode !== 'off' ? L('Đang bật: phiên bản, số trang', 'On: version, pages') : L('Đang tắt', 'Off') }] : []),
     ],
     [
       { id: 'about', icon: Info, label: L('Thông tin và hỗ trợ', 'About and support'), hint: L('Gọi cửa hàng, giấy phép', 'Call the shop, licence') },

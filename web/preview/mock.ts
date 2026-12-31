@@ -133,7 +133,7 @@ function setupStatus() {
 // --- activation and report; any code that starts with PA1. is taken here
 const brand: import('../src/lib/shop.svelte').BrandState = { id: '3C8427AB01FF', available: true, active: false, logo: false };
 let logo: Blob | null = null;
-const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'ask', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284 } };
+const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'told', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284 } };
 
 // --- update
 let checked = false;

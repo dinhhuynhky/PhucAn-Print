@@ -6,6 +6,13 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC10 — 31/12/2026
+
+- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.
+- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.
+- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.
+- Mới thử giả lập, chưa thử trên máy thật.
+
 ## 3.0.0-RC9 — 31/12/2026
 
 - Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.

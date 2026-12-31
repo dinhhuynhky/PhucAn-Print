@@ -2,10 +2,10 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "3.0.0-RC9",
+  "version": "3.0.0-RC10",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2409728,
-  "sha256": "01725e31b6eaf5084d34879911c00e0ee41de7e0d6fd5c4e39a0c31ed8462e96",
-  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2412448,
+  "sha256": "6b18da7ef45c6fd579af5f2c3e5c002fe639efaac82e0f55d1df9dc2d17291a9",
+  "notes": "- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.\n- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.\n- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

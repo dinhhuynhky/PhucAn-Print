@@ -10,6 +10,7 @@ export interface SetupStatus {
   ip: string;
   ap_name: string;
   firmware: string;
+  reports?: boolean; // built to report to the shop's server
   hostname?: string; // firmware that does not send it: the row is hidden
 }
 
