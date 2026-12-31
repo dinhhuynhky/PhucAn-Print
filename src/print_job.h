@@ -43,3 +43,7 @@ void print_job_add_pages(int pages);
 // ID. "" = it reports none.
 void print_job_serial(char *out, size_t n);
 esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats);
+// Nozzle check or head cleaning on the attached inkjet, in a task of its own.
+// ESP_ERR_NOT_SUPPORTED: the printer has none; ESP_ERR_INVALID_STATE: no printer,
+// or it is busy (printing, or still cleaning).
+esp_err_t print_job_maintenance(printer_maintenance_t what);

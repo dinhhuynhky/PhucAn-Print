@@ -508,6 +508,43 @@ static bool paper_tray_http(airprint_http_t *h, const char *method, const char *
     return true;
 }
 
+// POST /api/maintenance {"action":"nozzle-check"|"head-clean"}: inkjets only
+static bool maintenance_http(airprint_http_t *h, const char *method, const char *path)
+{
+    if (strcmp(path, "/api/maintenance") != 0)
+        return false;
+    const char *status = "200 OK", *message = "Đã gửi lệnh cho máy in.";
+    char body[64];
+    int n = strcmp(method, "POST") ? -1 : airprint_http_read_body(h, body, sizeof(body) - 1);
+    cJSON *j = n > 0 && (size_t)n < sizeof(body) - 1 ? cJSON_ParseWithLength(body, (size_t)n) : NULL;
+    const char *action = cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(j, "action"));
+    bool clean = action && !strcmp(action, "head-clean");
+    if (strcmp(method, "POST") != 0) {
+        status = "405 Method Not Allowed";
+        message = "Chỉ hỗ trợ POST.";
+    } else if (!clean && (!action || strcmp(action, "nozzle-check") != 0)) {
+        status = "400 Bad Request";
+        message = "Dữ liệu không hợp lệ.";
+    } else {
+        esp_err_t err = print_job_maintenance(clean ? PRINTER_HEAD_CLEAN : PRINTER_NOZZLE_CHECK);
+        if (err == ESP_ERR_NOT_SUPPORTED) {
+            status = "409 Conflict";
+            message = "Máy in này không có chức năng đó.";
+        } else if (err == ESP_ERR_INVALID_STATE) {
+            status = "409 Conflict";
+            message = "Máy in đang bận. Chờ xong rồi thử lại.";
+        } else if (err != ESP_OK) {
+            status = "500 Internal Server Error";
+            message = "Không gửi được lệnh cho máy in.";
+        }
+    }
+    cJSON_Delete(j);
+    char out[160];
+    int len = snprintf(out, sizeof(out), "{\"message\":\"%s\"}", message);
+    airprint_http_send_ex(h, status, "application/json", "Cache-Control: no-store\r\n", out, (size_t)len);
+    return true;
+}
+
 // What the web UI's test page says about the printer.
 static bool printer_info_http(airprint_http_t *h, const char *method, const char *path)
 {
@@ -574,7 +611,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
 
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
-    return printer_name_http(h, method, path) || paper_tray_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
+    return printer_name_http(h, method, path) || paper_tray_http(h, method, path) || maintenance_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
            shop_brand_http(h, method, path) || device_report_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);

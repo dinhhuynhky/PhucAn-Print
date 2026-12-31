@@ -59,6 +59,8 @@ typedef struct {
     const uint8_t *sheet;
 } printer_test_info_t;
 
+typedef enum { PRINTER_NOZZLE_CHECK, PRINTER_HEAD_CLEAN } printer_maintenance_t;
+
 typedef struct printer_driver {
     const char *id;             // CONFIG_PRINTER_DRIVER value, e.g. "canon-mg2500"
     const char *make_model;     // IPP / mDNS / eSCL, "Canon MG2500 series"
@@ -99,6 +101,10 @@ typedef struct printer_driver {
 
     // --- optional: the button's test page
     int (*test_page)(const struct printer_driver *d, const printer_io_t *io, int dpi, const printer_test_info_t *info);
+
+    // --- optional: head maintenance of an inkjet: print the nozzle check
+    // pattern, or clean the print head (uses ink). Only starts it; 0 = sent.
+    int (*maintenance)(const printer_io_t *io, printer_maintenance_t what);
 
     // --- optional: the printer's own status from its back channel (the
     // fields of the last status reply the USB layer reassembled) into IPP

@@ -32,6 +32,8 @@ export interface PrinterState {
   resolutions?: number[];
   /** prints in colour; absent on black printers */
   color?: boolean;
+  /** an inkjet that can check its nozzles and clean its head on command */
+  maintenance?: boolean;
   /** cassettes to choose from (LBP3300); absent on printers without a choice */
   trays?: number;
   /** the cassette of jobs that name none, 0 = the printer chooses */

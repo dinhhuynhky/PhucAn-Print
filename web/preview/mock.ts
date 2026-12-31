@@ -18,6 +18,7 @@ const MODELS = {
   p1102: { model: 'HP LaserJet Professional P1102 (ZjStream)', name: 'Phuc An Printer', papers: [...OFFICE, ...ENVELOPES], resolutions: [300], jobLimit: 1 },
   brother: { model: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW', name: 'Phuc An Printer', papers: OFFICE, resolutions: [300, 600], jobLimit: 1 },
   tspl: { model: 'TSPL2 Thermal Label (203 dpi)', name: 'Phuc An Printer', papers: ['oe_4x6_4x6in', 'om_100x100_100x100mm', 'om_75x100_75x100mm', 'om_80x80_80x80mm', 'om_50x30_50x30mm'], resolutions: [300], jobLimit: 1 },
+  l3250: { model: 'Epson L3250 Series', name: 'Phuc An Printer', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'na_legal_8.5x14in', 'jis_b5_182x257mm', 'iso_a5_148x210mm', 'iso_a6_105x148mm'], resolutions: [300, 360], jobLimit: 1 },
   mg2500: { model: 'Canon MG2500 series', name: 'Phuc An Printer', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in'], resolutions: [300, 600], jobLimit: 1 },
 };
 // exactly the words of src/ and components/printers for each reason
@@ -69,6 +70,7 @@ function printer(): PrinterState {
     ...(scene === 'failed' ? { fault: PAST[0].code, faultDetail: PAST[0].detail } : {}),
     papers: m.papers,
     resolutions: m.resolutions,
+    ...(kind === 'l3250' ? { color: true, maintenance: true } : {}),
     ...(kind === 'lbp3300' ? { trays: 2, tray } : {}),
     supplies:
       kind === 'mg2500' && connected
@@ -222,6 +224,8 @@ window.fetch = async (input, init) => {
         push();
       }
       return reply({ name: name(), default: MODELS[kind].name });
+    case '/api/maintenance':
+      return reply({ message: 'Đã gửi lệnh cho máy in.' });
     case '/api/paper-tray':
       tray = body.tray;
       push();

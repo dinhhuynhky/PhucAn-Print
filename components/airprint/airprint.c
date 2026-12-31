@@ -2568,6 +2568,8 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
     PUT("]");
     if (driver->color)
         PUT(",\"color\":true");
+    if (driver->maintenance)
+        PUT(",\"maintenance\":true");
     if (tray_count())
         PUT(",\"trays\":%d,\"tray\":%d", tray_count(), airprint_default_tray(driver));
     pthread_mutex_lock(&s_lock);

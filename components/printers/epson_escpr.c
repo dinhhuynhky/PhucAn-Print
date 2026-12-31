@@ -330,6 +330,25 @@ static int end(void *ctx)
     return r;
 }
 
+// The printer runs these itself, as a job of one REMOTE1 command. NC and CH
+// with a zero argument (pattern; all colours, normal strength) are what
+// Gutenprint's escputil sends; job start and end as in start_job.
+static int maintenance(const printer_io_t *io, printer_maintenance_t what)
+{
+    uint8_t cmd[] = "\0\0\0\033\001@EJL 1284.4\n@EJL     \n\033@"
+                    "\033(R\010\0\0REMOTE1"
+                    "JS\004\0\0\0\0\0"
+                    "NC\002\0\0\0"
+                    "\033\0\0\0"
+                    "\033@\033(R\010\0\0REMOTE1JE\001\0\0\033\0\0\0";
+    const size_t at = 29 + 13 + 8;  // the command, after its three headers
+    if (what == PRINTER_HEAD_CLEAN)
+        memcpy(cmd + at, "CH", 2);
+    if (io->write(io->ctx, cmd, sizeof(cmd) - 1) < 0)
+        return -1;
+    return io->flush && io->flush(io->ctx) < 0 ? -1 : 0;
+}
+
 #define DRIVER(ID, NAME, MDL, ...)                                                                                          \
     {                                                                                                                  \
         .id = ID, .make_model = NAME, .usb_mfg = "EPSON", .usb_mdl = MDL, .color = true,                               \
@@ -340,6 +359,6 @@ static int end(void *ctx)
     }
 
 const printer_driver_t epson_l3250_driver = DRIVER("epson-l3250", "Epson L3250 Series", "L3250",
-                                                   .usb_vid = 0x04b8, .usb_pid = 0x118a);
+                                                   .usb_vid = 0x04b8, .usb_pid = 0x118a, .maintenance = maintenance);
 // Any other printer whose Device ID lists ESCPR or ESCPR1 (printers.c).
 const printer_driver_t epson_escpr_driver = DRIVER("epson-escpr", "Epson ESC/P-R Inkjet", "ESC/P-R", .usb_vid = 0);

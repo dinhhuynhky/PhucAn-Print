@@ -330,3 +330,53 @@ esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats)
     stats->ms = (uint32_t)((esp_timer_get_time() - t0) / 1000);
     return err;
 }
+
+// ---------------------------------------------------------------------------
+// inkjet head maintenance
+
+// The printer takes the command at once and cleans for about a minute. A second
+// command in that time would only wait inside it, and waste ink.
+#define MAINTENANCE_MS 90000
+
+static volatile int64_t s_maintenance_until;
+
+static void maintenance_task(void *arg)
+{
+    printer_maintenance_t what = (printer_maintenance_t)(intptr_t)arg;
+    test_out_t out = {0};
+    const printer_io_t io = {.write = test_write, .flush = test_flush, .ctx = &out};
+    const printer_driver_t *d = print_job_driver();
+    bool ok = d->maintenance && d->maintenance(&io, what) == 0;
+    if (ok) {
+        ESP_LOGI(TAG, "%s sent, %lu bytes", what == PRINTER_HEAD_CLEAN ? "head cleaning" : "nozzle check", (unsigned long)out.bytes);
+    } else {
+        char detail[ERROR_DETAIL_MAX] = "";
+        ESP_LOGE(TAG, "maintenance command failed");
+        s_maintenance_until = 0;
+        const char *code = print_job_fault(NULL, detail, sizeof(detail));
+        airprint_set_fault(code, detail);
+    }
+    usb_printer_job_end(ok);
+    if (ok && what == PRINTER_NOZZLE_CHECK)
+        print_job_add_pages(1);
+    vTaskDelete(NULL);
+}
+
+esp_err_t print_job_maintenance(printer_maintenance_t what)
+{
+    if (!print_job_supported() || !print_job_driver()->maintenance)
+        return ESP_ERR_NOT_SUPPORTED;
+    if (esp_timer_get_time() < s_maintenance_until)
+        return ESP_ERR_INVALID_STATE;
+    esp_err_t err = usb_printer_job_begin();    // refuses while anything prints
+    if (err != ESP_OK)
+        return err;
+    airprint_set_fault(NULL, NULL);
+    s_maintenance_until = esp_timer_get_time() + (what == PRINTER_HEAD_CLEAN ? MAINTENANCE_MS * 1000LL : 0);
+    if (xTaskCreate(maintenance_task, "maintenance", 4096, (void *)(intptr_t)what, 4, NULL) != pdPASS) {
+        s_maintenance_until = 0;
+        usb_printer_job_end(true);
+        return ESP_ERR_NO_MEM;
+    }
+    return ESP_OK;
+}

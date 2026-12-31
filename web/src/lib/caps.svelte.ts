@@ -53,6 +53,9 @@ export const caps = {
   get color() {
     return Boolean(device.printer?.color);
   },
+  get maintenance() {
+    return Boolean(device.printer?.maintenance);
+  },
   /** Cassettes a job can choose between, 0 = no choice to show. */
   get trays() {
     return device.printer?.trays ?? 0;

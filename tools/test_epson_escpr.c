@@ -227,6 +227,29 @@ static void pages(const printer_driver_t *d)
     drop(&s);
 }
 
+static void maintenance(void)
+{
+    const printer_driver_t *d = printer_driver_find("epson-l3250");
+    const printer_io_t io = {.write = sink};
+    static const char *const cmd[] = {[PRINTER_NOZZLE_CHECK] = "NC", [PRINTER_HEAD_CLEAN] = "CH"};
+    assert(d->maintenance && !printer_driver_find("epson-escpr")->maintenance && !printer_driver_find("epson-escp24")->maintenance);
+    for (int what = 0; what < 2; what++) {
+        static const uint8_t before[] = "\033@\033(R\010\0\0REMOTE1JS\004\0\0\0\0\0",
+                             after[] = "\002\0\0\0\033\0\0\0\033@\033(R\010\0\0REMOTE1JE\001\0\0\033\0\0\0";
+        len = 0;
+        assert(!d->maintenance(&io, what));
+        const uint8_t *p = out + 27;    // after leaving packet mode
+        assert(len == 27 + sizeof(before) - 1 + 2 + sizeof(after) - 1 && !memcmp(p, before, sizeof(before) - 1));
+        p += sizeof(before) - 1;
+        assert(!memcmp(p, cmd[what], 2) && !memcmp(p + 2, after, sizeof(after) - 1));
+    }
+    len = 0;
+    limit = 0;                      // the cable is out
+    assert(d->maintenance(&io, PRINTER_NOZZLE_CHECK) < 0);
+    limit = SIZE_MAX;
+    len = 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc == 7 && !strcmp(argv[1], "stream")) {
@@ -252,6 +275,7 @@ int main(int argc, char **argv)
         return 0;
     }
     matching();
+    maintenance();
     pages(printer_driver_find("epson-l3250"));
     free(out);
     puts("PASS Epson ESC/P-R: matching, 300 and 360 dpi, colour and black, cancel, lost link, test sheet");
