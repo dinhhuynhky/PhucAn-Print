@@ -2,10 +2,10 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "3.0.0-RC5",
+  "version": "3.0.0-RC6",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2026368,
-  "sha256": "635e077864df3062a08fb6336dd55df1712f1e8b14bd19397e7192bd07fd2b83",
-  "notes": "- Sửa logo Phúc An bị bể trên trang in thử.\n- Canon LBP (CAPT): bản in thường không còn mất màu xám nhạt, các mức xám 50 đến 70% tách nhau rõ.\n- Trang in thử của RC4 đã in đủ trang trên LBP2900 thật. Hai phần sửa ở bản này mới thử giả lập."
+  "size": 2029584,
+  "sha256": "ecfde065eee476aeccbd6bf5f815ffb3796aab476d08799bdc0cbd8efb272f1c",
+  "notes": "- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.\n- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.\n- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.\n- Mới thử giả lập, chưa in trên LBP3300 thật."
 }
