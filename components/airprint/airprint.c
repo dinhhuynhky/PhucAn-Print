@@ -118,6 +118,8 @@ typedef struct {
     const char *reason;         // job-state-reasons keyword
     time_t created, processing, completed;
     int impressions;
+    int page;                   // the page being printed, 0 = none started
+    int source;                 // the cassette it comes from, 0 = the manual slot
     int64_t bytes;
     volatile int line, height;  // progress of the page being printed (read without the lock)
     atomic_bool cancel;
@@ -1582,6 +1584,10 @@ static int pipe_page_begin(void *user, const raster_page_t *pg)
         p->err = IPP_DOCUMENT_FORMAT_ERROR;
         return 2;
     }
+    pthread_mutex_lock(&s_lock);
+    p->job->page = pg->page;
+    p->job->source = p->io.tray;
+    pthread_mutex_unlock(&s_lock);
     p->job->line = 0;
     p->job->height = pg->height;
     int width = pg->width, height = pg->height;
@@ -2460,6 +2466,8 @@ int airprint_get_activity(airprint_activity_t *a)
         snprintf(a->job.name, sizeof(a->job.name), "%s", j->name[0] ? j->name : "Untitled");
         a->job.state = job_state_name(j->state);
         a->job.pages = j->impressions;
+        a->job.page = j->page;
+        a->job.tray = tray_count() ? j->source : 0;
         int line = j->line, height = j->height;
         a->job.percent = j->state == JOB_PROCESSING && height > 0 ? (int)(100LL * line / height) : -1;
         time_t now = time(NULL);
@@ -2529,6 +2537,11 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
         PUT(",\"user\":");
         STR(j->user);
         PUT(",\"queuePosition\":%d,\"receiving\":%s", queue_position(j), j->receiving ? "true" : "false");
+        if (j->page) {
+            PUT(",\"page\":%d", j->page);
+            if (tray_count())
+                PUT(",\"tray\":%d", j->source);
+        }
         // a time, not an age: the snapshot only changes when something happens
         PUT(",\"state\":\"%s\",\"reason\":\"%s\",\"pages\":%d,\"bytes\":%lld,\"time\":%lld}",
             job_state_name(j->state), job_reason(j), j->impressions, (long long)j->bytes,

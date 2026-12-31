@@ -126,6 +126,8 @@ typedef struct {
         char name[64];
         const char *state;      // "pending", "processing", "completed", "canceled", "aborted"
         int pages;              // pages printed
+        int page;               // the page being printed, 0 = none started
+        int tray;               // the cassette it comes from, 0 = the manual slot or no choice
         int percent;            // of the page being printed, -1 when not printing
         long ended_ago;         // seconds since the job ended, -1 while it runs
     } job;

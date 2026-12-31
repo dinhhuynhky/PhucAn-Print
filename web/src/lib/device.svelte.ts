@@ -15,7 +15,12 @@ export interface Job {
   reason: string;
   queuePosition?: number;
   receiving?: boolean;
+  /** pages done */
   pages: number;
+  /** the page being printed, absent until the first one starts */
+  page?: number;
+  /** the tray it comes from, on printers with trays */
+  tray?: number;
   bytes: number;
   time: number; // when it was created or ended, s since 1970 (device clock)
 }

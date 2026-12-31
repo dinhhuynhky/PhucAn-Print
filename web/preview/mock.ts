@@ -45,7 +45,7 @@ const past: Job[] = [
 function printer(): PrinterState {
   const running = mine.find((j) => j.state === 'processing');
   const demo: Job | null =
-    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 2, bytes: 640000, time: now() } : null;
+    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 1, page: 2, ...(kind === 'lbp3300' ? { tray } : {}), bytes: 640000, time: now() } : null;
   const active = demo ?? running ?? null;
   const connected = scene !== 'usb' && scene !== 'pc';
   const m = MODELS[kind];

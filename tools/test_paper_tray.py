@@ -92,6 +92,8 @@ def jobs(port):
     at = data.index(b'job-id') + 6
     job_id = data[at + 2:at + 6]
     request(port, 6, b'', A4, attribute(0x21, 'job-id', job_id) + FMT + attribute(0x22, 'last-document', b'\x01'))
+    got = state(port)['jobs']       # the tray and page people see, newest first
+    assert [j['tray'] for j in got[:2]] == [2, 0] and all(j['page'] == j['pages'] == 1 for j in got), got
 
 
 def jam(port):
@@ -107,6 +109,7 @@ def jam(port):
 def plain(port):
     assert b'tray-1' not in ipp(port, 0x0b)[1]
     request(port, 2, media_col('tray-2'), A4, FMT)
+    assert 'tray' not in state(port)['jobs'][0]
 
 
 def main():

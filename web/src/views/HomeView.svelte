@@ -25,7 +25,7 @@
   import { printerStatus } from '../lib/printer-status';
   import { wifiSignal } from '../lib/wifi-signal';
   import { SYSTEMS } from '../lib/systems';
-  import { i18n, L, t } from '../lib/i18n.svelte';
+  import { i18n, L, t, printingLine } from '../lib/i18n.svelte';
 
   const p = $derived(device.printer);
   const status = $derived(printerStatus());
@@ -79,7 +79,7 @@
         <div class="more job">
           <span class="grow">
             <b class="ellipsis">{active.name}</b>
-            <span class="muted small">{active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}{#if waiting}{L(`, ${waiting} lệnh đang chờ`, `, ${waiting} jobs waiting`)}{/if}</span>
+            <span class="muted small">{active.state === 'pending' ? t('waitingData') : printingLine(active)}{#if waiting}{L(`, ${waiting} lệnh đang chờ`, `, ${waiting} jobs waiting`)}{/if}</span>
           </span>
           <button class="btn danger" onclick={() => cancelPrint(active.id)}>{t('btnCancel')}</button>
         </div>

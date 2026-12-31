@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Job } from '../lib/device.svelte';
   import { cancelPrint } from '../lib/actions';
-  import { t, type I18nKey } from '../lib/i18n.svelte';
+  import { printingLine, t, trayName, type I18nKey } from '../lib/i18n.svelte';
 
   let { jobs }: { jobs: Job[] } = $props();
 
@@ -16,8 +16,10 @@
   function jobLine(j: Job): string {
     if (j.receiving) return t('receiving');
     if (j.queuePosition) return t('queuedPos', { n: j.queuePosition });
+    if (j.state === 'processing') return printingLine(j);
     const parts = [t(STATES[j.state])];
     if (j.pages) parts.push(t('pagesCount', { n: j.pages }));
+    if (j.tray !== undefined && j.pages) parts.push(trayName(j.tray));
     const when = ago(j.time);
     if (when) parts.push(when);
     return parts.join(', ');
