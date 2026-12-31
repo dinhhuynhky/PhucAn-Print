@@ -3,6 +3,7 @@ import { ESP32S3ROM } from './node_modules/esptool-js/lib/targets/esp32s3.js';
 import { EDITIONS, MODELS } from './models.js';
 import { findBoard } from './improv.js';
 import { canScan, scanLan } from './lan.js';
+import { diagnose, GUIDES, PlainError, show } from './help.js';
 
 // esptool-js 0.8.0: ESP32-S3 thừa hưởng getChipRevision của ESP32 đời đầu và đọc địa chỉ
 // không có trên S3, làm ROM treo. Đọc đúng eFuse của S3, trả về major * 100 + minor.
@@ -145,19 +146,12 @@ function refresh() {
   $('scan').disabled = $('net').disabled = busy || !canScan();
   document.body.classList.toggle('busy', busy);
 }
-function explain(e) {
-  const m = String(e?.message || e);
-  if (e?.name === 'NotFoundError') return 'Chưa chọn cổng nào. Cắm mạch rồi bấm nạp lại.';
-  if (/open|in use|locked/i.test(m) && e?.name !== 'TypeError') return 'Cổng đang bị chương trình khác giữ. Đóng Arduino, PlatformIO, phần mềm nạp khác rồi thử lại.';
-  if (/connect|sync|timeout|timed out|no serial data/i.test(m)) return 'Mạch không vào chế độ nạp. Giữ nút BOOT, nhấn nhả RST, thả BOOT rồi bấm nạp lại.';
-  if (/lost|disconnected|break/i.test(m)) return 'Mất kết nối giữa chừng. Kiểm tra cáp USB rồi nạp lại từ đầu.';
-  return m;
-}
 async function flash() {
-  let transport, flashed;
+  let transport, flashed, stage = 'open';
   busy = true;
   log.length = 0;
-  $('retry').hidden = $('details').hidden = true;
+  $('retry').hidden = $('details').hidden = $('fix').hidden = true;
+  $('doing').textContent = 'Đang nạp vào mạch';
   go(3);
   phase('Chọn cổng của mạch trong hộp thoại vừa mở.');
   progress(0);
@@ -166,19 +160,22 @@ async function flash() {
     const port = await navigator.serial.requestPort();
     refresh();
     phase('Đang chuẩn bị firmware…');
+    stage = 'load';
     const fw = await load(edition);
+    stage = 'open';
     phase('Đang kết nối với mạch…');
     transport = new Transport(port, false);
     const say = (s) => { log.push(s); };
     const loader = new ESPLoader({ transport, baudrate: 460800, terminal: { clean() {}, writeLine: say, write: say } });
     const chip = await loader.main();
-    if (!/ESP32-S3/i.test(chip)) throw new Error(`Mạch này là ${chip}. Firmware chỉ chạy trên ESP32-S3 N16R8.`);
+    if (!/ESP32-S3/i.test(chip)) throw new PlainError(`Mạch này là ${chip}. Firmware chỉ chạy trên ESP32-S3 N16R8.`);
     const size = await loader.detectFlashSize(); // "16MB", hoặc undefined khi không đọc được
-    if (size && !/^(16|32|64|128)MB$/.test(size)) throw new Error(`Mạch chỉ có ${size} flash. Cần loại N16R8 (16 MB flash, 8 MB PSRAM).`);
+    if (size && !/^(16|32|64|128)MB$/.test(size)) throw new PlainError(`Mạch chỉ có ${size} flash. Cần loại N16R8 (16 MB flash, 8 MB PSRAM).`);
     const files = [...fw.files];
     if ($('wipe').checked) files.splice(2, 0, { data: new Uint8Array(NVS[1]).fill(0xff), address: NVS[0] });
     const total = files.reduce((n, f) => n + f.data.length, 0);
     const before = files.map((_, i) => files.slice(0, i).reduce((n, f) => n + f.data.length, 0));
+    stage = 'write';
     phase('Đang nạp, đừng rút cáp…');
     await loader.writeFlash({
       fileArray: files, flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
@@ -197,7 +194,10 @@ async function flash() {
   } catch (e) {
     console.error(e);
     log.push(String(e?.stack || e));
-    phase(explain(e), 'err');
+    const g = diagnose(e, stage);
+    $('doing').textContent = 'Chưa nạp được';
+    phase(g.title, 'err');
+    show($('fix'), g);
     $('log').textContent = log.join('\n');
     $('retry').hidden = $('details').hidden = false;
   } finally {
@@ -237,9 +237,12 @@ async function search(work) {
   busy = true;
   $('boards').replaceChildren();
   where('');
+  $('wherefix').hidden = true;
   try { await work(); } catch (e) {
     console.error(e);
-    where(e?.name === 'NotFoundError' ? 'Chưa chọn cổng nào. Cắm mạch rồi bấm lại.' : explain(e), 'err');
+    const g = diagnose(e, 'find');
+    where(g.title, 'err');
+    show($('wherefix'), g);
   } finally {
     busy = false;
     refresh();
@@ -272,6 +275,11 @@ $('find').onclick = () => search(async () => {
   else where('Cổng này không trả lời. Cắm vào cổng ghi UART hoặc COM trên mạch, nhấn RST rồi bấm lại. Mạch phải đang chạy firmware Phúc An.', 'err');
 });
 if (!canScan()) where('Trình duyệt này không tìm được trong mạng. Mở trang bằng Chrome hoặc Edge bản mới.');
+for (const k of ['port', 'busy', 'boot', 'lost']) {
+  const box = document.createElement('div');
+  show(box, { ...GUIDES[k], why: '' });
+  $('faq').append(Object.assign(document.createElement('h3'), { textContent: k === 'port' ? 'Không thấy cổng của mạch' : GUIDES[k].title }), box);
+}
 addEventListener('beforeunload', (e) => { if (busy) e.preventDefault(); });
 
 if (!navigator.serial) {
