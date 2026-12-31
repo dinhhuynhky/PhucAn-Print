@@ -1,6 +1,7 @@
 #include "hp_raw_bridge.h"
 #include "network_settings.h"
 #include "cloud_update.h"
+#include "board_name.h"
 #include "canon_panel.h"
 #ifdef CAPT_COUNTER_PROBE
 #include "capt_counter_probe.h"
@@ -318,7 +319,7 @@ void app_main(void)
     record_reset();
     ESP_ERROR_CHECK(status_led_init());
     status_led_set(LED_WAITING);
-    oled_start(HOSTNAME);
+    oled_start(board_hostname());
     ESP_ERROR_CHECK(usb_printer_start(on_printer, !pc_share_init()));
     pc_share_start();
     xTaskCreate(button_task, "button", 3072, NULL, 5, NULL);
@@ -326,9 +327,9 @@ void app_main(void)
 
     xTaskCreate(ota_confirm_task, "ota_confirm", 3072, NULL, 2, NULL);
     // AirPrint; the printer keeps working locally if WiFi isn't configured
-    if (wifi_start(HOSTNAME) == ESP_OK) {
+    if (wifi_start(board_hostname()) == ESP_OK) {
         setup_dns_start();
-        if (airprint_esp_start(HOSTNAME, on_airprint_job) != ESP_OK)
+        if (airprint_esp_start(board_hostname(), on_airprint_job) != ESP_OK)
             ESP_LOGE(TAG, "AirPrint failed to start");
         cloud_update_start();
         if (hp_raw_bridge_start() != ESP_OK)
