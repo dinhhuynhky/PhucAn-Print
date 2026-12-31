@@ -1,3 +1,4 @@
+#include "airprint.h"
 #include "cloud_update.h"
 #include "wifi.h"
 // USB printer class host driver (single device, no hub support).
@@ -100,6 +101,7 @@ typedef struct {
     bool port_on;                       // client task: root port state set by port_wanted
     bool lbp2900;
     volatile usb_transfer_status_t out_status;  // first failed OUT status in the job
+    volatile usb_job_error_t job_error;         // a timeout of the job, before its cancel
 
     bool hp, hp_loaded;
     bool capt;                         // binary CAPT, never feed replies to XML parser
@@ -911,6 +913,12 @@ static esp_err_t hp_p1006_check_boot(bool *ready)
 
 static esp_err_t panel_exchange(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got);
 
+// The job never starts, so nobody else can say why.
+static inline void job_hp_firmware_failed(esp_err_t err)
+{
+    airprint_set_fault(usb_printer_connected() ? "E27" : "E22", esp_err_to_name(err));
+}
+
 esp_err_t usb_printer_job_begin(void)
 {
     if (!usb_printer_connected() || !atomic_load(&s_p.port_wanted) || cloud_update_busy() || wifi_setup_pending())
@@ -931,6 +939,7 @@ esp_err_t usb_printer_job_begin(void)
         return ESP_ERR_INVALID_STATE;
     }
     s_p.cancel = false;
+    s_p.job_error = USB_JOB_OK;
     s_p.out_status = USB_TRANSFER_STATUS_COMPLETED;
     s_p.fill = NULL;
     xSemaphoreTake(s_p.lock, portMAX_DELAY);
@@ -964,6 +973,7 @@ esp_err_t usb_printer_job_begin(void)
         if (err != ESP_OK || !ready) {
             ESP_LOGW(TAG, "HP P1006 boot unconfirmed: %s",
                      esp_err_to_name(err == ESP_OK ? ESP_ERR_INVALID_RESPONSE : err));
+            job_hp_firmware_failed(err == ESP_OK ? ESP_ERR_INVALID_RESPONSE : err);
             usb_printer_job_end(true);
             return err == ESP_OK ? ESP_ERR_INVALID_RESPONSE : err;
         }
@@ -972,7 +982,7 @@ esp_err_t usb_printer_job_begin(void)
 #else
     if (s_p.hp && !s_p.hp_loaded) {
         esp_err_t err=hp_firmware_load();
-        if (err!=ESP_OK) { usb_printer_job_end(true); return err; }
+        if (err!=ESP_OK) { job_hp_firmware_failed(err); usb_printer_job_end(true); return err; }
         s_p.hp_loaded=true;
     }
 #endif
@@ -1009,10 +1019,12 @@ static esp_err_t get_fill_buffer(TickType_t limit)
     while (!s_p.fill) {
         ESP_RETURN_ON_ERROR(job_check(), TAG, "job aborted");
 #if !defined(PRINTSERVER_PROFILE_HP) || defined(PRINTSERVER_PROFILE_HP_P1008)
-        if (s_p.capt && xTaskGetTickCount() - since > pdMS_TO_TICKS(15000)) { ESP_LOGE(TAG,"bulk OUT timeout after 15 s (endpoint 0x%02x)",s_p.ep_out); usb_printer_cancel(); return ESP_ERR_TIMEOUT; }
+        if (s_p.capt && xTaskGetTickCount() - since > pdMS_TO_TICKS(15000)) { ESP_LOGE(TAG,"bulk OUT timeout after 15 s (endpoint 0x%02x)",s_p.ep_out); s_p.job_error=USB_JOB_OUT_TIMEOUT; usb_printer_cancel(); return ESP_ERR_TIMEOUT; }
 #endif
-        if (limit && (TickType_t)(xTaskGetTickCount() - since) >= limit)
+        if (limit && (TickType_t)(xTaskGetTickCount() - since) >= limit) {
+            s_p.job_error = USB_JOB_OUT_TIMEOUT;
             return ESP_ERR_TIMEOUT;
+        }
         // Dedicated P1006 streams may NAK during warm-up/paper wait. They
         // still check cancellation/disconnect above and log stalls below.
         if (xQueueReceive(s_p.out_free, &s_p.fill, pdMS_TO_TICKS(200)) == pdTRUE) {
@@ -1073,10 +1085,12 @@ static esp_err_t flush_with_timeout(TickType_t limit)
     while (uxQueueMessagesWaiting(s_p.out_free) < OUT_XFER_COUNT) {
         ESP_RETURN_ON_ERROR(job_check(), TAG, "job aborted");
 #if !defined(PRINTSERVER_PROFILE_HP) || defined(PRINTSERVER_PROFILE_HP_P1008)
-        if (s_p.capt && xTaskGetTickCount() - since > pdMS_TO_TICKS(15000)) { ESP_LOGE(TAG,"bulk OUT timeout after 15 s (endpoint 0x%02x)",s_p.ep_out); usb_printer_cancel(); return ESP_ERR_TIMEOUT; }
+        if (s_p.capt && xTaskGetTickCount() - since > pdMS_TO_TICKS(15000)) { ESP_LOGE(TAG,"bulk OUT timeout after 15 s (endpoint 0x%02x)",s_p.ep_out); s_p.job_error=USB_JOB_OUT_TIMEOUT; usb_printer_cancel(); return ESP_ERR_TIMEOUT; }
 #endif
-        if (limit && (TickType_t)(xTaskGetTickCount() - since) >= limit)
+        if (limit && (TickType_t)(xTaskGetTickCount() - since) >= limit) {
+            s_p.job_error = USB_JOB_OUT_TIMEOUT;
             return ESP_ERR_TIMEOUT;
+        }
         // Dedicated P1006 streams may NAK during warm-up/paper wait. They
         // still check cancellation/disconnect above and log stalls below.
         xSemaphoreTake(s_p.out_sem, pdMS_TO_TICKS(100));
@@ -1152,6 +1166,7 @@ int usb_printer_read(uint8_t *buf, size_t len, uint32_t timeout_ms)
         xSemaphoreTake(s_p.raw_sem, pdMS_TO_TICKS(100));
     }
     ESP_LOGE(TAG,"bulk IN timeout: endpoint 0x%02x, wanted %u bytes, timeout %lu ms",s_p.ep_in,(unsigned)len,(unsigned long)timeout_ms);
+    s_p.job_error = USB_JOB_IN_TIMEOUT;
     usb_printer_cancel();
     return -1;
 }
@@ -1287,6 +1302,19 @@ esp_err_t usb_printer_wait_response(const char *needle, uint32_t timeout_ms)
         vTaskDelay(pdMS_TO_TICKS(50));
     } while (xTaskGetTickCount() - start < pdMS_TO_TICKS(timeout_ms));
     return ESP_ERR_TIMEOUT;
+}
+
+usb_job_error_t usb_printer_job_error(void)
+{
+    if (!atomic_load(&s_p.port_wanted))
+        return USB_JOB_PORT_TAKEN;
+    if (s_p.gone || !s_p.connected)
+        return USB_JOB_GONE;
+    if (s_p.job_error != USB_JOB_OK)
+        return s_p.job_error;
+    if (s_p.cancel)
+        return USB_JOB_CANCELED;
+    return s_p.out_status != USB_TRANSFER_STATUS_COMPLETED || (s_p.capt && s_p.raw_error) ? USB_JOB_TRANSFER : USB_JOB_OK;
 }
 
 void usb_printer_job_end(bool ok)

@@ -97,8 +97,11 @@ static void get_status(void *ctx, airprint_status_t *st)
         return;
     }
     st->connected = usb_printer_connected() && print_job_supported();
-    if (!st->connected)
+    if (!st->connected) {
+        if (usb_printer_connected())
+            st->code = "E21";
         return;
+    }
     st->busy = (usb_printer_job_active() && !s_job_running) || cloud_update_busy() || wifi_setup_pending();     // local test page or scan
     bool scanning = usb_scanner_active();
     if (scanning)
@@ -157,6 +160,11 @@ static int job_flush(void *ctx)
 static int job_sync(void *ctx, const char *what)
 {
     return print_job_sync(what);
+}
+
+static const char *job_fault(void *ctx, const char *code, char *detail, size_t n)
+{
+    return print_job_fault(code, detail, n);
 }
 
 static void job_pages(void *ctx, int pages)
@@ -849,6 +857,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
         .job_flush = job_flush,
         .job_sync = job_sync,
         .job_pages = job_pages,
+        .job_fault = job_fault,
         .job_close = job_close,
         .job_cancel = job_cancel,
         .job_state = job_state,

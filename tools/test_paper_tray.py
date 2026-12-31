@@ -99,7 +99,7 @@ def jam(port):
     status = ipp(port, 2, A4, dpi=300)[0]
     assert status >= 0x500, hex(status)
     got = state(port)
-    assert got['fault'] == 'media-jam-error' and got['jobs'][0]['state'] == 'aborted', got
+    assert got['fault'] == 'E03' and got['jobs'][0]['state'] == 'aborted', got
     assert ipp(port, 2, A4, dpi=300)[0] == 0
     assert 'fault' not in state(port)       # gone with the next good print
 
