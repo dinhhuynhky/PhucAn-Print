@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quản lý mạch · Phúc An Print</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/design.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header>
+  <img src="/logo.svg" alt="" width="24" height="28">
+  <b class="grow">Phúc An Print <span class="muted">· Quản lý mạch</span></b>
+  <button class="btn ghost" id="logout" hidden>Đăng xuất</button>
+</header>
+
+<main id="sign" class="narrow" hidden>
+  <h1 id="signTitle">Đăng nhập</h1>
+  <p class="muted" id="signHint"></p>
+  <form id="signForm">
+    <input type="text" name="username" value="phucan" autocomplete="username" hidden>
+    <label class="field"><span class="label">Mật khẩu</span><input class="input" id="pass" type="password" required></label>
+    <label class="field" id="againBox" hidden><span class="label">Nhập lại mật khẩu</span><input class="input" id="again" type="password" autocomplete="new-password"></label>
+    <p class="note err" id="signErr" role="alert" hidden></p>
+    <button class="btn primary big">Tiếp tục</button>
+  </form>
+</main>
+
+<main id="app" hidden>
+  <p class="note warn" id="noKey" hidden>Chưa có khóa ký nên chưa cấp được mã kích hoạt. <a href="#" id="toKey">Tạo khóa</a></p>
+  <section class="tiles" id="tiles" aria-label="Tổng quan"></section>
+  <div class="row wrap tools">
+    <input class="input grow" id="find" type="search" placeholder="Tìm mã máy, ghi chú, phiên bản" aria-label="Tìm mạch">
+    <select class="input" id="show" aria-label="Lọc">
+      <option value="">Tất cả</option>
+      <option value="on">Đang online</option>
+      <option value="off">Mất liên lạc</option>
+      <option value="active">Đã kích hoạt</option>
+      <option value="free">Chưa kích hoạt</option>
+    </select>
+    <button class="btn primary" id="newCode">Cấp mã kích hoạt</button>
+  </div>
+  <ul class="rows" id="list"></ul>
+  <p class="muted" id="none" hidden></p>
+  <p class="muted small foot">Mạch báo về mỗi giờ, nên quá 2 giờ 15 phút không thấy thì tính là mất liên lạc. Chỉ thấy được mạch đã vào Internet và được cho phép gửi số liệu. Số trang do mạch đếm từ bản 3.0.0-RC4. <a href="/api/devices.csv" download>Tải danh sách (CSV)</a> · <a href="#" id="openKey">Khóa ký</a></p>
+</main>
+
+<dialog id="device"><form method="dialog">
+  <h2 id="dTitle"></h2>
+  <label class="field" id="dIdBox"><span class="label">Mã máy</span><input class="input mono" id="dId" placeholder="3C84-27AB-01FF" autocomplete="off" spellcheck="false">
+    <span class="muted small">Khách xem ở Cài đặt, Nhận diện riêng trên trang của mạch.</span></label>
+  <dl id="dFacts"></dl>
+  <label class="field"><span class="label">Ghi chú</span><input class="input" id="dNote" maxlength="200" placeholder="Ví dụ: LBP2900, quầy số 2"></label>
+  <div id="dCodeBox" class="field"><span class="label">Mã kích hoạt</span><textarea class="input mono" id="dCode" readonly rows="3"></textarea>
+    <span class="muted small" id="dCodeHint"></span></div>
+  <p class="note err" id="dErr" role="alert" hidden></p>
+  <div class="row wrap">
+    <button class="btn primary" type="button" id="dMake">Cấp mã</button>
+    <button class="btn" type="button" id="dCopy">Chép mã</button>
+    <button class="btn" type="button" id="dSave">Lưu ghi chú</button>
+    <span class="grow"></span>
+    <button class="btn ghost danger" type="button" id="dDelete">Xóa</button>
+    <button class="btn ghost" value="close">Đóng</button>
+  </div>
+</form></dialog>
+
+<dialog id="key"><form method="dialog">
+  <h2>Khóa ký mã kích hoạt</h2>
+  <div id="kNone" class="stack">
+    <p>Khóa được tạo ngay trong trình duyệt này. Server chỉ giữ bản đã mã hóa bằng <b>câu mật khẩu ký</b> của anh, không đọc được khóa.</p>
+    <label class="field"><span class="label">Câu mật khẩu ký (ít nhất 12 ký tự)</span><input class="input" id="k1" type="password" autocomplete="off"></label>
+    <label class="field"><span class="label">Nhập lại</span><input class="input" id="k2" type="password" autocomplete="off"></label>
+    <p class="note warn">Quên câu này hoặc mất khóa thì không cấp được mã mới cho các mạch đã bán. Tạo xong hãy cất tệp sao lưu ở nơi khác.</p>
+    <div class="row wrap"><button class="btn primary" type="button" id="kMake">Tạo khóa</button>
+      <label class="btn">Nhập từ tệp sao lưu<input type="file" id="kFile" accept=".json" hidden></label></div>
+  </div>
+  <div id="kHave" class="stack">
+    <label class="field"><span class="label">Khóa công khai, để đưa vào firmware (không cần giữ kín)</span><textarea class="input mono" id="kPublic" readonly rows="4"></textarea></label>
+    <div class="row wrap"><button class="btn" type="button" id="kCopy">Chép khóa công khai</button><button class="btn" type="button" id="kSave">Tải tệp sao lưu</button></div>
+    <p class="muted small">Tệp sao lưu đã được mã hóa, muốn dùng vẫn cần câu mật khẩu ký.</p>
+  </div>
+  <p class="note err" id="kErr" role="alert" hidden></p>
+  <div class="row"><span class="grow"></span><button class="btn ghost" value="close">Đóng</button></div>
+</form></dialog>
+
+<dialog id="unlock"><form>
+  <h2>Mở khóa ký</h2>
+  <label class="field"><span class="label">Câu mật khẩu ký</span><input class="input" id="uPass" type="password" autocomplete="off" required></label>
+  <p class="muted small">Chỉ hỏi một lần cho tới khi đóng trang.</p>
+  <p class="note err" id="uErr" role="alert" hidden></p>
+  <div class="row"><button class="btn primary">Mở</button><button class="btn ghost" type="button" id="uNo">Hủy</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Trang này cần JavaScript.</noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -111,3 +111,7 @@ hp_host hp_p1008_host: ../components/printers/hp_p1006_expand.h
 test_l3210_p2035:
 	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
 	/tmp/test_l3210_p2035
+
+# not in "all": needs libmbedtls-dev. Used by tools/test_activation.mjs
+activation_host: activation_host.c ../components/activation/activation_code.c ../components/activation/include/activation_code.h
+	$(CC) $(CFLAGS) -I../components/activation/include activation_host.c ../components/activation/activation_code.c -lmbedcrypto -o $@

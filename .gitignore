@@ -78,3 +78,6 @@ host/*_host
 host/out/
 PhucAn-Print-Nap-Firmware.html
 node_modules/
+
+manage/data/
+manage/*.tar.gz
