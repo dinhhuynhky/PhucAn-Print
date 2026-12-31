@@ -11,7 +11,10 @@
 
   const p = $derived(device.printer);
   const host = $derived(board.status?.ip || location.hostname);
+  const name = $derived(board.status?.hostname ? `${board.status.hostname}.local` : '');
   const addresses = $derived([
+    { name: L('Trang web của mạch', 'Web page'), url: `http://${host}/` },
+    ...(name ? [{ name: L('Tên trong mạng', 'Network name'), url: `http://${name}/` }] : []),
     { name: 'IPP', url: `http://${host}:631/ipp/print` },
     ...(caps.raw9100 ? [{ name: 'RAW TCP', url: `${host}:9100` }] : []),
   ]);
@@ -54,7 +57,7 @@
   </ul>
 
   <section>
-    <h2>{L('Địa chỉ in', 'Print addresses')}</h2>
+    <h2>{L('Địa chỉ', 'Addresses')}</h2>
     <ul class="rows">
       {#each addresses as a (a.name)}
         <li class="line">
@@ -84,6 +87,7 @@
       <li class="line"><span class="grow muted">{L('Trình điều khiển', 'Driver')}</span><b class="val">{p?.model || '—'}</b></li>
       <li class="line"><span class="grow muted">{L('Độ phân giải firmware báo', 'Resolution reported')}</span><b class="val">{p?.resolutions?.join(', ') || '—'} dpi</b></li>
       <li class="line"><span class="grow muted">{L('Hàng đợi', 'Queue')}</span><b class="val">{p?.jobLimit ? `${p.jobCount ?? 0} / ${p.jobLimit}` : '—'}</b></li>
+      <li class="line"><span class="grow muted">{L('Tên Wi-Fi', 'Wi-Fi network')}</span><b class="val">{(board.wifi?.connected && board.wifi.ssid) || '—'}</b></li>
       <li class="line"><span class="grow muted">{L('Sóng Wi-Fi', 'Wi-Fi signal')}</span><b class="val">{board.wifi?.connected ? `${board.wifi.rssi} dBm` : '—'}</b></li>
       <li class="line"><span class="grow muted">{t('versionLabel')}</span><b class="val">{board.status?.firmware || '—'}</b></li>
     </ul>
