@@ -83,6 +83,6 @@ static void old_hostname_task(void *arg)
 
 void board_old_hostname_start(void)
 {
-    if (xTaskCreate(old_hostname_task, "old_hostname", 3072, NULL, 2, NULL) != pdPASS)
+    if (xTaskCreate(old_hostname_task, "old_hostname", 4096, NULL, 2, NULL) != pdPASS)
         ESP_LOGW(TAG, "no memory to answer to %s.local", HOSTNAME);
 }
