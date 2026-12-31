@@ -3,6 +3,8 @@
   import logo from '../brand/phucan-logo-ngang-mau.svg';
   import { board, watchBoard } from '../lib/board.svelte';
   import { SHOP, SHOP_ADDR, SHOP_TEL } from '../lib/brand';
+  import Terms from '../components/Terms.svelte';
+  import { shop } from '../lib/shop.svelte';
   import { L, t } from '../lib/i18n.svelte';
 
   onMount(watchBoard);
@@ -31,8 +33,20 @@
     'You have the right to the source code of the version you use. Call the number above to get it.',
   )}
 </p>
+<details>
+  <summary>{L('Thỏa thuận sử dụng', 'Terms of use')}</summary>
+  <Terms reports={!!shop.report} />
+</details>
 
 <style>
+  details {
+    margin-top: 12px;
+  }
+  summary {
+    min-height: 44px;
+    align-content: center;
+    cursor: pointer;
+  }
   img {
     display: block;
     box-sizing: content-box;

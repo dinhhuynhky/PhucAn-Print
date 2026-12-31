@@ -11,7 +11,8 @@ export interface BrandState {
 }
 export interface ReportState {
   available: boolean;
-  mode?: 'ask' | 'on' | 'off';
+  /** told: on, and nobody has answered the note about it yet */
+  mode?: 'told' | 'on' | 'off';
   server?: string;
   failed?: boolean;
   sentAgo?: number;

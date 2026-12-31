@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Asked once; until someone answers, the board sends nothing.
+  // The board reports from the start: said once, with the way to turn it off.
   import { L } from '../lib/i18n.svelte';
   import { setReport, shop } from '../lib/shop.svelte';
   import { toast } from '../lib/ui.svelte';
@@ -9,7 +9,7 @@
     busy = true;
     try {
       await setReport(yes);
-      toast(yes ? L('Cảm ơn anh chị', 'Thank you') : L('Mạch sẽ không gửi gì', 'Nothing will be sent'), 'ok');
+      toast(yes ? L('Cảm ơn anh chị', 'Thank you') : L('Đã tắt, mạch không gửi gì nữa', 'Off, nothing more is sent'), 'ok');
     } catch (e) {
       toast((e as Error).message, 'error');
     } finally {
@@ -18,15 +18,15 @@
   }
 </script>
 
-{#if shop.report?.mode === 'ask'}
+{#if shop.report?.mode === 'told'}
   <section class="ask">
     <div class="grow">
-      <b>{L('Cho Phúc An biết mạch còn hoạt động?', 'Let Phúc An know this board works?')}</b>
-      <p class="muted small">{L('Mỗi giờ gửi mã máy, phiên bản và số trang đã in. Không gửi tài liệu.', 'Every hour: board number, version and pages printed. No documents.')} <a href="#/report">{L('Xem chi tiết', 'Details')}</a></p>
+      <b>{L('Mạch gửi số liệu về Phúc An', 'This board reports to Phúc An')}</b>
+      <p class="muted small">{L('Mỗi giờ gửi mã máy, phiên bản và số trang đã in, để hỗ trợ và bảo hành. Không gửi tài liệu.', 'Every hour: board number, version and pages printed, for support and warranty. No documents.')} <a href="#/report">{L('Xem chi tiết', 'Details')}</a></p>
     </div>
     <div class="row">
-      <button class="btn" disabled={busy} onclick={() => answer(false)}>{L('Không', 'No')}</button>
-      <button class="btn" disabled={busy} onclick={() => answer(true)}>{L('Cho phép', 'Allow')}</button>
+      <button class="btn" disabled={busy} onclick={() => answer(false)}>{L('Tắt', 'Turn off')}</button>
+      <button class="btn" disabled={busy} onclick={() => answer(true)}>{L('Đã hiểu', 'OK')}</button>
     </div>
   </section>
 {/if}

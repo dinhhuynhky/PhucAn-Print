@@ -25,7 +25,9 @@
 #define EVERY_DEV_S 600     // a board on the dev channel follows the page faster
 #define RETRY_S 900         // the server did not answer
 
-typedef enum { ASK = 0, ON = 1, OFF = 2 } report_mode_t;
+// On from the start (the shop's choice, 31/12/2026). TOLD is only that the web UI has not been
+// answered yet, so it still shows the note that the board reports. OFF stays off.
+typedef enum { TOLD = 0, ON = 1, OFF = 2 } report_mode_t;
 
 static const char *TAG = "report";
 static volatile uint8_t s_mode;
@@ -35,7 +37,7 @@ static char s_token[33];                    // new after an erase: the server se
 static bool (*s_online)(void);
 static TaskHandle_t s_task;
 
-static bool available(void) { return DEVICE_SERVER_URL[0] != 0; }
+bool device_report_available(void) { return DEVICE_SERVER_URL[0] != 0; }
 
 static esp_err_t save_u8(const char *key, uint8_t v)
 {
@@ -53,9 +55,11 @@ static esp_err_t save_u8(const char *key, uint8_t v)
 static bool load(void)
 {
     nvs_handle_t h;
-    if (nvs_open("report", NVS_READWRITE, &h) != ESP_OK)
+    if (nvs_open("report", NVS_READWRITE, &h) != ESP_OK) {
+        s_mode = OFF;       // it may have been turned off
         return false;
-    uint8_t mode = ASK;
+    }
+    uint8_t mode = TOLD;
     if (nvs_get_u8(h, "mode", &mode) == ESP_OK && mode <= OFF)
         s_mode = mode;
     size_t len = sizeof(s_token);
@@ -138,10 +142,10 @@ static void report_task(void *arg)
         ESP_LOGW(TAG, "settings not readable");
     int64_t due = esp_timer_get_time() + FIRST_S * 1000000LL;
     for (;;) {
-        // allowing it in the web UI wakes the task: the first report goes at once
+        // turning it on in the web UI wakes the task: the first report goes at once
         if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(5000)))
             due = 0;
-        if (s_mode != ON || esp_timer_get_time() < due || !s_online() || usb_printer_job_active() || cloud_update_busy())
+        if (s_mode == OFF || esp_timer_get_time() < due || !s_online() || usb_printer_job_active() || cloud_update_busy())
             continue;
         bool ok = send_report();
         s_failed = !ok;
@@ -152,15 +156,27 @@ static void report_task(void *arg)
     }
 }
 
+void device_report_agreed(void)
+{
+    uint8_t mode = TOLD;
+    nvs_handle_t h;
+    if (!device_report_available() || nvs_open("report", NVS_READWRITE, &h) != ESP_OK)
+        return;
+    nvs_get_u8(h, "mode", &mode);
+    if (mode == TOLD && nvs_set_u8(h, "mode", ON) == ESP_OK && nvs_commit(h) == ESP_OK)
+        s_mode = ON;
+    nvs_close(h);
+}
+
 void device_report_now(void)
 {
-    if (s_task && s_mode == ON)
+    if (s_task && s_mode != OFF)
         xTaskNotifyGive(s_task);
 }
 
 void device_report_start(bool (*online)(void))
 {
-    if (!available() || s_task)
+    if (!device_report_available() || s_task)
         return;
     s_online = online;
     xTaskCreate(report_task, "report", 6144, NULL, 1, &s_task);
@@ -176,7 +192,7 @@ bool device_report_http(airprint_http_t *h, const char *method, const char *path
         int n = airprint_http_read_body(h, body, sizeof(body) - 1);
         cJSON *j = n > 0 ? cJSON_ParseWithLength(body, (size_t)n) : NULL;
         cJSON *on = cJSON_GetObjectItemCaseSensitive(j, "enabled");
-        bool good = cJSON_IsBool(on) && available() && s_task;
+        bool good = cJSON_IsBool(on) && device_report_available() && s_task;
         uint8_t mode = cJSON_IsTrue(on) ? ON : OFF;
         cJSON_Delete(j);
         if (!good) {
@@ -192,9 +208,9 @@ bool device_report_http(airprint_http_t *h, const char *method, const char *path
         }
     }
     cJSON *j = cJSON_CreateObject();
-    cJSON_AddBoolToObject(j, "available", available());
-    if (available()) {
-        cJSON_AddStringToObject(j, "mode", s_mode == ON ? "on" : s_mode == OFF ? "off" : "ask");
+    cJSON_AddBoolToObject(j, "available", device_report_available());
+    if (device_report_available()) {
+        cJSON_AddStringToObject(j, "mode", s_mode == ON ? "on" : s_mode == OFF ? "off" : "told");
         cJSON_AddStringToObject(j, "server", DEVICE_SERVER_URL);
         cJSON_AddBoolToObject(j, "failed", s_failed);
         if (s_sent_at >= 0)

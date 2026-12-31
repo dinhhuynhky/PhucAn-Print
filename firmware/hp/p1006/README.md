@@ -1,11 +1,10 @@
-# HP LaserJet P1102 / P1006 ESP 32 — 3.0.0-RC9
+# HP LaserJet P1102 / P1006 ESP 32 — 3.0.0-RC10
 
 **Ngày phát hành** 31/12/2026 · **Profile** `hp` · **Model** `p1006`
 
-- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.
-- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.
-- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.
-- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.
+- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.
+- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.
+- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.
 - Mới thử giả lập, chưa thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.

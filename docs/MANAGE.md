@@ -66,14 +66,16 @@ Trang `/giay-phep` trên server và `/giay-phep.txt` trên mạch ghi giấy ph�
 
 ## Mạch gửi gì
 
-Địa chỉ server ở `DEVICE_SERVER_URL`. Để trống thì mạch không gửi và không hỏi. Có địa chỉ thì web của mạch hỏi một lần;
-**chưa ai bấm cho phép thì chưa gửi**, tắt lại được bất cứ lúc nào ở Cài đặt, Gửi số liệu.
+Địa chỉ server ở `DEVICE_SERVER_URL`. Để trống thì mạch không gửi. Có địa chỉ thì từ 3.0.0-RC10 mạch
+**tự gửi ngay từ đầu**; trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý (`web/src/components/Terms.svelte`). Mạch không thiết lập
+qua trang đó thì web của mạch báo việc này một lần kèm nút Tắt, và tắt được bất cứ lúc nào ở Cài đặt, Gửi số liệu.
+Mạch đã tắt thì giữ tắt, kể cả sau khi cập nhật. (RC9 chỉ gửi khi có người bấm Cho phép.)
 
 Mỗi giờ một lần, khi máy in rảnh: mã máy, phiên bản, bản nạp, số trang mạch đã đếm, và một chuỗi ngẫu nhiên
 để server nhận ra mạch vừa bị xóa trắng rồi cài lại. Không gửi tên tệp, nội dung in, tên Wi-Fi hay địa chỉ mạng.
 Server không lưu địa chỉ IP. Server không trả lời thì mạch vẫn in bình thường.
 
-- Mạch chưa vào Internet, hoặc chưa được cho phép, thì server không thấy.
+- Mạch chưa vào Internet, hoặc đã tắt gửi số liệu, thì server không thấy.
 - Số trang do mạch đếm từ 3.0.0-RC4, không phải tổng của máy in. Xóa trắng mạch thì server cộng tiếp số cũ.
 - Mã nguồn công khai nên người rành kỹ thuật gửi được số liệu giả; đừng dùng số trang để tính tiền.
 - Ghi chú có tên hay số điện thoại khách là dữ liệu cá nhân: chỉ ghi phần cần, khách yêu cầu thì bấm Xóa.
