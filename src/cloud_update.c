@@ -1,4 +1,5 @@
 #include "cloud_update.h"
+#include "activation.h"
 #include "brand.h"
 #include "cJSON.h"
 #include "esp_app_desc.h"
@@ -36,7 +37,7 @@ static bool scheduler_started;
 static int progress;
 static int64_t allowed_until;
 static char state[24] = "idle",
-            message[320] = "Bấm kiểm tra hoặc để máy tự kiểm tra bản mới từ GitHub.",
+            message[320] = "Bấm kiểm tra hoặc để máy tự kiểm tra bản mới.",
             latest[32] = "", released[16] = "", notes[640] = "";
 
 static void status(const char *s, const char *m, int pct) {
@@ -151,7 +152,8 @@ static esp_http_client_handle_t open_https(const char *url) {
 }
 
 static bool fetch_version_json(char version[32], char filename[64],
-                               uint8_t hash[32], size_t *size) {
+                               uint8_t hash[32], size_t *size,
+                               bool *unsigned_by_shop) {
   esp_http_client_handle_t c =
       open_https(APP_CLOUD_BASE APP_OTA_PATH "version.json");
   if (!c)
@@ -170,7 +172,7 @@ static bool fetch_version_json(char version[32], char filename[64],
   cJSON *j = cJSON_ParseWithLength(b, n);
   const char *p = str(j, "profile"), *m = str(j, "model"),
              *v = str(j, "version"), *file = str(j, "file"),
-             *sha = str(j, "sha256");
+             *sha = str(j, "sha256"), *sig = str(j, "sig");
   cJSON *bytes = cJSON_GetObjectItemCaseSensitive(j, "size");
   bool model_ok = !m || !m[0] || !strcmp(m, APP_MODEL);
   bool valid = p && v && v[0] && strlen(v) < 32 && safe_bin_filename(file) &&
@@ -186,6 +188,11 @@ static bool fetch_version_json(char version[32], char filename[64],
         break;
       }
       hash[i] = (uint8_t)h;
+    }
+    if (valid && !activation_firmware_ok(APP_PROFILE, v, sha, sig)) {
+      ESP_LOGW("cloud_update", "version.json: %s is not signed by the shop", v);
+      valid = false;
+      *unsigned_by_shop = true;
     }
     if (valid) {
       snprintf(version, 32, "%s", v);
@@ -210,17 +217,19 @@ static void worker(void *arg) {
   char version[32];
   char filename[64];
   size_t size = 0;
+  bool unsigned_by_shop = false;
   const char *running_ver = esp_app_get_description()->version;
 
   status("checking",
-         mode == OTA_MODE_AUTO ? "Đang tự động kiểm tra bản mới trên GitHub…"
-                               : "Đang kiểm tra version.json trên GitHub…",
+         mode == OTA_MODE_AUTO ? "Đang tự động kiểm tra bản mới…"
+                               : "Đang kiểm tra bản mới…",
          0);
   if (!wifi_connected() ||
-      !fetch_version_json(version, filename, expected, &size)) {
+      !fetch_version_json(version, filename, expected, &size, &unsigned_by_shop)) {
     status("error",
-           "Không đọc được version.json trên GitHub. Kiểm tra kết nối Internet "
-           "hoặc đảm bảo đã đẩy thư mục " APP_OTA_PATH " lên Git.",
+           unsigned_by_shop
+               ? "Bản cập nhật không có chữ ký của Phúc An nên không cài. Máy vẫn in bình thường."
+               : "Chưa đọc được bản cập nhật. Kiểm tra Internet rồi thử lại sau.",
            0);
     goto done;
   }
@@ -231,19 +240,18 @@ static void worker(void *arg) {
   bool newer = version_is_newer(version, running_ver);
   if (mode == OTA_MODE_CHECK) {
     status("checked",
-           newer ? "Đã phát hiện phiên bản mới trên GitHub! Bạn có thể bấm Tải "
-                   "& cài đặt ngay."
+           newer ? "Đã có phiên bản mới. Bạn có thể bấm Tải & cài đặt ngay."
                  : "Bạn đang dùng phiên bản mới nhất.",
            0);
     goto done;
   }
   if (!newer) {
-    status("checked", "Thiết bị đang chạy phiên bản mới nhất trên GitHub.", 0);
+    status("checked", "Thiết bị đang chạy phiên bản mới nhất.", 0);
     goto done;
   }
   if (usb_printer_job_active() || wifi_setup_pending()) {
     status("checked",
-           "Có bản mới trên GitHub nhưng máy đang bận; sẽ thử lại khi rảnh.",
+           "Có bản mới nhưng máy đang bận; sẽ thử lại khi rảnh.",
            0);
     goto done;
   }
@@ -258,7 +266,7 @@ static void worker(void *arg) {
            filename);
   esp_http_client_handle_t c = open_https(bin_url);
   if (!c) {
-    status("error", "Không tải được tệp .bin từ GitHub qua HTTPS.", 0);
+    status("error", "Không tải được bản cập nhật. Thử lại sau.", 0);
     goto done;
   }
 
@@ -299,7 +307,7 @@ static void worker(void *arg) {
       esp_ota_write(ota, buf, count) != ESP_OK)
     goto cleanup;
 
-  status("downloading", "Đang tải và ghi firmware mới từ GitHub…",
+  status("downloading", "Đang tải và ghi firmware mới…",
          (int)(count * 100 / size));
   while (count < size) {
     size_t need = size - count;
@@ -404,7 +412,7 @@ void cloud_update_start(void) {
   taskENTER_CRITICAL(&lock);
   auto_enabled = en;
   taskEXIT_CRITICAL(&lock);
-  ESP_LOGI("cloud_update", "Git OTA source: %s%sversion.json (auto=%s)",
+  ESP_LOGI("cloud_update", "OTA source: %s%sversion.json (auto=%s)",
            APP_CLOUD_BASE, APP_OTA_PATH, en ? "on" : "off");
   xTaskCreate(auto_ota_task, "ota_auto", 3072, NULL, 2, NULL);
 }
@@ -487,7 +495,7 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     auto_enabled = en_val;
     taskEXIT_CRITICAL(&lock);
     reply(h, "200 OK",
-          en_val ? "Đã bật tự động kiểm tra và cập nhật OTA từ GitHub."
+          en_val ? "Đã bật tự động kiểm tra và cập nhật."
                  : "Đã tắt tự động cập nhật OTA (chỉ cập nhật khi bấm tay).");
     return true;
   }
@@ -504,7 +512,7 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     return true;
   }
   reply(h, "202 Accepted",
-        install ? "Đang kiểm tra version.json và tải firmware từ GitHub…"
-                : "Đang kiểm tra version.json trên GitHub…");
+        install ? "Đang kiểm tra và tải bản mới…"
+                : "Đang kiểm tra bản mới…");
   return true;
 }

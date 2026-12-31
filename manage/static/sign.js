@@ -10,7 +10,9 @@ const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const b64url = (buf) => b64(buf).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
-const message = (id) => new TextEncoder().encode(`PhucAn-Print:1:brand:${id}`);
+const message = (id) => new TextEncoder().encode(id.startsWith('firmware:') ? `PhucAn-Print:1:${id}` : `PhucAn-Print:1:brand:${id}`);
+/** What is signed instead of a board's id when one edition's firmware is published. */
+export const firmwareId = (profile, version, sha256) => `firmware:${profile}:${version}:${sha256}`;
 
 /** What people type or paste, "3c:84:27-ab…", as 12 upper case hex digits; '' if it is not an id. */
 export function cleanId(text) {

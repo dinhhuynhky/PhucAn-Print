@@ -13,3 +13,7 @@
 // pubkey_hex: 04 X Y, 130 digits; "" = no code is accepted.
 // clean (ACTIVATION_CODE_MAX bytes, may be NULL) gets the code without spaces.
 bool activation_code_ok(const char *id, const char *code, const char *pubkey_hex, char *clean);
+
+// The same kind of signature over one edition's firmware.bin, made when the shop publishes it.
+// sha256_hex: 64 lower case digits.
+bool firmware_code_ok(const char *profile, const char *version, const char *sha256_hex, const char *code, const char *pubkey_hex);

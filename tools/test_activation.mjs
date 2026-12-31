@@ -2,7 +2,7 @@
 // own check (components/activation). Needs libmbedtls-dev: make -C host activation_host
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { checkCode, cleanId, createKey, makeCode, openKey } from '../manage/static/sign.js';
+import { checkCode, cleanId, createKey, firmwareId, makeCode, openKey } from '../manage/static/sign.js';
 
 const host = new URL('../host/activation_host', import.meta.url).pathname;
 const board = (key, id, code) => execFileSync(host, [key, id, code], { encoding: 'utf8' }).trim();
@@ -33,4 +33,16 @@ for (const bad of ['', 'PA1.', good.slice(0, -1), good + 'A', 'PA2.' + good.slic
   assert.equal(board(key.public, '3C8427AB01FF', bad), 'no', bad.slice(0, 20));
 assert.equal(board('', '3C8427AB01FF', good), 'no', 'a build without a key');
 assert.equal(board('04' + '11'.repeat(64), '3C8427AB01FF', good), 'no', 'a key that is not on the curve');
-console.log('Activation codes: 20 boards, wrong boards, keys and damaged codes passed');
+// firmware of one edition
+const sum = 'ab'.repeat(32);
+const release = await makeCode(signer, firmwareId('canon', '3.0.0-RC6', sum));
+assert(await checkCode(key.public, firmwareId('canon', '3.0.0-RC6', sum), release));
+const update = (...a) => execFileSync(host, a, { encoding: 'utf8' }).trim();
+assert.equal(update(key.public, 'canon', '3.0.0-RC6', sum, release), 'ok');
+assert.equal(update(key.public, 'hp', '3.0.0-RC6', sum, release), 'no', 'another edition');
+assert.equal(update(key.public, 'canon', '3.0.0-RC7', sum, release), 'no', 'another version');
+assert.equal(update(key.public, 'canon', '3.0.0-RC6', 'ac' + sum.slice(2), release), 'no', 'another file');
+assert.equal(update(other.public, 'canon', '3.0.0-RC6', sum, release), 'no', "another shop's key");
+assert.equal(update(key.public, 'canon', '3.0.0-RC6', sum, good), 'no', "a board's code is not a release");
+assert.equal(update(key.public, 'canon', '3.0.0-RC6', sum, ''), 'no', 'not signed');
+console.log('Activation codes: 20 boards, wrong boards, keys and damaged codes, firmware signatures passed');

@@ -17,7 +17,7 @@ static int b64(char c)
            c == '-' ? 62 : c == '_' ? 63 : -1;
 }
 
-bool activation_code_ok(const char *id, const char *code, const char *pubkey_hex, char *clean)
+static bool signed_ok(const char *message, const char *code, const char *pubkey_hex, char *clean)
 {
     char text[ACTIVATION_CODE_MAX];
     uint8_t key[65], sig[64], hash[32];
@@ -48,7 +48,7 @@ bool activation_code_ok(const char *id, const char *code, const char *pubkey_hex
                 sig[out++] = (uint8_t)(bits >> have);
         }
     }
-    if (out != sizeof(sig) || strlen(pubkey_hex) != 2 * sizeof(key) || strlen(id) != ACTIVATION_ID_LEN)
+    if (out != sizeof(sig) || strlen(pubkey_hex) != 2 * sizeof(key))
         return false;
     for (size_t i = 0; i < sizeof(key); i++) {
         int a = hex(pubkey_hex[2 * i]), b = hex(pubkey_hex[2 * i + 1]);
@@ -57,9 +57,7 @@ bool activation_code_ok(const char *id, const char *code, const char *pubkey_hex
         key[i] = (uint8_t)(a << 4 | b);
     }
 
-    char message[48];
-    int len = snprintf(message, sizeof(message), "PhucAn-Print:1:brand:%s", id);
-    if (mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const unsigned char *)message, (size_t)len, hash) != 0)
+    if (mbedtls_md(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), (const unsigned char *)message, strlen(message), hash) != 0)
         return false;
 
     mbedtls_ecp_group grp;
@@ -81,4 +79,20 @@ bool activation_code_ok(const char *id, const char *code, const char *pubkey_hex
     if (ok && clean)
         memcpy(clean, text, n + 1);
     return ok;
+}
+
+bool activation_code_ok(const char *id, const char *code, const char *pubkey_hex, char *clean)
+{
+    char message[48];
+    if (strlen(id) != ACTIVATION_ID_LEN)
+        return false;
+    snprintf(message, sizeof(message), "PhucAn-Print:1:brand:%s", id);
+    return signed_ok(message, code, pubkey_hex, clean);
+}
+
+bool firmware_code_ok(const char *profile, const char *version, const char *sha256_hex, const char *code, const char *pubkey_hex)
+{
+    char message[160];
+    int n = snprintf(message, sizeof(message), "PhucAn-Print:1:firmware:%s:%s:%s", profile, version, sha256_hex);
+    return n > 0 && (size_t)n < sizeof(message) && signed_ok(message, code, pubkey_hex, NULL);
 }

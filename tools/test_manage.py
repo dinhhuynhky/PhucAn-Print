@@ -1,9 +1,12 @@
 """The management server (manage/server.py) over HTTP: reports, sign-in, codes."""
+import hashlib
 import http.client
+import io
 import json
 import os
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 
@@ -40,7 +43,7 @@ try:
         except OSError:
             time.sleep(0.05)
     # nothing without signing in
-    for m, p in (("GET", "/api/devices"), ("GET", "/api/key"), ("GET", "/api/devices.csv"), ("POST", "/api/key"), ("POST", "/api/device"), ("POST", "/api/device/delete"), ("POST", "/api/logout")):
+    for m, p in (("GET", "/api/devices"), ("GET", "/api/key"), ("GET", "/api/devices.csv"), ("GET", "/api/releases"), ("GET", "/api/source/3.0.0-RC6"), ("POST", "/api/release"), ("POST", "/api/key"), ("POST", "/api/device"), ("POST", "/api/device/delete"), ("POST", "/api/logout")):
         assert req(m, p, {} if m == "POST" else None)[0] == 401, p
     assert req("GET", "/api/me")[1] == {"signedIn": False, "passwordSet": False}
     assert req("GET", "/../server.py")[0] == 404 and req("GET", "/data/phucan.db")[0] == 404
@@ -85,6 +88,42 @@ try:
     sheet = req("GET", "/api/devices.csv", cookie=cookie)[1].decode("utf-8-sig")
     assert "'=1+1" in sheet and "3C8427AB01FF" in sheet
     assert req("POST", "/api/device/delete", {"id": "0011223344AA"}, cookie)[0] == 200 and len(dev()) == 1
+    # updates: boards see nothing until the shop has signed and published
+    def release(version, fw=b"firmware", told=None, extra=()):
+        f = io.BytesIO()
+        with tarfile.open(fileobj=f, mode="w:gz") as t:
+            info = {"profile": "canon", "model": "lbp2900", "version": told or version, "file": "firmware.bin", "size": len(fw), "sha256": hashlib.sha256(fw).hexdigest(), "notes": "- Mới"}
+            at = "firmware/canon/lbp2900/"
+            for n, b in [("VERSION", version.encode()), ("nap.html", b"<script>go()</script>"), ("source.tar.gz", b"source"), (at + "version.json", json.dumps(info).encode()),
+                         (at + "firmware.bin", fw), (at + "bootloader.bin", b"b"), (at + "partitions.bin", b"p"), (at + "ota_data_initial.bin", b"o"), *extra]:
+                i = tarfile.TarInfo(n)
+                i.size = len(b)
+                t.addfile(i, io.BytesIO(b))
+        return subprocess.run(SRV + ["add-release"], env=env, input=f.getvalue(), capture_output=True).returncode
+
+    fw = "/firmware/canon/lbp2900/"
+    listed = lambda: req("GET", "/api/releases", cookie=cookie)[1]["releases"]
+    assert listed() == [] and req("GET", fw + "version.json")[0] == 404
+    assert release("3.0.0-RC9") == 0 and release("3.0.0-RC10") == 0
+    assert release("3.0.0-RC11", told="3.0.0-RC9") and release("../x") and release("3.0.0-RC12", extra=[("../../escape", b"x")])
+    assert [r["version"] for r in listed()] == ["3.0.0-RC10", "3.0.0-RC9"] and req("GET", fw + "version.json")[0] == 404
+    assert req("GET", "/nap", cookie=cookie)[0] == 303
+    good = {"version": "3.0.0-RC9", "sigs": {"canon": c}}
+    for bad in ({"version": "3.0.0-RC9"}, {**good, "sigs": {}}, {**good, "sigs": {"canon": "x"}}, {**good, "sigs": {"hp": c}}, {**good, "version": "../x"}, {**good, "version": None}):
+        assert req("POST", "/api/release", bad, cookie)[0] in (400, 404), bad
+    assert req("POST", "/api/release", good, cookie)[0] == 200
+    info = req("GET", fw + "version.json")[1]
+    assert (info["version"], info["sig"]) == ("3.0.0-RC9", c) and req("GET", fw + "firmware.bin")[1] == b"firmware"
+    assert release("3.0.0-RC9", b"changed"), "a published version stays as it is"
+    assert release("3.0.0-RC10", b"changed") == 0
+    for p in ("/firmware/canon/lbp2900/../../../nap.html", "/firmware/canon/lbp2900/source.tar.gz", "/firmware/canon/x/firmware.bin", "/firmware/../3.0.0-RC10/firmware.bin"):
+        assert req("GET", p)[0] == 404, p
+    assert req("GET", "/api/source/3.0.0-RC9", cookie=cookie)[1] == b"source" and req("GET", "/nap")[0] == 303
+    assert req("GET", "/nap", cookie=cookie)[1] == b"<script>go()</script>"
+    assert req("POST", "/api/release", {**good, "version": "3.0.0-RC10"}, cookie)[0] == 200 and req("GET", fw + "firmware.bin")[1] == b"changed"
+    assert req("POST", "/api/release", {"version": ""}, cookie)[0] == 200 and req("GET", fw + "version.json")[0] == 404
+    for p in ("/giay-phep", "/LICENSE.txt", "/NOTICE.txt", "/LICENSE-MIT.txt"):
+        assert req("GET", p)[0] == 200, p
     # one address cannot flood it
     assert 429 in [req("POST", "/v1/ping", {}, ip="4.4.4.4")[0] for _ in range(130)]
 
@@ -93,6 +132,6 @@ try:
     assert os.path.getsize(copy) > 4096 and os.stat(copy).st_mode & 0o077 == 0
     assert b"m\xe1\xba\xadt kh\xe1\xba\xa9u" not in open(copy, "rb").read()
     assert req("POST", "/api/logout", {}, cookie)[0] == 200 and req("GET", "/api/devices", cookie=cookie)[0] == 401
-    print("Management server: sign-in, reports, codes, limits, backup passed")
+    print("Management server: sign-in, reports, codes, updates, limits, backup passed")
 finally:
     srv.terminate()

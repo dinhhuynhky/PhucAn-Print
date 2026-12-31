@@ -2,19 +2,18 @@
 
 ## Phát hành và OTA
 
-Mạch đọc `firmware/<hãng>/<máy>/version.json` trên nhánh `main` của `dinhhuynhky/PhucAn-Print`
-35 giây sau khi có Wi-Fi, rồi 6 giờ một lần. **Đẩy bản mới hơn lên `main` là mọi mạch bật tự
-cập nhật sẽ tự nạp**, kể cả mạch của khách. In thử trên máy thật trước. Làm tính năng mới ở nhánh khác.
+Mạch lấy bản mới từ server quản lý, xem [MANAGE.md](MANAGE.md). **Bấm Phát hành trên trang quản lý là mọi mạch bật tự
+cập nhật sẽ tự nạp**, kể cả mạch của khách. In thử trên máy thật trước.
 
 1. Trong `CMakeLists.txt`, tăng `PROJECT_VER` (`X.Y.Z-RCn`, bỏ `-RCn` khi đã in đạt trên máy thật) và đặt `RELEASE_DATE`.
    Thêm mục cùng phiên bản vào `CHANGELOG.md`; thiếu mục này thì không đóng gói được.
 2. `pio run -e canon`, rồi `python tools/package_firmware.py --env canon`.
-3. Nạp USB, in thử, commit cả thư mục `firmware/`.
+3. Nạp USB, in thử, commit cả thư mục `firmware/`, rồi `python3 tools/package_release.py` (MANAGE.md).
 
 Thứ tự phiên bản: `3.0.0-RC1` < `3.0.0-RC2` < `3.0.0` < `3.0.1` (`src/version_cmp.h`). Đến 29/12/2026 phiên bản
 là ngày phát hành; mạch bản cũ vẫn coi bản đánh số là mới hơn. Mạch đã lên bản đánh số không quay về bản ghi ngày.
 
-Repo phải public thì OTA mới chạy. Giao mạch cho khách phải kèm giấy phép và mã nguồn đúng bản đó.
+Giao mạch cho khách phải kèm giấy phép và mã nguồn đúng bản đó.
 
 ## Mã kích hoạt, nhận diện riêng, thống kê thiết bị
 
@@ -22,8 +21,7 @@ Xem [MANAGE.md](MANAGE.md). Để trống `ACTIVATION_PUBKEY` và `DEVICE_SERVER
 
 ## Trang nạp
 
-Mã ở `flasher/`. `npm run build` tạo `docs/index.html` cho GitHub Pages (nguồn: nhánh `main`, thư mục
-`/docs`), trang này luôn tải firmware mới nhất trong repo. `npm run offline` tạo một file HTML chứa sẵn cả 6 bản.
+Mã ở `flasher/`. `tools/package_release.py` đóng trang này vào mỗi bản, mở ở `/nap` trên server quản lý. `npm run offline` tạo một file HTML chứa sẵn cả 6 bản.
 Thêm mã máy in: sửa `flasher/models.js`.
 
 Tìm mạch đã có Wi-Fi: `flasher/lan.js` tìm trong mạng ngay trên trang (Chrome, Edge bản mới, sau khi người dùng

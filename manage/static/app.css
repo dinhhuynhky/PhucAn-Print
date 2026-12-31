@@ -32,3 +32,9 @@ dl:empty { display: none; }
   .item .ver { display: none; }
   .tools .btn { flex: 1; }
 }
+.tabs [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.release > .grow { flex: 1; }
+.release { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; }
+.release b, .release .small { display: block; }
+pre.note { margin: 0; white-space: pre-wrap; font: inherit; }
+@media (max-width: 760px) { .release > .grow { flex-basis: 100%; } }

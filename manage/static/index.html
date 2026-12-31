@@ -29,7 +29,16 @@
 </main>
 
 <main id="app" hidden>
-  <p class="note warn" id="noKey" hidden>Chưa có khóa ký nên chưa cấp được mã kích hoạt. <a href="#" id="toKey">Tạo khóa</a></p>
+  <p class="note warn" id="noKey" hidden>Chưa có khóa ký nên chưa cấp được mã kích hoạt và chưa phát được bản cập nhật. <a href="#" id="toKey">Tạo khóa</a></p>
+  <nav class="row wrap tabs"><button class="btn" id="tabBoards" aria-pressed="true">Mạch</button><button class="btn" id="tabUpdates" aria-pressed="false">Bản cập nhật</button><a class="btn ghost" id="flash" href="/nap" target="_blank">Trang nạp mạch</a></nav>
+  <section id="updates" class="stack" hidden>
+    <p class="muted">Mạch hỏi bản mới lúc mới bật và 6 giờ một lần, chỉ cài bản đang phát và có chữ ký của anh. Mạch không lùi về bản cũ hơn.</p>
+    <p class="note err" id="rErr" role="alert" hidden></p>
+    <ul class="rows" id="releases"></ul>
+    <p class="muted" id="noReleases" hidden>Chưa có bản nào trên server.</p>
+    <p class="muted small foot">Khách nhận mạch có quyền xin mã nguồn đúng phiên bản của họ (GPL-3.0). Bấm <b>Mã nguồn</b> để tải tệp gửi khách. Trang cho khách xem: <a href="/giay-phep">Giấy phép</a>.</p>
+  </section>
+  <div id="boards" class="stack">
   <section class="tiles" id="tiles" aria-label="Tổng quan"></section>
   <div class="row wrap tools">
     <input class="input grow" id="find" type="search" placeholder="Tìm mã máy, ghi chú, phiên bản" aria-label="Tìm mạch">
@@ -45,7 +54,16 @@
   <ul class="rows" id="list"></ul>
   <p class="muted" id="none" hidden></p>
   <p class="muted small foot">Mạch báo về mỗi giờ, nên quá 2 giờ 15 phút không thấy thì tính là mất liên lạc. Chỉ thấy được mạch đã vào Internet và được cho phép gửi số liệu. Số trang do mạch đếm từ bản 3.0.0-RC4. <a href="/api/devices.csv" download>Tải danh sách (CSV)</a> · <a href="#" id="openKey">Khóa ký</a></p>
+  </div>
 </main>
+
+<dialog id="release"><form method="dialog">
+  <h2 id="rTitle"></h2>
+  <p id="rText"></p>
+  <pre class="note" id="rNotes"></pre>
+  <p class="note err" id="rSignErr" role="alert" hidden></p>
+  <div class="row"><button class="btn primary" type="button" id="rGo">Phát hành</button><button class="btn ghost" value="close">Đóng</button></div>
+</form></dialog>
 
 <dialog id="device"><form method="dialog">
   <h2 id="dTitle"></h2>
@@ -67,12 +85,12 @@
 </form></dialog>
 
 <dialog id="key"><form method="dialog">
-  <h2>Khóa ký mã kích hoạt</h2>
+  <h2>Khóa ký mã kích hoạt và bản cập nhật</h2>
   <div id="kNone" class="stack">
     <p>Khóa được tạo ngay trong trình duyệt này. Server chỉ giữ bản đã mã hóa bằng <b>câu mật khẩu ký</b> của anh, không đọc được khóa.</p>
     <label class="field"><span class="label">Câu mật khẩu ký (ít nhất 12 ký tự)</span><input class="input" id="k1" type="password" autocomplete="off"></label>
     <label class="field"><span class="label">Nhập lại</span><input class="input" id="k2" type="password" autocomplete="off"></label>
-    <p class="note warn">Quên câu này hoặc mất khóa thì không cấp được mã mới cho các mạch đã bán. Tạo xong hãy cất tệp sao lưu ở nơi khác.</p>
+    <p class="note warn">Quên câu này hoặc mất khóa thì không cấp được mã mới và không cập nhật từ xa được cho các mạch đã bán. Tạo xong hãy cất tệp sao lưu ở nơi khác.</p>
     <div class="row wrap"><button class="btn primary" type="button" id="kMake">Tạo khóa</button>
       <label class="btn">Nhập từ tệp sao lưu<input type="file" id="kFile" accept=".json" hidden></label></div>
   </div>

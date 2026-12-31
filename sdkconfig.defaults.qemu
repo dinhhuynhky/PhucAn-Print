@@ -11,3 +11,6 @@ CONFIG_PRINTER_DRIVER="canon-mg2500"
 CONFIG_ESP_SYSTEM_ALLOW_RTC_FAST_MEM_AS_HEAP=n
 # no PSRAM in QEMU: mbedtls would find no memory at all
 CONFIG_MBEDTLS_DEFAULT_MEM_ALLOC=y
+
+# QEMU's SHA engine crashes the emulator on long inputs (an update being written)
+CONFIG_MBEDTLS_HARDWARE_SHA=n

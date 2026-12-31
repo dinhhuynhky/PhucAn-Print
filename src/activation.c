@@ -22,6 +22,7 @@ bool activation_active(void) { return s_active; }
 
 // Checking a signature takes more stack than a web server thread has left.
 typedef struct {
+    const char *profile, *version, *sha256;     // a firmware's; NULL: this board's code
     const char *code;
     char *clean;
     bool ok;
@@ -31,19 +32,34 @@ typedef struct {
 static void check_task(void *arg)
 {
     check_t *c = arg;
-    c->ok = activation_code_ok(s_id, c->code, ACTIVATION_PUBKEY, c->clean);
+    c->ok = c->profile ? firmware_code_ok(c->profile, c->version, c->sha256, c->code, ACTIVATION_PUBKEY)
+                       : activation_code_ok(s_id, c->code, ACTIVATION_PUBKEY, c->clean);
     ESP_LOGI(TAG, "checked, %u bytes of stack left", (unsigned)uxTaskGetStackHighWaterMark(NULL));
     xTaskNotifyGive(c->caller);
     vTaskDelete(NULL);
 }
 
-static bool check(const char *code, char *clean)
+static bool run(check_t *c)
 {
-    check_t c = {.code = code, .clean = clean, .caller = xTaskGetCurrentTaskHandle()};
-    if (xTaskCreate(check_task, "activation", CHECK_STACK, &c, 3, NULL) != pdPASS)
+    c->caller = xTaskGetCurrentTaskHandle();
+    if (xTaskCreate(check_task, "activation", CHECK_STACK, c, 3, NULL) != pdPASS)
         return false;
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-    return c.ok;
+    return c->ok;
+}
+
+static bool check(const char *code, char *clean)
+{
+    check_t c = {.code = code, .clean = clean};
+    return run(&c);
+}
+
+bool activation_firmware_ok(const char *profile, const char *version, const char *sha256, const char *code)
+{
+    if (!ACTIVATION_PUBKEY[0])
+        return true;    // a build without the shop's key takes what its HTTPS address gives
+    check_t c = {.profile = profile, .version = version, .sha256 = sha256, .code = code ? code : ""};
+    return run(&c);
 }
 
 void activation_start(void)

@@ -1,4 +1,4 @@
-import { checkCode, cleanId, createKey, makeCode, openKey, showId } from './sign.js';
+import { checkCode, cleanId, createKey, firmwareId, makeCode, openKey, showId } from './sign.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
@@ -87,11 +87,72 @@ $('logout').onclick = () => call('/api/logout', {}).finally(start);
 
 // --- the list
 async function load() {
-  const [a, b] = await Promise.all([call('/api/devices'), call('/api/key')]);
+  const [a, b, c] = await Promise.all([call('/api/devices'), call('/api/key'), call('/api/releases')]);
   ({ devices, now } = a);
   key = b.key;
   $('noKey').hidden = !!key;
   draw();
+  drawReleases(c.releases);
+}
+
+// --- updates for the boards
+for (const [tab, box] of [['tabBoards', 'boards'], ['tabUpdates', 'updates']])
+  $(tab).onclick = () => {
+    for (const [t, b] of [['tabBoards', 'boards'], ['tabUpdates', 'updates']]) {
+      $(b).hidden = b !== box;
+      $(t).setAttribute('aria-pressed', String(b === box));
+    }
+  };
+function drawReleases(releases) {
+  $('flash').hidden = !releases.some((r) => r.live);
+  $('noReleases').hidden = !!releases.length;
+  $('releases').hidden = !releases.length;
+  $('releases').replaceChildren(
+    ...releases.map((r) => {
+      const li = el('li', 'release');
+      const name = el('span', 'grow');
+      name.append(el('b', '', r.version), el('span', 'muted small', `${r.released} · ${Object.keys(r.editions).length} bản cho các loại máy in`));
+      const state = r.live ? el('span', 'pill ok', 'Đang phát') : el('span', 'pill', r.published ? 'Đã phát trước đây' : 'Chưa phát');
+      const act = el('button', 'btn' + (r.live || r.published ? '' : ' primary'), r.live ? 'Ngừng phát' : 'Phát hành');
+      act.onclick = () => askRelease(r);
+      const source = Object.assign(el('a', 'btn ghost', 'Mã nguồn'), { href: `/api/source/${r.version}` });
+      li.append(name, state, source, act);
+      return li;
+    }),
+  );
+}
+function askRelease(r) {
+  error('rSignErr');
+  $('rTitle').textContent = r.live ? `Ngừng phát ${r.version}?` : `Phát hành ${r.version}?`;
+  $('rText').textContent = r.live
+    ? 'Mạch sẽ không thấy bản cập nhật nào nữa. Mạch đã lên bản này thì giữ nguyên.'
+    : 'Mọi mạch bật tự cập nhật, kể cả mạch của khách, sẽ tự cài trong vòng 6 giờ. Anh cần câu mật khẩu ký.';
+  $('rNotes').textContent = r.notes;
+  $('rNotes').hidden = r.live || !r.notes;
+  $('rGo').textContent = r.live ? 'Ngừng phát' : 'Phát hành';
+  $('rGo').onclick = async () => {
+    error('rSignErr');
+    try {
+      if (r.live) await call('/api/release', { version: '' });
+      else {
+        if (!key) return showKey();
+        if (!signer && !(await unlock())) return;
+        const sigs = {};
+        for (const [profile, sum] of Object.entries(r.editions)) {
+          const id = firmwareId(profile, r.version, sum);
+          sigs[profile] = await makeCode(signer, id);
+          if (!(await checkCode(key.public, id, sigs[profile]))) throw new Error('Chữ ký vừa tạo không khớp khóa công khai.');
+        }
+        await call('/api/release', { version: r.version, sigs });
+      }
+      $('release').close();
+      await load();
+      toast(r.live ? 'Đã ngừng phát' : 'Đã phát hành');
+    } catch (e) {
+      error('rSignErr', e.message);
+    }
+  };
+  $('release').showModal();
 }
 function draw() {
   const seen = devices.filter((d) => d.last_seen);

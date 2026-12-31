@@ -13,6 +13,7 @@
 #include "activation.h"
 #include "canon_bjl.h"
 #include "device_report.h"
+#include "cloud_update.h"
 #include "shop_brand.h"
 #include "nvs_flash.h"
 #include "debug.h"
@@ -119,7 +120,7 @@ static void scan_close(void *ctx)
 
 static bool http_handler(void *ctx, airprint_http_t *h, const char *method, const char *path)
 {
-    return shop_brand_http(h, method, path) || device_report_http(h, method, path) ||
+    return shop_brand_http(h, method, path) || device_report_http(h, method, path) || cloud_update_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) || webui_http(h, method, path);
 }
 

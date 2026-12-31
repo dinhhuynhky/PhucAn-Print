@@ -2,6 +2,6 @@
   "name": "phucan-flasher",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build.mjs", "offline": "node build.mjs ../PhucAn-Print-Nap-Firmware.html" },
+  "scripts": { "offline": "node build.mjs ../PhucAn-Print-Nap-Firmware.html" },
   "devDependencies": { "esbuild": "0.28.2", "esptool-js": "0.8.0" }
 }

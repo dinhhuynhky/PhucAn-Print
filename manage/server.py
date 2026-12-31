@@ -6,11 +6,13 @@ many pages they have printed, and activation codes. Only the standard library.
   server.py serve [--host 127.0.0.1] [--port 8787] [--ip-header CF-Connecting-IP]
   server.py setup-code     a new one-time code to set the password (also: forgotten password)
   server.py backup FILE    a copy of the database, safe while it runs
+  server.py add-release    read a release (tools/package_release.py) from stdin; it waits for "Phát hành" on the page
 
 Data: $PHUCAN_DATA (default: ./data next to this file). Put HTTPS in front (tunnel or proxy).
-Boards call only POST /v1/ping. docs/MANAGE.md has the rest.
+Boards call only POST /v1/ping and GET /firmware/. docs/MANAGE.md has the rest.
 """
 import argparse
+import base64
 import csv
 import hashlib
 import hmac
@@ -19,8 +21,11 @@ import json
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import sys
+import tarfile
+import tempfile
 import threading
 import time
 from collections import defaultdict, deque
@@ -44,6 +49,9 @@ CREATE TABLE IF NOT EXISTS device (
   note TEXT NOT NULL DEFAULT '',
   code TEXT NOT NULL DEFAULT '', code_at INTEGER
 );
+CREATE TABLE IF NOT EXISTS release (   -- published at least once; the files are in data/releases
+  version TEXT PRIMARY KEY, at INTEGER NOT NULL, sigs TEXT NOT NULL, live INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS setting (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS session (token TEXT PRIMARY KEY, until INTEGER NOT NULL);
 """
@@ -55,12 +63,21 @@ STATIC = {
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/design.css": ("design.css", "text/css; charset=utf-8"),
     "/logo.svg": ("phucan-logo-P.svg", "image/svg+xml"),
+    "/giay-phep": ("giay-phep.html", "text/html; charset=utf-8"),
+    "/LICENSE.txt": ("LICENSE", "text/plain; charset=utf-8"),
+    "/NOTICE.txt": ("NOTICE.md", "text/plain; charset=utf-8"),
+    "/LICENSE-MIT.txt": ("LICENSE.upstream-MIT", "text/plain; charset=utf-8"),
 }
+CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+# What a board or the flashing page may fetch of a release
+FIRMWARE = re.compile(r"/firmware/([a-z0-9-]{1,32}/[a-z0-9-]{1,32})/(version\.json|firmware\.bin|bootloader\.bin|partitions\.bin|ota_data_initial\.bin)")
+PARTS = ("version.json", "firmware.bin", "bootloader.bin", "partitions.bin", "ota_data_initial.bin")
+VERSION = re.compile(r"[0-9]{1,4}(\.[0-9]{1,4}){2}(-RC[0-9]{1,3})?")
 
 
 def static_path(name):
     # in the repository two files live with the board's web UI; package.sh copies them
-    for d in (HERE + "/static", HERE + "/../web/src", HERE + "/../web/src/brand"):
+    for d in (HERE + "/static", HERE + "/../web/src", HERE + "/../web/src/brand", HERE + "/.."):
         if os.path.isfile(os.path.join(d, name)):
             return os.path.join(d, name)
     raise FileNotFoundError(name)
@@ -131,6 +148,106 @@ class Store:
             return o["code"]
 
 
+def newer(version):
+    """Sort key, the order of src/version_cmp.h: 3.0.0-RC9 < 3.0.0-RC10 < 3.0.0"""
+    number, _, rc = version.partition("-RC")
+    return [int(n) for n in number.split(".")] + [int(rc) if rc else 10 ** 6]
+
+
+class Releases:
+    """Folders data/releases/<version>/ with firmware/, nap.html (the flashing page) and source.tar.gz.
+    Boards see only the one that was signed and published on the page."""
+
+    def __init__(self, store, folder):
+        self.store, self.folder = store, os.path.join(folder, "releases")
+
+    def path(self, version, *name):
+        return os.path.join(self.folder, version, *name)
+
+    def editions(self, version):
+        """{"canon/lbp2900": version.json} of one release, checked against its files."""
+        out = {}
+        root = self.path(version, "firmware")
+        for brand in sorted(os.listdir(root)):
+            for model in sorted(os.listdir(os.path.join(root, brand))):
+                at = os.path.join(root, brand, model)
+                with open(at + "/version.json", encoding="utf-8") as f:
+                    info = json.load(f)
+                with open(at + "/firmware.bin", "rb") as f:
+                    data = f.read()
+                if info["version"] != version or info["file"] != "firmware.bin" or info["size"] != len(data) or \
+                        info["sha256"] != hashlib.sha256(data).hexdigest() or not PING["profile"].fullmatch(info["profile"]) or \
+                        not all(os.path.isfile(os.path.join(at, p)) for p in PARTS):
+                    raise ValueError("%s/%s does not match its version.json" % (brand, model))
+                out[brand + "/" + model] = info
+        if not out:
+            raise ValueError("no firmware in this release")
+        return out
+
+    def add(self, stream):
+        """One release from a .tar.gz; an already published version is never replaced."""
+        os.makedirs(self.folder, mode=0o700, exist_ok=True)
+        tmp = tempfile.mkdtemp(dir=self.folder, prefix=".new-")
+        try:
+            with tarfile.open(fileobj=stream, mode="r|gz") as t:
+                t.extractall(tmp, filter="data")
+            with open(tmp + "/VERSION", encoding="ascii") as f:
+                version = f.read().strip()
+            if not VERSION.fullmatch(version):
+                raise ValueError("not a version: " + version)
+            if any(not os.path.isfile(tmp + "/" + n) for n in ("nap.html", "source.tar.gz")):
+                raise ValueError("nap.html or source.tar.gz is missing")
+            if self.store.run("SELECT 1 FROM release WHERE version=?", version):
+                raise ValueError(version + " has been published before: give the change a new version")
+            old = self.path(version)
+            keep = tempfile.mkdtemp(dir=self.folder, prefix=".old-")
+            if os.path.isdir(old):
+                os.rename(old, keep + "/r")
+            os.rename(tmp, old)
+            try:
+                self.editions(version)
+            except Exception:
+                os.rename(old, tmp)
+                if os.path.isdir(keep + "/r"):
+                    os.rename(keep + "/r", old)
+                raise
+            finally:
+                shutil.rmtree(keep, ignore_errors=True)
+            return version
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def versions(self):
+        try:
+            return [v for v in os.listdir(self.folder) if VERSION.fullmatch(v)]
+        except FileNotFoundError:
+            return []
+
+    def live(self):
+        """(version, {profile: signature}) that boards get, or (None, {})."""
+        r = self.store.run("SELECT version, sigs FROM release WHERE live=1")
+        return (r[0][0], json.loads(r[0][1])) if r else (None, {})
+
+    def list(self):
+        made = {r["version"]: r for r in self.store.run("SELECT version, at, live FROM release")}
+        out = []
+        for v in self.versions():
+            e = self.editions(v)
+            first = next(iter(e.values()))
+            out.append({"version": v, "released": first.get("released", ""), "notes": first.get("notes", ""),
+                        "editions": {i["profile"]: i["sha256"] for i in e.values()},
+                        "published": made[v]["at"] if v in made else None, "live": bool(v in made and made[v]["live"]),
+                        "added": int(os.path.getmtime(self.path(v)))})
+        return sorted(out, key=lambda r: newer(r["version"]), reverse=True)
+
+    def publish(self, version, sigs):
+        with self.store.lock:
+            self.store.run("UPDATE release SET live=0")
+            if version:
+                self.store.run("INSERT INTO release VALUES (?,?,?,1) ON CONFLICT(version) DO UPDATE SET sigs=excluded.sigs, live=1",
+                               version, int(time.time()), json.dumps(sigs))
+
+
 class Limit:
     """At most `most` events per key in `seconds`."""
 
@@ -174,6 +291,7 @@ class Handler(BaseHTTPRequestHandler):
     sys_version = ""
     timeout = 20            # a client that stops halfway
     store = None
+    releases = None
     ip_header = ""
     secure = True
     pings, wrong, wrong_all = Limit(120, 60), Limit(6, 900), Limit(60, 900)
@@ -182,18 +300,29 @@ class Handler(BaseHTTPRequestHandler):
         pass                # no addresses kept
 
     # --- answers
-    def send(self, status, body, kind="application/json", extra=()):
+    def send(self, status, body, kind="application/json", extra=(), csp=CSP):
         if not isinstance(body, bytes):
             body = json.dumps(body, ensure_ascii=False).encode()
         self.send_response(status)
         for k, v in (("Content-Type", kind), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"),
                      ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
-                     ("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
+                     ("Content-Security-Policy", csp),
                      *extra):
             self.send_header(k, v)
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
+
+    def send_file(self, path, kind, extra=()):
+        with open(path, "rb") as f:
+            self.send_response(200)
+            # no-store also keeps the tunnel's cache from mixing two releases
+            for k, v in (("Content-Type", kind), ("Content-Length", str(os.fstat(f.fileno()).st_size)), ("Cache-Control", "no-store"),
+                         ("X-Content-Type-Options", "nosniff"), *extra):
+                self.send_header(k, v)
+            self.end_headers()
+            if self.command != "HEAD":
+                shutil.copyfileobj(f, self.wfile, 65536)
 
     def fail(self, status, message):
         self.send(status, {"message": message})
@@ -234,10 +363,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, f.read(), kind)
         if path == "/api/me":
             return self.send(200, {"signedIn": self.signed_in(), "passwordSet": self.store.get("password") is not None})
-        if path not in ("/api/devices", "/api/key", "/api/devices.csv"):
+        m = FIRMWARE.fullmatch(path)
+        if m:
+            return self.firmware(*m.groups())
+        if path == "/nap":
+            return self.flash_page()
+        source = re.fullmatch(r"/api/source/(%s)" % VERSION.pattern, path)
+        if not source and path not in ("/api/devices", "/api/key", "/api/devices.csv", "/api/releases"):
             return self.fail(404, "Không có trang này.")
         if not self.signed_in():
             return self.fail(401, "Cần đăng nhập.")
+        if source:
+            v = source.group(1)
+            if v not in self.releases.versions():
+                return self.fail(404, "Không có bản này.")
+            return self.send_file(self.releases.path(v, "source.tar.gz"), "application/gzip",
+                                  [("Content-Disposition", 'attachment; filename="phucan-print-%s-ma-nguon.tar.gz"' % v)])
+        if path == "/api/releases":
+            return self.send(200, {"releases": self.releases.list()})
         if path == "/api/key":
             key = self.store.get("key")
             return self.send(200, {"key": json.loads(key) if key else None})
@@ -272,7 +415,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.login()
         if path == "/api/setup":
             return self.set_password()
-        actions = {"/api/logout": self.logout, "/api/key": self.save_key, "/api/device": self.save_device, "/api/device/delete": self.delete_device}
+        actions = {"/api/logout": self.logout, "/api/key": self.save_key, "/api/device": self.save_device, "/api/device/delete": self.delete_device,
+                   "/api/release": self.publish}
         if path not in actions:
             return self.fail(404, "Không có trang này.")
         if not self.signed_in():
@@ -297,7 +441,46 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(507, "full")
         self.send(200, {"ok": True, "code": code} if code else {"ok": True})
 
+    def firmware(self, edition, name):
+        version, sigs = self.releases.live()
+        at = version and self.releases.path(version, "firmware", *edition.split("/"), name)
+        if not at or not os.path.isfile(at):
+            return self.fail(404, "Chưa có bản nào được phát hành.")
+        if name != "version.json":
+            return self.send_file(at, "application/octet-stream")
+        with open(at, encoding="utf-8") as f:
+            info = json.load(f)
+        info["sig"] = sigs.get(info["profile"], "")
+        self.send(200, info)
+
     # --- the shop
+    def flash_page(self):
+        """The page that flashes boards over USB, for the shop: the scripts in it are exactly the release's."""
+        version = self.releases.live()[0]
+        if not self.signed_in() or not version:
+            return self.send(303, b"", "text/plain", [("Location", "/")])
+        with open(self.releases.path(version, "nap.html"), "rb") as f:
+            page = f.read()
+        scripts = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(s).digest()).decode()
+                           for s in re.findall(rb"<script>(.*?)</script>", page, re.S))
+        # http: after flashing it looks for the board in the local network
+        self.send(200, page, "text/html; charset=utf-8", csp="default-src 'none'; script-src %s; style-src 'unsafe-inline'; img-src 'self' data: http:;"
+                  " connect-src 'self' http: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" % scripts)
+
+    def publish(self, d):
+        """The signatures are made in the browser, over the hashes this server listed. version "": boards find nothing."""
+        version, sigs = text(d, "version", 32), d.get("sigs")
+        if version == "":
+            self.releases.publish("", {})
+            return self.send(200, {"ok": True})
+        if version not in self.releases.versions():
+            return self.fail(404, "Không có bản này.")
+        need = {i["profile"] for i in self.releases.editions(version).values()}
+        if not isinstance(sigs, dict) or set(sigs) != need or not all(isinstance(s, str) and CODE.fullmatch(s) for s in sigs.values()):
+            return self.fail(400, "Thiếu chữ ký.")
+        self.releases.publish(version, sigs)
+        self.send(200, {"ok": True})
+
     def too_many(self):
         # look first: only wrong answers count
         if self.wrong.full(self.ip(), add=False) or self.wrong_all.full("", add=False):
@@ -390,18 +573,23 @@ def main():
     s.add_argument("--ip-header", default="", help="header in which the tunnel or proxy puts the visitor's address")
     s.add_argument("--no-secure-cookie", action="store_true", help="only to try it over http")
     sub.add_parser("setup-code")
+    sub.add_parser("add-release")
     sub.add_parser("backup").add_argument("file")
     a = p.parse_args()
     store = Store(DATA)
     if a.do == "setup-code":
         print("/#setup=" + store.new_setup_code())
         return
+    releases = Releases(store, DATA)
+    if a.do == "add-release":
+        print("added " + releases.add(sys.stdin.buffer) + ": publish it on the page")
+        return
     if a.do == "backup":
         os.close(os.open(a.file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
         with sqlite3.connect(a.file) as out:
             store.db.backup(out)
         return
-    Handler.store, Handler.ip_header, Handler.secure = store, a.ip_header, not a.no_secure_cookie
+    Handler.store, Handler.releases, Handler.ip_header, Handler.secure = store, releases, a.ip_header, not a.no_secure_cookie
     ThreadingHTTPServer.daemon_threads = True
     ThreadingHTTPServer.request_queue_size = 64
     httpd = ThreadingHTTPServer((a.host, a.port), Handler)

@@ -80,7 +80,8 @@ def main():
     example_values = parse(EXAMPLE_FILE) if os.path.exists(EXAMPLE_FILE) else {}
     values = dict(example_values)
     values.update(parse(LOCAL_FILE))
-    if values.get("FIRMWARE_UPDATE_BASE_URL", "").endswith(".pages.dev/") and example_values.get("FIRMWARE_UPDATE_BASE_URL"):
+    # a .env copied from an older .env.example names a place that is gone
+    if re.match(r".*\.pages\.dev/$|https://raw\.githubusercontent\.com/dinhhuynhky/", values.get("FIRMWARE_UPDATE_BASE_URL", "")) and example_values.get("FIRMWARE_UPDATE_BASE_URL"):
         values["FIRMWARE_UPDATE_BASE_URL"] = example_values["FIRMWARE_UPDATE_BASE_URL"]
 
     try:
@@ -91,7 +92,7 @@ def main():
     if os.environ.get("FIRMWARE_UPDATE_BASE_URL"):
         values["FIRMWARE_UPDATE_BASE_URL"]=os.environ["FIRMWARE_UPDATE_BASE_URL"]
     update_base=values.get("FIRMWARE_UPDATE_BASE_URL", "")
-    if not update_base.startswith("https://") or not update_base.endswith("/"):
+    if not re.match(r"https://|http://10\.0\.2\.2[:/]", update_base) or not update_base.endswith("/"):
         raise SystemExit("FIRMWARE_UPDATE_BASE_URL must use HTTPS and end in / ")
     pubkey = values.get("ACTIVATION_PUBKEY", "")
     if pubkey and not re.fullmatch(r"04[0-9a-fA-F]{128}", pubkey):

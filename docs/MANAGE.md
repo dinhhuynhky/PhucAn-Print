@@ -28,6 +28,28 @@ Quên mật khẩu: tạo `setup-code` mới. Sao lưu: `server.py backup <tệp
 
 Kiểm tra: `make -C host activation_host && node tools/test_activation.mjs` (cần `libmbedtls-dev`).
 
+## Bản cập nhật cho mạch
+
+Mạch đọc `https://printservice.vitinhphucan.com/firmware/<hãng>/<máy>/version.json` 35 giây sau khi có Wi-Fi,
+rồi 6 giờ một lần. Repo riêng tư nên không còn lấy từ GitHub.
+
+1. Tăng `PROJECT_VER`, thêm mục vào `CHANGELOG.md`, build và đóng gói đủ 6 bản (`tools/package_firmware.py`), commit.
+2. `python3 tools/package_release.py ban.tar.gz`: gồm firmware, trang nạp và mã nguồn của đúng commit đó.
+3. Trên máy chủ: `docker compose exec -T app python /app/server.py add-release < ban.tar.gz`. Lúc này mạch chưa thấy gì.
+4. Mở trang quản lý, mục **Bản cập nhật**, bấm **Phát hành** và nhập câu mật khẩu ký. Từ đây mạch tự cập nhật.
+
+- Chữ ký ECDSA P-256 trên `PhucAn-Print:1:firmware:<bản>:<phiên bản>:<sha256>`, cùng khóa với mã kích hoạt. Firmware có
+  `ACTIVATION_PUBKEY` chỉ cài bản có chữ ký đúng, nên giữ tên miền hay máy chủ thôi thì chưa đẩy được firmware lạ.
+- **Mất khóa ký thì mạch đã bán không cập nhật từ xa được nữa**, phải nạp lại qua USB. Nạp USB không bị khóa, theo GPL-3.0.
+- Đổi tên miền: phát một bản trỏ sang tên mới trước, giữ tên cũ tới khi mọi mạch đã lên bản đó.
+- Bản đã phát không thay được tệp, muốn sửa thì tăng số phiên bản. **Ngừng phát** không kéo mạch lùi lại.
+- Trang nạp USB ở `/nap`, cần đăng nhập. Tệp firmware thì ai biết địa chỉ cũng tải được, vì mạch phải tự tải.
+
+## Giấy phép
+
+Người nhận mạch, hay tải firmware, có quyền nhận mã nguồn đúng phiên bản (GPL-3.0). Nút **Mã nguồn** ở mỗi bản cho tệp để gửi khách.
+Trang `/giay-phep` trên server và `/giay-phep.txt` trên mạch ghi giấy phép, tác giả và cách yêu cầu. Đừng xóa bản nào khỏi `data/releases` khi còn mạch dùng nó.
+
 ## Mạch gửi gì
 
 Địa chỉ server ở `DEVICE_SERVER_URL`. Để trống thì mạch không gửi và không hỏi. Có địa chỉ thì web của mạch hỏi một lần;

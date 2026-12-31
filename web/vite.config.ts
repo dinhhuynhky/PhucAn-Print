@@ -35,6 +35,17 @@ const retry: Plugin = {
   ],
 };
 
+// What GPL-3.0 and MIT ask to come with the firmware, on the board itself.
+const licenses: Plugin = {
+  name: 'phucan-licenses',
+  apply: 'build',
+  generateBundle() {
+    const read = (name: string) => readFileSync(resolve(import.meta.dirname, '..', name), 'utf8').trim();
+    const offer = 'Phúc An Print là phần mềm tự do theo GPL-3.0-or-later. Bạn có quyền nhận mã nguồn đúng phiên bản đang dùng: gọi Phúc An, 0947.353.622, 173 Lý Thái Tổ, P. Long Xuyên, An Giang.';
+    this.emitFile({ type: 'asset', fileName: 'giay-phep.txt', source: [offer, read('NOTICE.md'), read('LICENSE.upstream-MIT'), read('LICENSE')].join('\n\n' + '='.repeat(72) + '\n\n') + '\n' });
+  },
+};
+
 // Dark or light before the first paint.
 const theme: Plugin = {
   name: 'phucan-theme',
@@ -71,7 +82,7 @@ export default defineConfig(({ mode }) => {
   const page = (name: string) => resolve(import.meta.dirname, `${name}.html`);
   return {
     base: preview ? './' : '/',
-    plugins: [svelte(), theme, ...(preview ? [mock] : setup ? [inline] : [retry])],
+    plugins: [svelte(), theme, ...(preview ? [mock] : setup ? [inline] : [retry, licenses])],
     build: {
       outDir: preview ? 'preview/dist' : 'dist',
       emptyOutDir: !setup,
