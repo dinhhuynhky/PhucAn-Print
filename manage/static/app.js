@@ -7,6 +7,7 @@ const PROFILES = { canon: 'Canon LBP', pixma: 'Canon PIXMA', hp: 'HP P1006', hp_
 
 let devices = [];
 let now = 0;
+let live = { stable: {}, dev: {} }; // { profile: version } each channel gives
 let key = null;
 let signer = null; // the opened secret key, only in this page's memory
 let open = null; // the board in the dialog, {} for a typed id
@@ -88,7 +89,7 @@ $('logout').onclick = () => call('/api/logout', {}).finally(start);
 // --- the list
 async function load() {
   const [a, b, c] = await Promise.all([call('/api/devices'), call('/api/key'), call('/api/releases')]);
-  ({ devices, now } = a);
+  ({ devices, now, live } = a);
   key = b.key;
   $('noKey').hidden = !!key;
   draw();
@@ -104,36 +105,47 @@ for (const [tab, box] of [['tabBoards', 'boards'], ['tabUpdates', 'updates']])
     }
   };
 function drawReleases(releases) {
-  $('flash').hidden = !releases.some((r) => r.live);
+  $('flash').hidden = !releases.some((r) => r.stable);
   $('noReleases').hidden = !!releases.length;
   $('releases').hidden = !releases.length;
   $('releases').replaceChildren(
     ...releases.map((r) => {
       const li = el('li', 'release');
       const name = el('span', 'grow');
-      name.append(el('b', '', r.version), el('span', 'muted small', `${r.released} · ${Object.keys(r.editions).length} bản cho các loại máy in`));
-      const state = r.live ? el('span', 'pill ok', 'Đang phát') : el('span', 'pill', r.published ? 'Đã phát trước đây' : 'Chưa phát');
-      const act = el('button', 'btn' + (r.live || r.published ? '' : ' primary'), r.live ? 'Ngừng phát' : 'Phát hành');
-      act.onclick = () => askRelease(r);
+      name.append(el('b', '', r.version), el('span', 'muted small', `${r.released} · ${Object.keys(r.editions).map((p) => PROFILES[p] ?? p).join(', ')}`));
+      const state = el('span', 'row');
+      if (r.stable) state.append(el('span', 'pill ok', 'Chính thức'));
+      if (r.dev) state.append(el('span', 'pill warn', 'Dev'));
+      if (!r.stable && !r.dev) state.append(el('span', 'pill', r.published ? 'Đã ngừng' : 'Chưa phát'));
+      const acts = [['dev', 'dev']];
+      if (!r.test) acts.push(['', 'chính thức']);
+      const buttons = acts.map(([channel, name]) => {
+        const on = channel ? r.dev : r.stable;
+        const b = el('button', 'btn', on ? `Ngừng ${name}` : `Phát ${name}`);
+        b.onclick = () => askRelease(r, channel, on);
+        return b;
+      });
       const source = Object.assign(el('a', 'btn ghost', 'Mã nguồn'), { href: `/api/source/${r.version}` });
-      li.append(name, state, source, act);
+      li.append(name, state, source, ...buttons);
       return li;
     }),
   );
 }
-function askRelease(r) {
+function askRelease(r, channel, on) {
+  const where = channel ? 'cho kênh dev' : 'chính thức';
+  const boards = devices.filter((d) => d.channel).length;
   error('rSignErr');
-  $('rTitle').textContent = r.live ? `Ngừng phát ${r.version}?` : `Phát hành ${r.version}?`;
-  $('rText').textContent = r.live
-    ? 'Mạch sẽ không thấy bản cập nhật nào nữa. Mạch đã lên bản này thì giữ nguyên.'
-    : 'Mọi mạch bật tự cập nhật, kể cả mạch của khách, sẽ tự cài trong vòng 6 giờ. Anh cần câu mật khẩu ký.';
+  $('rTitle').textContent = on ? `Ngừng phát ${where} ${r.version}?` : `Phát ${where} ${r.version}?`;
+  $('rText').textContent = on
+    ? channel ? 'Mạch dev sẽ quay về bản chính thức đang phát, nếu có.' : 'Mạch sẽ không thấy bản này nữa. Mạch đã cài rồi thì giữ nguyên.'
+    : channel ? `Chỉ mạch ở kênh dev nhận bản này, hiện có ${boards} mạch. Anh cần câu mật khẩu ký.` : 'Mọi mạch bật tự cập nhật, kể cả mạch của khách, sẽ tự cài trong vòng 6 giờ. Anh cần câu mật khẩu ký.';
   $('rNotes').textContent = r.notes;
-  $('rNotes').hidden = r.live || !r.notes;
-  $('rGo').textContent = r.live ? 'Ngừng phát' : 'Phát hành';
+  $('rNotes').hidden = on || !r.notes;
+  $('rGo').textContent = on ? 'Ngừng phát' : 'Phát hành';
   $('rGo').onclick = async () => {
     error('rSignErr');
     try {
-      if (r.live) await call('/api/release', { version: '' });
+      if (on) await call('/api/release', { version: r.version, channel, stop: true });
       else {
         if (!key) return showKey();
         if (!signer && !(await unlock())) return;
@@ -143,11 +155,11 @@ function askRelease(r) {
           sigs[profile] = await makeCode(signer, id);
           if (!(await checkCode(key.public, id, sigs[profile]))) throw new Error('Chữ ký vừa tạo không khớp khóa công khai.');
         }
-        await call('/api/release', { version: r.version, sigs });
+        await call('/api/release', { version: r.version, channel, sigs });
       }
       $('release').close();
       await load();
-      toast(r.live ? 'Đã ngừng phát' : 'Đã phát hành');
+      toast(on ? 'Đã ngừng phát' : 'Đã phát hành');
     } catch (e) {
       error('rSignErr', e.message);
     }
@@ -174,7 +186,7 @@ function draw() {
   const rows = devices.filter(
     (d) =>
       (!q || `${d.note} ${d.version} ${PROFILES[d.profile] ?? d.profile}`.toLowerCase().includes(q) || (plain && d.id.toLowerCase().includes(plain))) &&
-      (!show || { on: online(d), off: d.last_seen && !online(d), active: d.code, free: !d.code }[show]),
+      (!show || { on: online(d), off: d.last_seen && !online(d), active: d.code, free: !d.code, dev: d.channel }[show]),
   );
   $('list').hidden = !rows.length;
   $('none').hidden = !!rows.length;
@@ -187,7 +199,7 @@ function draw() {
       const state = el('span');
       state.append(online(d) ? el('span', 'pill ok', 'Online') : d.last_seen ? el('span', 'pill warn', 'Mất liên lạc') : el('span', 'pill', 'Chưa vào mạng'));
       const ver = el('span', 'ver');
-      ver.append(el('span', '', d.version || '—'), el('span', 'muted small', PROFILES[d.profile] ?? d.profile));
+      ver.append(el('span', '', d.version || '—'), el('span', 'muted small', (PROFILES[d.profile] ?? d.profile) + (d.channel ? ' · dev' : '')));
       const pages = el('span', 'pages');
       pages.append(el('b', '', `${num(d.pages)} trang`), el('span', 'muted small', d.last_seen ? ago(d.last_seen) : ''));
       b.append(name, state, ver, el('span', 'small ' + (d.code ? '' : 'muted'), d.code ? 'Đã cấp mã' : 'Chưa cấp mã'), pages);
@@ -214,12 +226,38 @@ function edit(d) {
   $('dCodeHint').textContent = 'Mạch có gửi số liệu sẽ tự nhận mã ở lần báo tới. Mạch không gửi thì khách dán mã này vào trang của mạch.';
   $('dMake').hidden = !!d.code;
   $('dSave').hidden = $('dDelete').hidden = !d.id;
+  $('dUpdate').hidden = !d.last_seen;
+  $('dChannel').value = d.channel ?? '';
+  editions(d);
   const facts = d.last_seen
     ? [['Bản nạp', PROFILES[d.profile] ?? d.profile], ['Phiên bản', d.version], ['Số trang', num(d.pages)], ['Thấy lần đầu', day(d.first_seen)], ['Gần nhất', `${day(d.last_seen)} (${ago(d.last_seen)})`], ['Số lần cài từ đầu', d.installs]]
     : [];
   $('dFacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', String(v))]));
   if (!$('device').open) $('device').showModal();
 }
+/** The editions this channel can give; the board's own one first. */
+function editions(d) {
+  const got = live[$('dChannel').value || 'stable'];
+  $('dEdition').replaceChildren(...[d.profile, ...Object.keys(got).filter((p) => p !== d.profile)].map((p) => new Option(`${PROFILES[p] ?? p} · ${got[p] ?? 'chưa có bản'}`, p)));
+  $('dEdition').value = d.want && d.want in got ? d.want : d.profile;
+  const target = got[$('dEdition').value];
+  $('dUpdateHint').textContent =
+    d.want || (d.channel && target && target !== d.version)
+      ? `Đang chờ mạch chuyển sang ${target ?? 'bản mới'}. Muốn nhanh, bấm Kiểm tra bản mới trên trang của mạch.`
+      : 'Mạch nhận lệnh ở lần báo tới: tối đa 1 giờ, mạch dev 10 phút. Mạch phải bật tự cập nhật. Muốn nhanh, bấm Kiểm tra bản mới trên trang của mạch.';
+}
+$('dChannel').onchange = () => editions({ ...open, want: '', channel: '' });
+$('dMove').onclick = async () => {
+  error('dErr');
+  const profile = $('dEdition').value;
+  try {
+    await call('/api/device', { id: open.id, channel: $('dChannel').value, want: profile === open.profile ? '' : profile });
+    await reopen(open.id);
+    toast('Đã lưu, chờ mạch nhận');
+  } catch (e) {
+    error('dErr', e.message);
+  }
+};
 async function reopen(id) {
   await load();
   edit(devices.find((d) => d.id === id));

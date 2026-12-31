@@ -277,6 +277,7 @@ static uint16_t capt_reserve_unit(struct printer_state_s *state)
 		capt_sendrecv(CAPT_RESERVE_UNIT, magicbuf_0, ARRAY_SIZE(magicbuf_0), buf, &size);
 		if (size >= 1 && (buf[0] & 0x80)) {
 			capt_restart_required(true);
+			capt_fault("E06");
 			capt_log( "ERROR: CAPT: ReserveUnit failed (0x%02x) after error recovery — aborting\n",
 				buf[0]);
 			capt_fail("CAPT printer error");
@@ -590,6 +591,22 @@ static bool lbp2900_page_prologue(struct printer_state_s *state, const struct pa
  * Returns after the printer is back online and ready to reprint.
  * Callers should track pages_printed_before_error for reprint logic.
  */
+/* The error code (error_codes.h) of a fresh GetExtendedStatus, NULL = no fault in it.
+ * Never of a cached one: GetBasicStatus leaves the engine fields as they were. */
+static const char *capt_fault_code(const struct capt_status_s *status)
+{
+	uint16_t eng = status->xstat_eng;
+	if (eng & CAPT_ENG_JAM) return "E03";
+	if (eng & CAPT_ENG_DOOR_OPEN) return "E04";
+	if (eng & CAPT_ENG_NO_CARTRIDGE) return "E05";
+	if (eng & CAPT_ENG_SERVICE_CALL) return "E11";
+	if (eng & CAPT_ENG_ILLEGAL_CONN) return "E12";
+	if (status->xstat_cnt & CAPT_CNT_ENGINE_COMM_ERROR) return "E13";
+	if (status->xstat_cnt & (CAPT_CNT_OVERRUN | CAPT_CNT_UNDERRUN | CAPT_CNT_MISSING_EOP | CAPT_CNT_INVALID_DATA))
+		return "E14";
+	return NULL;
+}
+
 static void lbp3000_oop_recovery(struct printer_state_s *state)
 {
 	const struct capt_status_s *status;
@@ -653,6 +670,7 @@ static void lbp3000_oop_recovery(struct printer_state_s *state)
 	 * regular 120-second CAPT transport window. All USB I/O still has bounded
 	 * reads and a hard 10-minute deadline. */
 	capt_current_deadline(600000);
+	capt_fault("E02");
 
 	uint8_t pap_empty = capt_get_xstatus_only()->xstat_pap;
 	/* [Wait for user — poll loop:]
@@ -704,6 +722,7 @@ static void lbp3000_oop_recovery(struct printer_state_s *state)
 
 	capt_log( "DEBUG: CAPT: out-of-paper recovery complete, counters reset to 0\n");
 	capt_paper_out(false);
+	capt_fault(NULL);
 	/* After recovery, page counters are reset to 0.
 	 * Caller must track pages_printed_before_error to know where to resume. */
 }
@@ -764,6 +783,7 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 	unsigned idle_fault_polls = 0;
 	while (1) {
 		status = lbp2900_get_status(state->ops);
+		capt_fault(NULL);	/* said again below while it lasts, for the deadline */
 
 		/* SetJobInfo2(flag=2): send ONCE at first inter-page idle when Printed >= 1.
 		 * Spec §5, §11, §14 Rule 13: fire after StartPrint, during between-pages wait. */
@@ -834,6 +854,7 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 		if (FLAG(status, CAPT_FL_ERROR) ||
 		    FLAG(status, CAPT_FL_NOTREADY) || FLAG(status, CAPT_FL_OFFLINE)) {
 			status = capt_get_xstatus_only();
+			capt_fault(capt_fault_code(status));
 			uint16_t eng = status->xstat_eng & (CAPT_ENG_JAM | CAPT_ENG_DOOR_OPEN);
 			if (eng) {
 				usleep(100000);
@@ -842,11 +863,12 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 				if (confirmed) {
 					const char *reason = (confirmed & CAPT_ENG_JAM)
 						? "paper jam" : "door open";
-					capt_fault((confirmed & CAPT_ENG_JAM) ? "media-jam-error" : "cover-open-error");
+					capt_fault((confirmed & CAPT_ENG_JAM) ? "E03" : "E04");
 					capt_log("ERROR: CAPT: confirmed printer fault: %s (Eng=0x%04x, Bas=0x%04x)\n",
 						reason, status->xstat_eng, status->status[0]);
 					capt_fail("CAPT printer error");
 				}
+				capt_fault(NULL);
 				capt_log("WARNING: CAPT: transient engine status Eng=0x%04x ignored\n", eng);
 			}
 		}
@@ -863,8 +885,8 @@ static bool lbp2900_page_epilogue(struct printer_state_s *state, const struct pa
 				capt_log("WARNING: CAPT: paper-out unconfirmed page=%u Basic=%04x Flags=%04x Cnt=%02x Pap=%02x Eng=%04x Printed=%u\n",
 					pipage, status->status[0], status->status[1], status->xstat_cnt,
 					status->xstat_pap, status->xstat_eng, status->page_completed);
-				if (status->xstat_eng & CAPT_ENG_NO_CARTRIDGE)
-					capt_fault("marker-supply-empty-error");
+				const char *code = capt_fault_code(status);
+				capt_fault(code ? code : "E15");
 				return false;
 			}
 		} else {
@@ -897,6 +919,8 @@ static void lbp2900_job_epilogue(struct printer_state_s *state)
             // The driver's error handler aborts the known job and verifies ReleaseUnit.
             capt_log("WARNING: CAPT: stalled drain job=%u printed=%u target=%u\n",
                      job, completed, final_page);
+            const char *code = capt_fault_code(status);
+            capt_fault(code ? code : "E15");
             capt_fail("CAPT page count stopped progressing");
         }
         if ((++polls % 50) == 0)

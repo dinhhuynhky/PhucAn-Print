@@ -64,7 +64,7 @@ try:
 
     # boards
     dev = lambda: req("GET", "/api/devices", cookie=cookie)[1]["devices"]
-    assert ping() == (200, {"ok": True})
+    assert ping() == (200, {"ok": True, "channel": "stable"})
     assert ping(pages=12)[0] == 200
     d, = dev()
     assert (d["pages"], d["installs"], d["version"], d["code"]) == (12, 1, "3.0.0-RC5", "") and "token" not in d
@@ -83,17 +83,17 @@ try:
     c = "PA1." + "A" * 86
     assert req("POST", "/api/device", {"id": "0011223344AA", "code": c, "note": " =1+1 "}, cookie)[0] == 200
     assert req("POST", "/api/device", {"id": "0011223344AA", "code": "PA1.x"}, cookie)[0] == 400
-    assert ping(id="0011223344AA") == (200, {"ok": True, "code": c})
-    assert ping() == (200, {"ok": True})
+    assert ping(id="0011223344AA") == (200, {"ok": True, "channel": "stable", "code": c})
+    assert ping() == (200, {"ok": True, "channel": "stable"})
     sheet = req("GET", "/api/devices.csv", cookie=cookie)[1].decode("utf-8-sig")
     assert "'=1+1" in sheet and "3C8427AB01FF" in sheet
     assert req("POST", "/api/device/delete", {"id": "0011223344AA"}, cookie)[0] == 200 and len(dev()) == 1
     # updates: boards see nothing until the shop has signed and published
-    def release(version, fw=b"firmware", told=None, extra=()):
+    def release(version, fw=b"firmware", told=None, extra=(), profile="canon", edition="canon/lbp2900"):
         f = io.BytesIO()
         with tarfile.open(fileobj=f, mode="w:gz") as t:
-            info = {"profile": "canon", "model": "lbp2900", "version": told or version, "file": "firmware.bin", "size": len(fw), "sha256": hashlib.sha256(fw).hexdigest(), "notes": "- Mới"}
-            at = "firmware/canon/lbp2900/"
+            info = {"profile": profile, "model": edition.split("/")[1], "version": told or version, "file": "firmware.bin", "size": len(fw), "sha256": hashlib.sha256(fw).hexdigest(), "notes": "- Mới"}
+            at = "firmware/%s/" % edition
             for n, b in [("VERSION", version.encode()), ("nap.html", b"<script>go()</script>"), ("source.tar.gz", b"source"), (at + "version.json", json.dumps(info).encode()),
                          (at + "firmware.bin", fw), (at + "bootloader.bin", b"b"), (at + "partitions.bin", b"p"), (at + "ota_data_initial.bin", b"o"), *extra]:
                 i = tarfile.TarInfo(n)
@@ -108,8 +108,8 @@ try:
     assert release("3.0.0-RC11", told="3.0.0-RC9") and release("../x") and release("3.0.0-RC12", extra=[("../../escape", b"x")])
     assert [r["version"] for r in listed()] == ["3.0.0-RC10", "3.0.0-RC9"] and req("GET", fw + "version.json")[0] == 404
     assert req("GET", "/nap", cookie=cookie)[0] == 303
-    good = {"version": "3.0.0-RC9", "sigs": {"canon": c}}
-    for bad in ({"version": "3.0.0-RC9"}, {**good, "sigs": {}}, {**good, "sigs": {"canon": "x"}}, {**good, "sigs": {"hp": c}}, {**good, "version": "../x"}, {**good, "version": None}):
+    good = {"version": "3.0.0-RC9", "channel": "", "sigs": {"canon": c}}
+    for bad in ({"version": "3.0.0-RC9"}, {"version": "3.0.0-RC9", "channel": ""}, {**good, "channel": "x"}, {**good, "sigs": {}}, {**good, "sigs": {"canon": "x"}}, {**good, "sigs": {"hp": c}}, {**good, "version": "../x"}, {**good, "version": None}):
         assert req("POST", "/api/release", bad, cookie)[0] in (400, 404), bad
     assert req("POST", "/api/release", good, cookie)[0] == 200
     info = req("GET", fw + "version.json")[1]
@@ -121,7 +121,27 @@ try:
     assert req("GET", "/api/source/3.0.0-RC9", cookie=cookie)[1] == b"source" and req("GET", "/nap")[0] == 303
     assert req("GET", "/nap", cookie=cookie)[1] == b"<script>go()</script>"
     assert req("POST", "/api/release", {**good, "version": "3.0.0-RC10"}, cookie)[0] == 200 and req("GET", fw + "firmware.bin")[1] == b"changed"
-    assert req("POST", "/api/release", {"version": ""}, cookie)[0] == 200 and req("GET", fw + "version.json")[0] == 404
+    # the dev channel: only for the boards chosen, with its own versions and editions
+    dfw = "/dev" + fw
+    see = lambda p: req("GET", p + "version.json")[1].get("version")
+    choose = lambda **k: req("POST", "/api/device", {"id": "3C8427AB01FF", **k}, cookie)[0]
+    publish = lambda v, ch, prof="canon", **k: req("POST", "/api/release", {"version": v, "channel": ch, "sigs": {prof: c}, **k}, cookie)[0]
+    assert see(dfw) == "3.0.0-RC10", "without a dev version it is the released one"
+    assert release("3.0.0-RC10-L3250.1", b"trial", profile="standard", edition="standard/generic") == 0 and release("3.0.0-RC10-Khay.2", b"tray") == 0
+    assert [r["version"] for r in listed()] == ["3.0.0-RC10-Khay.2", "3.0.0-RC10-L3250.1", "3.0.0-RC10", "3.0.0-RC9"]
+    assert publish("3.0.0-RC10-Khay.2", "") == 400, "a test version never goes to everyone"
+    assert publish("3.0.0-RC10-Khay.2", "dev") == 200 and publish("3.0.0-RC10-L3250.1", "dev", "standard") == 200
+    assert see(dfw) == "3.0.0-RC10-Khay.2" and see(fw) == "3.0.0-RC10" and req("GET", dfw + "firmware.bin")[1] == b"tray"
+    assert see("/dev/firmware/standard/generic/") == "3.0.0-RC10-L3250.1" and req("GET", "/firmware/standard/generic/version.json")[0] == 404
+    assert choose(channel="x") == 400 and choose(channel="", want="standard") == 400 and choose(channel="dev", want="hp") == 400
+    assert choose(channel="dev") == 200 and ping()[1] == {"ok": True, "channel": "dev"}
+    assert choose(channel="dev", want="standard") == 200
+    assert ping()[1] == {"ok": True, "channel": "dev", "profile": "standard", "edition": "standard/generic"}
+    assert ping(profile="standard")[1] == {"ok": True, "channel": "dev"} and ping()[1] == {"ok": True, "channel": "dev"}, "another edition is ordered once"
+    assert choose(note="x") == 200 and dev()[0]["channel"] == "dev", "a note leaves the channel"
+    assert publish("3.0.0-RC10-Khay.2", "dev", stop=True) == 200 and see(dfw) == "3.0.0-RC10"
+    assert choose(channel="") == 200 and ping()[1] == {"ok": True, "channel": "stable"}
+    assert publish("3.0.0-RC10", "", stop=True) == 200 and req("GET", fw + "version.json")[0] == 404
     for p in ("/giay-phep", "/LICENSE.txt", "/NOTICE.txt", "/LICENSE-MIT.txt"):
         assert req("GET", p)[0] == 200, p
     # one address cannot flood it
@@ -132,6 +152,6 @@ try:
     assert os.path.getsize(copy) > 4096 and os.stat(copy).st_mode & 0o077 == 0
     assert b"m\xe1\xba\xadt kh\xe1\xba\xa9u" not in open(copy, "rb").read()
     assert req("POST", "/api/logout", {}, cookie)[0] == 200 and req("GET", "/api/devices", cookie=cookie)[0] == 401
-    print("Management server: sign-in, reports, codes, updates, limits, backup passed")
+    print("Management server: sign-in, reports, codes, updates, dev channel, limits, backup passed")
 finally:
     srv.terminate()

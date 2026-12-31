@@ -2,10 +2,10 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "3.0.0-RC6",
+  "version": "3.0.0-RC8",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2341920,
-  "sha256": "cc72f44ff62a7a4c447aca224de871dbabb9d3007cfc21fb80fdb6b766daf136",
-  "notes": "- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.\n- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.\n- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.\n- Mới thử giả lập, chưa in trên LBP3300 thật."
+  "size": 2355072,
+  "sha256": "c31f56565d0717d285f579215c655a8b6b116230f3a4623d594c159c060c1ef2",
+  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
 }

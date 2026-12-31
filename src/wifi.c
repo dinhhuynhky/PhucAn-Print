@@ -2,6 +2,7 @@
 #include "brand.h"
 #include "cloud_update.h"
 #include "driver/uart.h"
+#include "error_codes.h"
 #include "esp_app_desc.h"
 #include "esp_check.h"
 #include "esp_event.h"
@@ -74,6 +75,28 @@ static char s_ssid[33], s_password[65];
 static bool s_legacy_password;
 static char s_legacy_ssid[33];
 
+static const char *volatile s_error;
+
+const char *wifi_error(void) { return s_error; }
+
+static void note_failure(int reason) {
+  const char *code = "E43";
+  if (reason == WIFI_REASON_AUTH_EXPIRE || reason == WIFI_REASON_AUTH_FAIL ||
+      reason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
+      reason == WIFI_REASON_HANDSHAKE_TIMEOUT)
+    code = "E41";
+  else if (reason == WIFI_REASON_NO_AP_FOUND ||
+           (reason >= WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY &&
+            reason <= WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD))
+    code = "E42";
+  if (s_error == code) // it retries for as long as it takes: once is enough
+    return;
+  s_error = code;
+  char detail[24];
+  snprintf(detail, sizeof(detail), "reason=%d", reason);
+  error_log_add(code, detail);
+}
+
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
   if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
     if (s_has_credentials)
@@ -87,6 +110,8 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     if (s_has_credentials && !scanning) {
       if (s_retries++ % 10 == 0)
         ESP_LOGW(TAG, "disconnected (reason %d), retrying", d->reason);
+      if (s_retries >= 3)
+        note_failure(d->reason);
       esp_wifi_connect();
     }
   } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -99,6 +124,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     }
     ESP_LOGI(TAG, "connected, IP " IPSTR, IP2STR(&e->ip_info.ip));
     s_retries = 0;
+    s_error = NULL;
     s_connected = true;
   }
 }

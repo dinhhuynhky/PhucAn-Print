@@ -29,6 +29,10 @@ bool print_job_set_printer(const usb_printer_info_t *info);
 // A driver's handshake point (printer_io_t.sync): sends what is buffered and
 // waits a while for the printer's reply to `what`; 0, or -1 if the printer is gone.
 int print_job_sync(const char *what);
+// The error code (error_codes.h) of the running job that failed: what the driver
+// told (code, NULL = nothing) and what the USB port saw. Adds to detail. NULL =
+// somebody canceled it. Call it before usb_printer_job_end.
+const char *print_job_fault(const char *code, char *detail, size_t n);
 // Test page resolution chosen in menuconfig
 int print_job_default_dpi(void);
 // Pages printed through this board since it was set up, kept in NVS. The

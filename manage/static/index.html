@@ -32,7 +32,7 @@
   <p class="note warn" id="noKey" hidden>Chưa có khóa ký nên chưa cấp được mã kích hoạt và chưa phát được bản cập nhật. <a href="#" id="toKey">Tạo khóa</a></p>
   <nav class="row wrap tabs"><button class="btn" id="tabBoards" aria-pressed="true">Mạch</button><button class="btn" id="tabUpdates" aria-pressed="false">Bản cập nhật</button><a class="btn ghost" id="flash" href="/nap" target="_blank">Trang nạp mạch</a></nav>
   <section id="updates" class="stack" hidden>
-    <p class="muted">Mạch hỏi bản mới lúc mới bật và 6 giờ một lần, chỉ cài bản đang phát và có chữ ký của anh. Mạch không lùi về bản cũ hơn.</p>
+    <p class="muted"><b>Chính thức</b>: mọi mạch bật tự cập nhật sẽ cài. <b>Dev</b>: chỉ những mạch anh chuyển sang dev ở mục Mạch. Mạch chỉ cài bản có chữ ký của anh.</p>
     <p class="note err" id="rErr" role="alert" hidden></p>
     <ul class="rows" id="releases"></ul>
     <p class="muted" id="noReleases" hidden>Chưa có bản nào trên server.</p>
@@ -48,6 +48,7 @@
       <option value="off">Mất liên lạc</option>
       <option value="active">Đã kích hoạt</option>
       <option value="free">Chưa kích hoạt</option>
+      <option value="dev">Kênh dev</option>
     </select>
     <button class="btn primary" id="newCode">Cấp mã kích hoạt</button>
   </div>
@@ -71,6 +72,10 @@
     <span class="muted small">Khách xem ở Cài đặt, Nhận diện riêng trên trang của mạch.</span></label>
   <dl id="dFacts"></dl>
   <label class="field"><span class="label">Ghi chú</span><input class="input" id="dNote" maxlength="200" placeholder="Ví dụ: LBP2900, quầy số 2"></label>
+  <div class="field" id="dUpdate"><span class="label">Bản cập nhật</span>
+    <div class="row wrap"><select class="input grow" id="dChannel" aria-label="Kênh"><option value="">Chính thức</option><option value="dev">Dev (bản thử)</option></select>
+      <select class="input grow" id="dEdition" aria-label="Loại máy in"></select><button class="btn" type="button" id="dMove">Áp dụng</button></div>
+    <span class="muted small" id="dUpdateHint"></span></div>
   <div id="dCodeBox" class="field"><span class="label">Mã kích hoạt</span><textarea class="input mono" id="dCode" readonly rows="3"></textarea>
     <span class="muted small" id="dCodeHint"></span></div>
   <p class="note err" id="dErr" role="alert" hidden></p>

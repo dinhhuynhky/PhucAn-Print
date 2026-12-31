@@ -38,3 +38,4 @@ dl:empty { display: none; }
 .release b, .release .small { display: block; }
 pre.note { margin: 0; white-space: pre-wrap; font: inherit; }
 @media (max-width: 760px) { .release > .grow { flex-basis: 100%; } }
+#dEdition { order: 1; flex-basis: 100%; }

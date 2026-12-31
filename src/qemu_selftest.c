@@ -186,6 +186,7 @@ void app_main(void)
     events_add_source("scan", scan_service_status_json, NULL);
     airprint_start(&cfg);
     events_start();
+    cloud_update_start();
     device_report_start(net_up);
     debug_server_start(NULL);
     vTaskDelay(pdMS_TO_TICKS(500));

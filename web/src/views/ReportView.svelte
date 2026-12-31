@@ -34,7 +34,7 @@
 </script>
 
 <h1>{L('Gửi số liệu', 'Usage report')}</h1>
-<p class="muted">{L('Giúp Phúc An biết mạch còn hoạt động và đã in bao nhiêu trang, để hỗ trợ và bảo hành.', 'Lets Phúc An see that the board works and how much it has printed, for support and warranty.')}</p>
+<p class="muted">{L('Giúp Phúc An biết mạch còn hoạt động và đã in bao nhiêu trang, để hỗ trợ, bảo hành và chọn bản cập nhật cho mạch.', 'Lets Phúc An see that the board works and how much it has printed, for support, warranty and choosing updates for this board.')}</p>
 
 {#if !r}
   <p class="note">{tried ? L('Bản firmware này không gửi số liệu.', 'This firmware sends no report.') : t('stConnecting')}</p>

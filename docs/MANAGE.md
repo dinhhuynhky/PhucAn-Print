@@ -36,13 +36,27 @@ rồi 6 giờ một lần. Repo riêng tư nên không còn lấy từ GitHub.
 1. Tăng `PROJECT_VER`, thêm mục vào `CHANGELOG.md`, build và đóng gói đủ 6 bản (`tools/package_firmware.py`), commit.
 2. `python3 tools/package_release.py ban.tar.gz`: gồm firmware, trang nạp và mã nguồn của đúng commit đó.
 3. Trên máy chủ: `docker compose exec -T app python /app/server.py add-release < ban.tar.gz`. Lúc này mạch chưa thấy gì.
-4. Mở trang quản lý, mục **Bản cập nhật**, bấm **Phát hành** và nhập câu mật khẩu ký. Từ đây mạch tự cập nhật.
+4. Mở trang quản lý, mục **Bản cập nhật**, bấm **Phát chính thức** và nhập câu mật khẩu ký. Từ đây mạch tự cập nhật.
+
+### Kênh dev
+
+- Mỗi mạch ở kênh **chính thức** hoặc **dev**, đổi ở mục Mạch trên trang quản lý, không cần nạp USB. Ở đó cũng đổi được loại
+  firmware (Canon LBP sang PCL, PS...). Chỉ làm được với mạch đang gửi số liệu và bật tự cập nhật.
+- Mạch nhận lệnh khi báo về: mỗi giờ, mạch dev mỗi 10 phút, hoặc ngay khi bấm **Kiểm tra bản mới** trên trang của mạch.
+- Đổi kênh thì mạch lấy đúng bản của kênh đó, kể cả số thấp hơn. Bản không chạy được thì mạch tự quay về bản trước và không thử lại bản đó.
+- Tắt Gửi số liệu thì mạch tự về kênh chính thức.
+- Mỗi loại máy in có một bản dev riêng. Loại nào chưa có bản dev thì mạch dev nhận bản chính thức.
+- Tạo bản dev: build với `-DPRINTSERVER_DEV=L3250.1` (phiên bản thành `3.0.0-RC9-L3250.1`, mỗi lần sửa tăng số cuối), rồi
+  `tools/package_firmware.py --env standard --build <thư mục build> --out <tạm>/standard/generic --notes "- Thử màu"`,
+  rồi `tools/package_release.py ban.tar.gz --from <tạm>`. Trang quản lý không cho phát bản này ra kênh chính thức.
+
+### Ghi chú
 
 - Chữ ký ECDSA P-256 trên `PhucAn-Print:1:firmware:<bản>:<phiên bản>:<sha256>`, cùng khóa với mã kích hoạt. Firmware có
   `ACTIVATION_PUBKEY` chỉ cài bản có chữ ký đúng, nên giữ tên miền hay máy chủ thôi thì chưa đẩy được firmware lạ.
 - **Mất khóa ký thì mạch đã bán không cập nhật từ xa được nữa**, phải nạp lại qua USB. Nạp USB không bị khóa, theo GPL-3.0.
 - Đổi tên miền: phát một bản trỏ sang tên mới trước, giữ tên cũ tới khi mọi mạch đã lên bản đó.
-- Bản đã phát không thay được tệp, muốn sửa thì tăng số phiên bản. **Ngừng phát** không kéo mạch lùi lại.
+- Bản đã phát không thay được tệp, muốn sửa thì tăng số phiên bản. **Ngừng chính thức** không kéo mạch lùi lại.
 - Trang nạp USB ở `/nap`, cần đăng nhập. Tệp firmware thì ai biết địa chỉ cũng tải được, vì mạch phải tự tải.
 
 ## Giấy phép

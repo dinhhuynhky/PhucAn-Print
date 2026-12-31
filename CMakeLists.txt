@@ -1,7 +1,11 @@
 cmake_minimum_required(VERSION 3.16.0)
 # Keep the release version stable when rebuilding a published profile.
 # X.Y.Z, or X.Y.Z-RCn until it has printed on a real printer.
-set(PROJECT_VER "3.0.0-RC7")
+set(PROJECT_VER "3.0.0-RC9")
+# cmake -DPRINTSERVER_DEV=L3250.1: a test build, only for the dev channel (docs/MANAGE.md)
+if(PRINTSERVER_DEV)
+  set(PROJECT_VER "${PROJECT_VER}-${PRINTSERVER_DEV}")
+endif()
 # Shown next to the version; not used to decide which one is newer.
 set(RELEASE_DATE "31/12/2026")
 add_compile_definitions(APP_RELEASE_DATE="${RELEASE_DATE}")
@@ -20,6 +24,10 @@ elseif(PRINTSERVER_PROFILE STREQUAL "thermal")
   add_compile_definitions(PRINTSERVER_PROFILE_THERMAL=1)
 elseif(NOT PRINTSERVER_PROFILE STREQUAL "all")
   message(FATAL_ERROR "Unknown PRINTSERVER_PROFILE")
+endif()
+option(CAPT_COUNTER_PROBE "Canon edition: log the page counters of an LBP2900 or LBP3300" ON)
+if(CAPT_COUNTER_PROBE AND PRINTSERVER_PROFILE STREQUAL "canon")
+  add_compile_definitions(CAPT_COUNTER_PROBE=1)
 endif()
 if(PRINTSERVER_PROFILE STREQUAL "hp" AND PRINTSERVER_HP_RAW_BRIDGE)
   add_compile_definitions(PRINTSERVER_HP_RAW_BRIDGE=1)

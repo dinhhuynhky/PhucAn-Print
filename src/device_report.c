@@ -22,6 +22,7 @@
 
 #define FIRST_S 60          // after the start: the update check comes first
 #define EVERY_S 3600
+#define EVERY_DEV_S 600     // a board on the dev channel follows the page faster
 #define RETRY_S 900         // the server did not answer
 
 typedef enum { ASK = 0, ON = 1, OFF = 2 } report_mode_t;
@@ -100,7 +101,7 @@ static bool send_report(void)
     };
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
     bool ok = false;
-    char reply[256];
+    char reply[512];
     int n = 0;
     if (c) {
         int len = (int)strlen(body);
@@ -113,11 +114,16 @@ static bool send_report(void)
         esp_http_client_cleanup(c);
     }
     free(body);
-    if (ok && n > 0 && !activation_active()) {
-        // a code the shop made for this board: it is checked like one typed in
+    if (ok && n > 0) {
         cJSON *j = cJSON_ParseWithLength(reply, (size_t)n);
+        cJSON *channel = cJSON_GetObjectItemCaseSensitive(j, "channel");
+        cJSON *profile = cJSON_GetObjectItemCaseSensitive(j, "profile");
+        cJSON *edition = cJSON_GetObjectItemCaseSensitive(j, "edition");
+        if (cJSON_IsString(channel))
+            cloud_update_target(!strcmp(channel->valuestring, "dev"), cJSON_GetStringValue(profile), cJSON_GetStringValue(edition));
+        // a code the shop made for this board: it is checked like one typed in
         cJSON *code = cJSON_GetObjectItemCaseSensitive(j, "code");
-        if (cJSON_IsString(code) && activation_enter(code->valuestring) != 0)
+        if (!activation_active() && cJSON_IsString(code) && activation_enter(code->valuestring) != 0)
             ESP_LOGW(TAG, "the server's activation code is not for this board");
         cJSON_Delete(j);
     }
@@ -142,8 +148,14 @@ static void report_task(void *arg)
         if (ok)
             s_sent_at = esp_timer_get_time();
         ESP_LOGI(TAG, "%s", ok ? "reported to the shop's server" : "the shop's server did not answer");
-        due = esp_timer_get_time() + (ok ? EVERY_S : RETRY_S) * 1000000LL;
+        due = esp_timer_get_time() + (!ok ? RETRY_S : cloud_update_dev() ? EVERY_DEV_S : EVERY_S) * 1000000LL;
     }
+}
+
+void device_report_now(void)
+{
+    if (s_task && s_mode == ON)
+        xTaskNotifyGive(s_task);
 }
 
 void device_report_start(bool (*online)(void))
@@ -175,6 +187,8 @@ bool device_report_http(airprint_http_t *h, const char *method, const char *path
             s_mode = mode;
             if (mode == ON)
                 xTaskNotifyGive(s_task);
+            else
+                cloud_update_target(false, NULL, NULL);     // the shop could not call it back from dev
         }
     }
     cJSON *j = cJSON_CreateObject();

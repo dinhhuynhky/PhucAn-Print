@@ -9,7 +9,7 @@
   import { loadDocs } from '../lib/docs.svelte';
   import { device } from '../lib/device.svelte';
   import { openPrint, pickFiles, toast } from '../lib/ui.svelte';
-  import { t } from '../lib/i18n.svelte';
+  import { t, printingLine } from '../lib/i18n.svelte';
 
   const status = $derived(printerStatus());
   const p = $derived(device.printer);
@@ -64,7 +64,7 @@
         <div class="art"><PrinterArt kind={caps.kind} dark={caps.dark} {status} /></div>
         <b class="name">{active.name}</b>
         <p class="muted">
-          {active.state === 'pending' ? t('waitingData') : t('printingPage', { n: active.pages + 1 })}
+          {active.state === 'pending' ? t('waitingData') : printingLine(active)}
         </p>
         <button class="btn danger" onclick={() => cancelPrint(active.id)}>{t('cancelJob')}</button>
       {:else if ready || !device.loaded}

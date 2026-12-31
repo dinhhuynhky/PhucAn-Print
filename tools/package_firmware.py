@@ -58,11 +58,13 @@ def main():
     p.add_argument('--env', default='esp32s3')
     p.add_argument('--model', default='')
     p.add_argument('--out', default='')
+    p.add_argument('--build', default='', help='instead of .pio/build/<env>')
+    p.add_argument('--notes', default='', help='for a dev version, which has no section in CHANGELOG.md')
     args = p.parse_args()
 
     model = args.model or DEFAULT_MODELS.get(args.env, args.env)
     brand = DEFAULT_BRANDS.get(args.env, args.env)
-    BUILD = ROOT / '.pio/build' / args.env
+    BUILD = Path(args.build) if args.build else ROOT / '.pio/build' / args.env
     OUT = Path(args.out) if args.out else (ROOT / 'firmware' / brand / model)
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -138,7 +140,7 @@ def main():
         'file': 'firmware.bin',
         'size': len(app),
         'sha256': fw_sha256,
-        'notes': changelog_notes(version, released),
+        'notes': args.notes or changelog_notes(version, released),
     }
     (OUT / 'version.json').write_text(json.dumps(version_info, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 

@@ -37,6 +37,7 @@
     profile: string;
     model: string;
     auto: boolean;
+    dev?: boolean;
     state: string;
     message: string;
     notes: string;
@@ -344,6 +345,9 @@
           <li class="line"><span class="grow muted">{t('sysOtaLatestVer')}</span><span class="ver"><b class="mono">{ota.latest || '—'}</b>{#if ota.latest && ota.latestReleased}<span class="muted small">{L('Phát hành', 'Released')} {ota.latestReleased}</span>{/if}</span></li>
         </ul>
 
+        {#if ota.dev}
+          <p class="note warn">{L('Mạch này đang nhận bản thử của Phúc An. Muốn về bản chính thức, gọi Phúc An hoặc tắt Gửi số liệu.', 'This board gets Phúc An test versions. To return to the released one, call Phúc An or turn off the usage report.')}</p>
+        {/if}
         <ul class="rows"><li><label class="line check">
           <span class="grow">{t('sysOtaAuto')}</span>
           <input

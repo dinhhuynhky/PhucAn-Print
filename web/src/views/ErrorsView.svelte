@@ -1,13 +1,19 @@
 <script lang="ts">
   import CircleCheck from '@lucide/svelte/icons/circle-check';
   import { device } from '../lib/device.svelte';
-  import { errorGuide, troubles } from '../lib/printer-status';
-  import { L, t } from '../lib/i18n.svelte';
+  import { codeName, errorGuide, readErrors, troubles, type PastError } from '../lib/printer-status';
+  import { ago, L, t } from '../lib/i18n.svelte';
   import JobRows from '../components/JobRows.svelte';
 
   const list = $derived(troubles());
   const guide = $derived(errorGuide());
   const stopped = $derived((device.printer?.jobs ?? []).filter((j) => j.state === 'aborted'));
+  let past = $state<PastError[]>([]);
+  // again whenever what is wrong changes
+  $effect(() => {
+    void [list.map((s) => s.code).join(), stopped.length, device.online];
+    void readErrors().then((e) => (past = e));
+  });
   const stepsOf = (code?: string) => guide.find((g) => g.code === code)?.steps ?? [];
 </script>
 
@@ -23,10 +29,11 @@
       {#each list as s (s.reason ?? s.text)}
         <div class="now {s.tone}">
           <h2>{s.text}{#if s.code}<span class="code">{t('errCode', { code: s.code })}</span>{/if}</h2>
-          {#if s.hint}<p>{s.hint}</p>{/if}
+          {#if s.hint && s.hint !== stepsOf(s.code)[0]}<p>{s.hint}</p>{/if}
           {#if stepsOf(s.code).length}
             <ol>{#each stepsOf(s.code) as step (step)}<li>{step}</li>{/each}</ol>
           {/if}
+          {#if s.detail}<p class="mono small raw">{L('Kỹ thuật: ', 'Technical: ')}{s.detail}</p>{/if}
         </div>
       {/each}
     {/if}
@@ -36,6 +43,25 @@
     <section>
       <h2>{L('Lệnh in bị dừng gần đây', 'Recently stopped jobs')}</h2>
       <JobRows jobs={stopped} />
+    </section>
+  {/if}
+
+  {#if past.length}
+    <section>
+      <h2>{L('Lỗi gần đây', 'Recent errors')}</h2>
+      <p class="muted small lead">{L('Từ lúc mạch bật nguồn, mới nhất ở trên. Tắt mạch thì danh sách này mất.', 'Since the board started, newest first. Cleared when the board loses power.')}</p>
+      <ul class="rows">
+        {#each past as e (e.code + e.detail)}
+          <li class="line">
+            <b class="mono id">{e.code}</b>
+            <div class="grow">
+              <span>{codeName(e.code)}</span>
+              <div class="muted small">{ago(e.ago)}{#if e.count > 1}, {L(`${e.count} lần`, `${e.count} times`)}{/if}</div>
+              {#if e.detail}<div class="mono small raw">{e.detail}</div>{/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
     </section>
   {/if}
 
@@ -112,6 +138,10 @@
   }
   .id {
     width: 40px;
+  }
+  .raw {
+    margin-top: 4px;
+    overflow-wrap: anywhere;
   }
   .lead {
     margin-bottom: 8px;

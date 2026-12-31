@@ -47,10 +47,15 @@ CREATE TABLE IF NOT EXISTS device (
   pages_before INTEGER NOT NULL DEFAULT 0, -- counted before the board was erased
   pages INTEGER NOT NULL DEFAULT 0,
   note TEXT NOT NULL DEFAULT '',
-  code TEXT NOT NULL DEFAULT '', code_at INTEGER
+  code TEXT NOT NULL DEFAULT '', code_at INTEGER,
+  channel TEXT NOT NULL DEFAULT '',      -- '' or 'dev'
+  want TEXT NOT NULL DEFAULT ''          -- another edition to install once
 );
 CREATE TABLE IF NOT EXISTS release (   -- published at least once; the files are in data/releases
-  version TEXT PRIMARY KEY, at INTEGER NOT NULL, sigs TEXT NOT NULL, live INTEGER NOT NULL
+  version TEXT PRIMARY KEY, at INTEGER NOT NULL, sigs TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS live (      -- what boards get, for each edition; channel '' = everyone, 'dev' = chosen boards
+  channel TEXT NOT NULL, profile TEXT NOT NULL, version TEXT NOT NULL, PRIMARY KEY (channel, profile)
 );
 CREATE TABLE IF NOT EXISTS setting (name TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS session (token TEXT PRIMARY KEY, until INTEGER NOT NULL);
@@ -70,9 +75,10 @@ STATIC = {
 }
 CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 # What a board or the flashing page may fetch of a release
-FIRMWARE = re.compile(r"/firmware/([a-z0-9-]{1,32}/[a-z0-9-]{1,32})/(version\.json|firmware\.bin|bootloader\.bin|partitions\.bin|ota_data_initial\.bin)")
+FIRMWARE = re.compile(r"/(dev/)?firmware/([a-z0-9-]{1,32}/[a-z0-9-]{1,32})/(version\.json|firmware\.bin|bootloader\.bin|partitions\.bin|ota_data_initial\.bin)")
 PARTS = ("version.json", "firmware.bin", "bootloader.bin", "partitions.bin", "ota_data_initial.bin")
-VERSION = re.compile(r"[0-9]{1,4}(\.[0-9]{1,4}){2}(-RC[0-9]{1,3})?")
+RELEASED = re.compile(r"[0-9]{1,4}(\.[0-9]{1,4}){2}(-RC[0-9]{1,3})?")
+VERSION = re.compile(RELEASED.pattern + r"(-[A-Za-z][A-Za-z0-9]{0,11}(\.[0-9]{1,4})?)?")   # and 3.0.0-RC9-L3250.2, only for dev
 
 
 def static_path(name):
@@ -105,6 +111,14 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        # databases of 31/12/2026
+        has = lambda table: [r["name"] for r in self.db.execute("PRAGMA table_info(%s)" % table)]
+        for column in ("channel", "want"):
+            if column not in has("device"):
+                self.db.execute("ALTER TABLE device ADD COLUMN %s TEXT NOT NULL DEFAULT ''" % column)
+        if "live" in has("release"):        # nothing had been published yet
+            self.db.execute("DROP TABLE release")
+            self.db.executescript(SCHEMA)
 
     def run(self, sql, *args):
         with self.lock:
@@ -126,7 +140,7 @@ class Store:
         return code
 
     def ping(self, d, now):
-        """A board's report. Returns its activation code, '' if it has none, None if there is no room."""
+        """A board's report. Returns its row, None if there is no room."""
         token = sha(d["token"])
         with self.lock:
             old = self.run("SELECT * FROM device WHERE id=?", d["id"])
@@ -145,13 +159,16 @@ class Store:
             self.run("UPDATE device SET token=?, installs=?, first_seen=coalesce(first_seen,?), last_seen=?, version=?,"
                      " profile=?, pages_before=?, pages=? WHERE id=?",
                      token, installs, now, now, d["version"], d["profile"], before, pages, d["id"])
-            return o["code"]
+            if o["want"] == d["profile"]:   # done: flashing another one over USB later must hold
+                self.run("UPDATE device SET want='' WHERE id=?", d["id"])
+            return self.run("SELECT * FROM device WHERE id=?", d["id"])[0]
 
 
 def newer(version):
     """Sort key, the order of src/version_cmp.h: 3.0.0-RC9 < 3.0.0-RC10 < 3.0.0"""
-    number, _, rc = version.partition("-RC")
-    return [int(n) for n in number.split(".")] + [int(rc) if rc else 10 ** 6]
+    m = re.match(r"(\d+)\.(\d+)\.(\d+)(?:-RC(\d+))?(?:-(.+))?", version)
+    tail = re.findall(r"\d+", m[5] or "")
+    return [int(m[1]), int(m[2]), int(m[3]), int(m[4] or 10 ** 6), m[5] is not None, int(tail[-1]) if tail else 0]
 
 
 class Releases:
@@ -223,29 +240,47 @@ class Releases:
         except FileNotFoundError:
             return []
 
-    def live(self):
-        """(version, {profile: signature}) that boards get, or (None, {})."""
-        r = self.store.run("SELECT version, sigs FROM release WHERE live=1")
-        return (r[0][0], json.loads(r[0][1])) if r else (None, {})
+    def live(self, channel):
+        """{profile: version} that boards on this channel get; dev falls back to the released one."""
+        rows = self.store.run("SELECT profile, version FROM live WHERE channel IN ('', ?) ORDER BY channel", channel)
+        return {r["profile"]: r["version"] for r in rows}
+
+    def find(self, channel, profile):
+        """(folder, edition, version) of what this channel has for a profile, or None."""
+        version = self.live(channel).get(profile)
+        for edition, info in (self.editions(version) if version else {}).items():
+            if info["profile"] == profile:
+                return self.path(version, "firmware", *edition.split("/")), edition, version
+
+    def signature(self, version, profile):
+        r = self.store.run("SELECT sigs FROM release WHERE version=?", version)
+        return json.loads(r[0][0]).get(profile, "") if r else ""
 
     def list(self):
-        made = {r["version"]: r for r in self.store.run("SELECT version, at, live FROM release")}
+        made = {r["version"]: r for r in self.store.run("SELECT version, at FROM release")}
+        live = defaultdict(set)
+        for r in self.store.run("SELECT channel, version FROM live"):
+            live[r["version"]].add(r["channel"])
         out = []
         for v in self.versions():
             e = self.editions(v)
             first = next(iter(e.values()))
             out.append({"version": v, "released": first.get("released", ""), "notes": first.get("notes", ""),
                         "editions": {i["profile"]: i["sha256"] for i in e.values()},
-                        "published": made[v]["at"] if v in made else None, "live": bool(v in made and made[v]["live"]),
+                        "published": made[v]["at"] if v in made else None, "stable": "" in live[v], "dev": "dev" in live[v], "test": not RELEASED.fullmatch(v),
                         "added": int(os.path.getmtime(self.path(v)))})
         return sorted(out, key=lambda r: newer(r["version"]), reverse=True)
 
-    def publish(self, version, sigs):
+    def publish(self, version, channel, sigs):
         with self.store.lock:
-            self.store.run("UPDATE release SET live=0")
-            if version:
-                self.store.run("INSERT INTO release VALUES (?,?,?,1) ON CONFLICT(version) DO UPDATE SET sigs=excluded.sigs, live=1",
-                               version, int(time.time()), json.dumps(sigs))
+            self.store.run("INSERT INTO release VALUES (?,?,?) ON CONFLICT(version) DO UPDATE SET sigs=excluded.sigs",
+                           version, int(time.time()), json.dumps(sigs))
+            for profile in sigs:
+                self.store.run("INSERT INTO live VALUES (?,?,?) ON CONFLICT(channel, profile) DO UPDATE SET version=excluded.version",
+                               channel, profile, version)
+
+    def stop(self, version, channel):
+        self.store.run("DELETE FROM live WHERE version=? AND channel=?", version, channel)
 
 
 class Limit:
@@ -385,18 +420,18 @@ class Handler(BaseHTTPRequestHandler):
             key = self.store.get("key")
             return self.send(200, {"key": json.loads(key) if key else None})
         rows = [dict(r) for r in self.store.run(
-            "SELECT id, installs, first_seen, last_seen, version, profile, pages_before+pages AS pages, note, code, code_at"
+            "SELECT id, installs, first_seen, last_seen, version, profile, pages_before+pages AS pages, note, code, code_at, channel, want"
             " FROM device ORDER BY coalesce(last_seen, code_at, 0) DESC")]
         if path == "/api/devices":
-            return self.send(200, {"now": int(time.time()), "devices": rows})
+            return self.send(200, {"now": int(time.time()), "devices": rows, "live": {c or "stable": self.releases.live(c) for c in ("", "dev")}})
         out = io.StringIO()
         w = csv.writer(out)
-        w.writerow(["Mã máy", "Ghi chú", "Bản nạp", "Phiên bản", "Số trang", "Số lần cài", "Thấy lần đầu", "Thấy gần nhất", "Kích hoạt lúc"])
+        w.writerow(["Mã máy", "Ghi chú", "Bản nạp", "Phiên bản", "Kênh", "Số trang", "Số lần cài", "Thấy lần đầu", "Thấy gần nhất", "Kích hoạt lúc"])
         day = lambda t: time.strftime("%Y-%m-%d %H:%M", time.gmtime(t + 7 * 3600)) if t else ""
         # a note that starts like a formula must stay text in Excel
         safe = lambda s: "'" + s if s[:1] in "=+-@\t\r" and s else s
         for r in rows:
-            w.writerow([r["id"], safe(r["note"]), r["profile"], r["version"], r["pages"], r["installs"],
+            w.writerow([r["id"], safe(r["note"]), r["profile"], r["version"], r["channel"] or "chính thức", r["pages"], r["installs"],
                         day(r["first_seen"]), day(r["last_seen"]), day(r["code_at"])])
         self.send(200, out.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8",
                   [("Content-Disposition", 'attachment; filename="mach-phuc-an.csv"')])
@@ -436,27 +471,38 @@ class Handler(BaseHTTPRequestHandler):
         if type(pages) is not int or not 0 <= pages <= 10 ** 8 or \
                 not all(isinstance(d.get(k), str) and r.fullmatch(d[k]) for k, r in PING.items()):
             return self.fail(400, "bad report")
-        code = self.store.ping(d, int(time.time()))
-        if code is None:
+        dev = self.store.ping(d, int(time.time()))
+        if dev is None:
             return self.fail(507, "full")
-        self.send(200, {"ok": True, "code": code} if code else {"ok": True})
+        out = {"ok": True, "channel": dev["channel"] or "stable"}
+        if dev["code"]:
+            out["code"] = dev["code"]
+        other = dev["want"] and self.releases.find(dev["channel"], dev["want"])
+        if other:
+            out.update(profile=dev["want"], edition=other[1])
+        self.send(200, out)
 
-    def firmware(self, edition, name):
-        version, sigs = self.releases.live()
-        at = version and self.releases.path(version, "firmware", *edition.split("/"), name)
-        if not at or not os.path.isfile(at):
+    def firmware(self, dev, edition, name):
+        for profile, version in self.releases.live("dev" if dev else "").items():
+            at = self.releases.path(version, "firmware", *edition.split("/"), "version.json")
+            if os.path.isfile(at):
+                with open(at, encoding="utf-8") as f:
+                    if json.load(f)["profile"] == profile:
+                        break
+        else:
             return self.fail(404, "Chưa có bản nào được phát hành.")
+        at = os.path.join(os.path.dirname(at), name)
         if name != "version.json":
             return self.send_file(at, "application/octet-stream")
         with open(at, encoding="utf-8") as f:
             info = json.load(f)
-        info["sig"] = sigs.get(info["profile"], "")
+        info["sig"] = self.releases.signature(version, info["profile"])
         self.send(200, info)
 
     # --- the shop
     def flash_page(self):
         """The page that flashes boards over USB, for the shop: the scripts in it are exactly the release's."""
-        version = self.releases.live()[0]
+        version = max(self.releases.live("").values(), key=newer, default=None)
         if not self.signed_in() or not version:
             return self.send(303, b"", "text/plain", [("Location", "/")])
         with open(self.releases.path(version, "nap.html"), "rb") as f:
@@ -468,17 +514,21 @@ class Handler(BaseHTTPRequestHandler):
                   " connect-src 'self' http: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" % scripts)
 
     def publish(self, d):
-        """The signatures are made in the browser, over the hashes this server listed. version "": boards find nothing."""
-        version, sigs = text(d, "version", 32), d.get("sigs")
-        if version == "":
-            self.releases.publish("", {})
-            return self.send(200, {"ok": True})
+        """The signatures are made in the browser, over the hashes this server listed. stop: boards no longer find it."""
+        version, channel, sigs = text(d, "version", 32), d.get("channel"), d.get("sigs")
+        if channel not in ("", "dev"):
+            return self.fail(400, "Dữ liệu không hợp lệ.")
         if version not in self.releases.versions():
             return self.fail(404, "Không có bản này.")
+        if d.get("stop") is True:
+            self.releases.stop(version, channel)
+            return self.send(200, {"ok": True})
+        if not channel and not RELEASED.fullmatch(version):
+            return self.fail(400, "Bản thử chỉ phát được cho kênh dev.")
         need = {i["profile"] for i in self.releases.editions(version).values()}
         if not isinstance(sigs, dict) or set(sigs) != need or not all(isinstance(s, str) and CODE.fullmatch(s) for s in sigs.values()):
             return self.fail(400, "Thiếu chữ ký.")
-        self.releases.publish(version, sigs)
+        self.releases.publish(version, channel, sigs)
         self.send(200, {"ok": True})
 
     def too_many(self):
@@ -548,6 +598,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def save_device(self, d):
         id_, note, code = text(d, "id", 12) or "", d.get("note"), d.get("code")
+        channel, want = d.get("channel"), d.get("want")
+        if channel not in (None, "", "dev") or (want is not None and want != "" and want not in self.releases.live(channel or "")):
+            return self.fail(400, "Kênh này chưa có bản cho loại máy in đó.")
         if not ID.fullmatch(id_) or (note is not None and text(d, "note", 200) is None) or \
                 (code is not None and not CODE.fullmatch(text(d, "code", 90) or "")):
             return self.fail(400, "Dữ liệu không hợp lệ.")
@@ -555,6 +608,8 @@ class Handler(BaseHTTPRequestHandler):
             self.store.run("INSERT OR IGNORE INTO device (id) VALUES (?)", id_)
             if note is not None:
                 self.store.run("UPDATE device SET note=? WHERE id=?", note.strip(), id_)
+            if channel is not None:
+                self.store.run("UPDATE device SET channel=?, want=? WHERE id=?", channel, want or "", id_)
             if code is not None:
                 self.store.run("UPDATE device SET code=?, code_at=? WHERE id=?", code, int(time.time()), id_)
         self.send(200, {"ok": True})
