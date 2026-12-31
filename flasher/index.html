@@ -52,7 +52,10 @@ label.check{display:flex;gap:12px;align-items:center;justify-content:space-betwe
 .track{height:8px;border-radius:4px;background:var(--surface-3);overflow:hidden}
 .track div{height:100%;border-radius:4px;background:var(--brand);transform:scaleX(var(--out));transform-origin:left;transition:transform .3s}
 #phase.ok{color:var(--ok);font-weight:600}
-#phase.err,#where.err{color:var(--err)}
+#phase.err,#where.err{color:var(--err);font-weight:600}
+.fix{display:grid;gap:12px}
+#wherefix{margin-top:8px}
+#faq h3{margin:12px 0 4px;font-size:.925rem}
 progress{position:absolute;width:1px;height:1px;opacity:0}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .acts .btn{flex:1 1 auto}
@@ -105,12 +108,13 @@ footer{padding-block:16px 32px;border-top:1px solid var(--border);color:var(--mu
       <div class="go"><button class="btn big back" type="button" data-go="1">Quay lại</button><button id="flash" class="btn primary big" type="button">Nạp firmware</button></div>
     </section>
     <section id="s3" class="step">
-      <h2>Đang nạp vào mạch</h2>
+      <h2 id="doing">Đang nạp vào mạch</h2>
       <div id="sheet" class="box">
         <p id="pct">0%</p>
         <div class="track"><div></div></div>
         <p id="phase" role="status"></p>
         <progress id="bar" max="1" value="0" aria-label="Tiến độ nạp"></progress>
+        <div id="fix" class="fix" hidden></div>
       </div>
       <details id="details" hidden><summary>Chi tiết lỗi cho kỹ thuật</summary><pre id="log"></pre></details>
       <div id="retry" class="go" hidden><button class="btn big back" type="button" data-go="2">Quay lại</button><button id="again" class="btn primary big" type="button">Nạp lại</button></div>
@@ -133,16 +137,12 @@ footer{padding-block:16px 32px;border-top:1px solid var(--border);color:var(--mu
       <p class="muted small">Dùng khi không thấy PhucAn-Print-XXXX vì mạch còn nhớ Wi-Fi cũ. Nối máy này vào cùng mạng rồi bấm tìm.</p>
       <div class="acts"><button id="scan" class="btn" type="button">Tìm trong mạng</button><button id="find" class="btn" type="button">Mạch đang cắm USB</button></div>
       <p id="where" role="status"></p>
+      <div id="wherefix" class="fix small" hidden></div>
       <ul id="boards"></ul>
       <form id="other" hidden><label class="label" for="net">Mạng khác, gõ ba số đầu</label><div class="acts"><input id="net" class="input" inputmode="decimal" placeholder="192.168.1" autocomplete="off"><button class="btn">Quét</button></div></form>
     </section>
-    <details class="box">
+    <details class="box" id="faq">
       <summary>Không thấy cổng hoặc nạp lỗi</summary>
-      <ol class="todo">
-        <li>Dùng cáp USB có truyền dữ liệu, cắm vào cổng ghi UART hoặc COM trên mạch.</li>
-        <li>Giữ nút BOOT, nhấn nhả RST, thả BOOT rồi bấm nạp lại.</li>
-        <li>Windows chưa nhận cổng thì cài driver CH343 hoặc CP210x theo chip trên mạch.</li>
-      </ol>
     </details>
   </aside>
 </main>
