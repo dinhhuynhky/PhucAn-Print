@@ -32,7 +32,7 @@ def req(method, path, body=None, cookie="", ip="1.1.1.1", kind="application/json
 
 def ping(**k):
     d = {"id": "3C8427AB01FF", "token": "a" * 32, "version": "3.0.0-RC5", "profile": "canon", "pages": 5, **k}
-    return req("POST", "/v1/ping", d, ip=k.pop("ip", "9.9.9.9"))[:2]
+    return req("POST", "/v1/ping", d, ip="9.9.9.9")[:2]
 
 
 try:
@@ -74,6 +74,19 @@ try:
         assert ping(**bad)[0] == 400, bad
     assert req("POST", "/v1/ping", raw=b"[" * 1000)[0] == 400
     assert req("POST", "/v1/ping", raw=b"{" + b" " * 2000)[0] == 413
+
+    # the finder: only boards on the visitor's public address, and only their name and LAN address
+    find = lambda ip, body={}: req("POST", "/api/find", body, ip=ip)
+    assert find("9.9.9.9")[1] == {"v6": False, "boards": []} and dev()[0]["wan"] == "", "older firmware: no address kept"
+    ping(token="b" * 32, pages=1, ip="192.168.1.17")
+    assert find("9.9.9.9")[1] == {"v6": False, "boards": [{"name": "0100", "ip": "192.168.1.17"}]}
+    assert find("8.8.4.4")[1]["boards"] == [] and find("8.8.4.4", {"ip4": "9.9.9.9"})[1]["boards"] == [], "IPv4 visitors cannot name another"
+    assert find("2405:4800::1")[1] == {"v6": True, "boards": []} and len(find("2405:4800::1", {"ip4": "9.9.9.9"})[1]["boards"]) == 1
+    assert find("2405:4800::1", {"ip4": "192.168.1.1"})[1]["boards"] == [] and find("2405:4800::1", {"ip4": 5})[1]["boards"] == []
+    for lan in ("8.8.8.8", "127.0.0.1", "0.0.0.0", "<b>", 5, "192.168.1.17/x"):
+        assert ping(token="b" * 32, pages=1, ip=lan)[0] == 200 and dev()[0]["lan"] == dev()[0]["wan"] == "", lan
+    assert [find("2405:4800:0:0:%x::1" % i)[0] for i in range(20)][-1] == 429, "one /64 is one visitor"
+    assert req("GET", "/tim")[0] == 200 and req("GET", "/tim.js")[0] == 200
 
     # codes reach the board, also when made before its first report
     key = {"kind": "phucan-print-key-1", "public": "04" + "ab" * 64, "secret": {"salt": "AAAAAAAA", "iv": "AAAAAAAA", "data": "AAAAAAAA"}}

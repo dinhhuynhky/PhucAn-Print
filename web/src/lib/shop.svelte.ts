@@ -16,7 +16,7 @@ export interface ReportState {
   server?: string;
   failed?: boolean;
   sentAgo?: number;
-  sends?: { id: string; version: string; profile: string; pages: number };
+  sends?: { id: string; version: string; profile: string; pages: number; ip?: string };
 }
 
 export const shop = $state({ brand: null as BrandState | null, report: null as ReportState | null });

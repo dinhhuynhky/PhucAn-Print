@@ -230,7 +230,7 @@ function edit(d) {
   $('dChannel').value = d.channel ?? '';
   editions(d);
   const facts = d.last_seen
-    ? [['Bản nạp', PROFILES[d.profile] ?? d.profile], ['Phiên bản', d.version], ['Số trang', num(d.pages)], ['Thấy lần đầu', day(d.first_seen)], ['Gần nhất', `${day(d.last_seen)} (${ago(d.last_seen)})`], ['Số lần cài từ đầu', d.installs]]
+    ? [['Bản nạp', PROFILES[d.profile] ?? d.profile], ['Phiên bản', d.version], ['Số trang', num(d.pages)], ['Thấy lần đầu', day(d.first_seen)], ['Gần nhất', `${day(d.last_seen)} (${ago(d.last_seen)})`], ['Số lần cài từ đầu', d.installs], ['MAC', d.id.match(/../g).join(':')], ...(d.lan ? [['IP trong mạng', d.lan], ['IP mạng ngoài', d.wan]] : [])]
     : [];
   $('dFacts').replaceChildren(...facts.flatMap(([k, v]) => [el('dt', '', k), el('dd', '', String(v))]));
   if (!$('device').open) $('device').showModal();

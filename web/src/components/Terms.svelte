@@ -12,8 +12,15 @@
     <li>
       <b>{L('Số liệu gửi về Phúc An', 'What is sent to Phúc An')}</b>
       {L(
-        'Mỗi giờ mạch gửi: mã máy, phiên bản, loại máy in, số trang đã in và một chuỗi ngẫu nhiên để nhận ra mạch cài lại từ đầu. Dùng để hỗ trợ, bảo hành và chọn bản cập nhật. Không gửi tên tệp, nội dung in, tên Wi-Fi hay vị trí.',
-        'Every hour the board sends its number, version, printer type, pages printed and a random text that tells a fresh install. It is used for support, warranty and choosing updates. No file names, contents, Wi-Fi name or location.',
+        'Mỗi giờ mạch gửi: mã máy (cũng là địa chỉ MAC của mạch), phiên bản, loại máy in, số trang đã in, địa chỉ IP trong mạng và một chuỗi ngẫu nhiên để nhận ra mạch cài lại từ đầu. Server ghi thêm địa chỉ IP mạng ngoài. Dùng để hỗ trợ, bảo hành và chọn bản cập nhật. Không gửi tên tệp, nội dung in hay tên Wi-Fi.',
+        'Every hour the board sends its number (also its MAC address), version, printer type, pages printed, its IP address on the network and a random text that tells a fresh install. The server also notes the public IP address. It is used for support, warranty and choosing updates. No file names, contents or Wi-Fi name.',
+      )}
+    </li>
+    <li>
+      <b>{L('Trang tìm mạch', 'Finding the board')}</b>
+      {L(
+        'Ai dùng chung đường Internet với mạch mở trang tìm mạch của Phúc An sẽ thấy địa chỉ IP trong mạng và 4 ký tự cuối tên mạch, để mở trang của mạch. Server chỉ giữ địa chỉ mới nhất, và xóa sau 24 giờ không liên lạc.',
+        'Anyone on the same Internet connection who opens Phúc An’s finder page sees the board’s IP address on the network and the last 4 characters of its name, to open its page. The server keeps only the latest address and deletes it after 24 hours without contact.',
       )}
     </li>
     <li>
