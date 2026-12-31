@@ -3,7 +3,7 @@ import { ESP32S3ROM } from './node_modules/esptool-js/lib/targets/esp32s3.js';
 import { EDITIONS, MODELS } from './models.js';
 import { findBoard } from './improv.js';
 import { canScan, scanLan } from './lan.js';
-import { diagnose, GUIDES, PlainError, show } from './help.js';
+import { diagnose, driverLinks, GUIDES, PlainError, show } from './help.js';
 
 // esptool-js 0.8.0: ESP32-S3 thừa hưởng getChipRevision của ESP32 đời đầu và đọc địa chỉ
 // không có trên S3, làm ROM treo. Đọc đúng eFuse của S3, trả về major * 100 + minor.
@@ -275,6 +275,7 @@ $('find').onclick = () => search(async () => {
   else where('Cổng này không trả lời. Cắm vào cổng ghi UART hoặc COM trên mạch, nhấn RST rồi bấm lại. Mạch phải đang chạy firmware Phúc An.', 'err');
 });
 if (!canScan()) where('Trình duyệt này không tìm được trong mạng. Mở trang bằng Chrome hoặc Edge bản mới.');
+$('driver').append(...driverLinks(), '.');
 for (const k of ['port', 'busy', 'boot', 'lost']) {
   const box = document.createElement('div');
   show(box, { ...GUIDES[k], why: '' });

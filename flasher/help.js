@@ -1,5 +1,15 @@
 // Hướng dẫn xử lý khi nạp lỗi. Mỗi loại: tiêu đề ngắn và các bước làm lần lượt.
 const CABLE = 'Dùng cáp USB có truyền dữ liệu, cắm vào cổng ghi UART hoặc COM trên mạch.';
+// Trang driver Windows của chính hãng làm chip USB trên mạch. CH343: VID 1A86, PID 55D3.
+export const DRIVERS = [
+  ['CH343', 'https://www.wch-ic.com/downloads/CH343SER_EXE.html'],
+  ['CP210x', 'https://www.silabs.com/developers/usb-to-uart-bridge-vcp-drivers?tab=downloads'],
+];
+// "CH343 hoặc CP210x", mỗi tên là một link
+export const driverLinks = () => DRIVERS.flatMap(([name, href], i) => [
+  ...(i ? [' hoặc '] : []),
+  Object.assign(document.createElement('a'), { href, textContent: `driver ${name}`, target: '_blank', rel: 'noopener' }),
+]);
 export const GUIDES = {
   busy: {
     title: 'Không mở được cổng COM',
@@ -17,7 +27,7 @@ export const GUIDES = {
     steps: [
       CABLE + ' Cáp chỉ để sạc sẽ không hiện cổng.',
       'Thử cổng USB khác trên máy tính, cắm thẳng, không qua bộ chia.',
-      'Windows vẫn chưa hiện cổng thì cài driver CH343 hoặc CP210x theo chip trên mạch, rồi cắm lại.',
+      () => ['Windows vẫn chưa hiện cổng thì tải ', ...driverLinks(), ' theo chip USB trên mạch, cài xong rút cáp ra cắm lại.'],
     ],
   },
   boot: {
@@ -78,6 +88,10 @@ export function show(box, g) {
   if (box.hidden) return;
   if (g.why) box.append(Object.assign(document.createElement('p'), { textContent: g.why }));
   const ol = Object.assign(document.createElement('ol'), { className: 'todo' });
-  ol.append(...g.steps.map((s) => Object.assign(document.createElement('li'), { textContent: s })));
+  for (const s of g.steps) {
+    const li = document.createElement('li');
+    li.append(...(typeof s === 'function' ? s() : [s]));
+    ol.append(li);
+  }
   box.append(ol);
 }
