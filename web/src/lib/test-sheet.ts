@@ -1,158 +1,343 @@
-// Generates a crisp 1-page diagnostic & calibration sheet directly in the
-// browser and encodes it as URF so users can trigger a test print wirelessly.
+// The test page, drawn in the browser and encoded as URF. The board's own
+// button prints the same page: tools/gen_test_sheet.mjs draws this file once
+// without the values and packs it into components/printers/test_sheet_data.c.
+// Run that again after changing drawSheet().
 
+import logoWide from '../brand/phucan-logo-ngang-mau.svg?raw';
+import logoP from '../brand/phucan-logo-P.svg?raw';
+import { BRAND, SHOP, SHOP_ADDR, SHOP_TEL } from './brand';
 import { paperPixels, PAPERS, type PaperId } from './layout';
 import { UrfLineEncoder, urfFileHeader, urfPageHeader } from './urf';
+
+export interface SheetInfo {
+  name: string;
+  model: string;
+  serial: string;
+  pages: string;
+  date: string;
+  paper: string;
+  address: string;
+  firmware: string;
+}
+
+export const NOT_REPORTED = 'Máy in không báo';
+
+/** Pages this board has printed; no printer it drives reports its own total. */
+export const pageCount = (n: number | undefined) =>
+  n === undefined ? NOT_REPORTED : `${n.toLocaleString('vi-VN')} (mạch đếm)`;
 
 export async function renderTestSheet(opts: {
   printerName: string;
   model: string;
+  serial?: string;
+  pages?: number;
+  firmware?: string;
+  address?: string;
   paper?: PaperId;
   dpi?: 300 | 600;
 }): Promise<Blob> {
   const paper: PaperId = opts.paper ?? 'a4';
   const dpi: 300 | 600 = opts.dpi ?? 300;
   const { w: W, h: H } = paperPixels(paper, dpi);
-  const s = dpi / 300; // scale relative to 300 dpi
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d', { willReadFrequently: true, alpha: false })!;
-
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, W, H);
 
+  const date = new Date().toLocaleString('vi-VN');
   if (PAPERS[paper].wIn < 5) {
-    drawLabel(ctx, W, H, [opts.printerName, opts.model, `${PAPERS[paper].mm}, ${dpi} dpi`, new Date().toLocaleString('vi-VN')]);
+    const lines = [opts.printerName, opts.model, `${PAPERS[paper].mm}, ${dpi} dpi`, date];
+    if (opts.serial) lines.splice(2, 0, `SN: ${opts.serial}`);
+    drawLabel(ctx, W, H, lines);
     return encode(ctx, W, H, dpi);
   }
 
-  const m = Math.round(90 * s);
-  const innerW = W - m * 2;
-  const innerH = H - m * 2;
+  const { tones } = drawSheet(ctx, W, H, {
+    name: opts.printerName || BRAND,
+    model: opts.model,
+    serial: opts.serial || NOT_REPORTED,
+    pages: pageCount(opts.pages),
+    date,
+    paper: `${PAPERS[paper].name}, ${dpi} dpi`,
+    address: opts.address || location.host,
+    firmware: opts.firmware || '',
+  });
+  return encode(ctx, W, H, dpi, tones);
+}
 
-  // Outer alignment frame + corner crosshairs
-  ctx.strokeStyle = '#111111';
-  ctx.lineWidth = Math.max(2, Math.round(3 * s));
-  ctx.strokeRect(m, m, innerW, innerH);
+export type Box = [x0: number, y0: number, x1: number, y1: number]; // px
 
-  const tick = Math.round(36 * s);
-  ctx.lineWidth = Math.max(2, Math.round(2 * s));
-  for (const [cx, cy] of [
-    [m, m],
-    [W - m, m],
-    [m, H - m],
-    [W - m, H - m],
-  ]) {
+/** Draws the A4 page. Coordinates are mm on A4, scaled down to fit other papers. */
+export function drawSheet(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  info: SheetInfo,
+  family = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+) {
+  const u = Math.min(W / 210, H / 297); // px per mm
+  const px = (mm: number) => Math.round(mm * u);
+  const pt = (n: number) => (n * 25.4 * u) / 72;
+  const tones: Box[] = []; // the parts with greys, see sharpen()
+  const fields = {} as Record<keyof SheetInfo, { x: number; y: number; w: number; size: number }>;
+  const L = 19;
+  const R = 200;
+
+  const box = (x: number, y: number, w: number, h: number) => ctx.fillRect(px(x), px(y), px(x + w) - px(x), px(y + h) - px(y));
+  const dots = (mm: number) => Math.max(1, Math.round(mm * u));
+  const hline = (x0: number, x1: number, y: number, t = 0.17) => ctx.fillRect(px(x0), px(y), px(x1) - px(x0), dots(t));
+  const vline = (x: number, y0: number, y1: number, t = 0.17) => ctx.fillRect(px(x), px(y0), dots(t), px(y1) - px(y0));
+  const frame = (x: number, y: number, w: number, h: number, t = 0.17) => {
+    hline(x, x + w, y, t);
+    ctx.fillRect(px(x), px(y + h) - dots(t), px(x + w) - px(x), dots(t));
+    vline(x, y, y + h, t);
+    ctx.fillRect(px(x + w) - dots(t), px(y), dots(t), px(y + h) - px(y));
+  };
+  const font = (size: number, weight = 400) => (ctx.font = `${weight} ${pt(size)}px ${family}`);
+  const text = (s: string, x: number, y: number, size: number, weight = 400, align: CanvasTextAlign = 'left', max = 0) => {
+    font(size, weight);
+    ctx.textAlign = align;
+    if (max && ctx.measureText(s).width > max * u) {
+      const all = [...s];
+      while (all.length && ctx.measureText(all.join('') + '…').width > max * u) all.pop();
+      s = all.join('') + '…';
+    }
+    ctx.fillText(s, x * u, y * u);
+    ctx.textAlign = 'left';
+  };
+  const title = (s: string, x: number, y: number) => text(s, x, y, 9, 700);
+  const grey = (k: number) => {
+    const v = Math.round(255 * (1 - k));
+    return `rgb(${v},${v},${v})`;
+  };
+  const tone = (x: number, y: number, w: number, h: number) => tones.push([px(x), px(y), px(x + w), px(y + h)]);
+  const logo = (svg: string, x: number, y: number, h: number) => {
+    const [, , , vh] = svg.match(/viewBox="([^"]+)"/)![1].split(/[ ,]+/).map(Number);
+    ctx.save();
+    ctx.translate(x * u, y * u);
+    ctx.scale((h * u) / vh, (h * u) / vh);
+    for (const m of svg.matchAll(/<path[^>]*?\sd="([^"]+)"/g)) ctx.fill(new Path2D(m[1]), 'evenodd');
+    ctx.restore();
+  };
+  // a wheel of black spokes: they blur together where the printer stops resolving them
+  const star = (cx: number, cy: number, r: number, spokes: number) => {
+    for (let i = 0; i < spokes; i++) {
+      const a = (i * 2 * Math.PI) / spokes;
+      ctx.beginPath();
+      ctx.moveTo(cx * u, cy * u);
+      ctx.arc(cx * u, cy * u, r * u, a, a + Math.PI / spokes);
+      ctx.fill();
+    }
+    ctx.lineWidth = dots(0.25);
+    ctx.strokeStyle = '#000';
     ctx.beginPath();
-    ctx.moveTo(cx - tick, cy);
-    ctx.lineTo(cx + tick, cy);
-    ctx.moveTo(cx, cy - tick);
-    ctx.lineTo(cx, cy + tick);
+    ctx.arc(cx * u, cy * u, r * u, 0, 2 * Math.PI);
     ctx.stroke();
+  };
+
+  ctx.fillStyle = '#000';
+  ctx.textBaseline = 'alphabetic';
+
+  // --- registration marks at the four corners
+  for (const [x, y, dx, dy] of [[7, 7, 1, 1], [203, 7, -1, 1], [7, 290, 1, -1], [203, 290, -1, -1]]) {
+    hline(Math.min(x, x + dx * 6), Math.max(x, x + dx * 6), y, 0.35);
+    vline(x, Math.min(y, y + dy * 6), Math.max(y, y + dy * 6), 0.35);
   }
 
-  // Top header block
-  const pad = Math.round(64 * s);
-  const bx = m + pad;
-  let y = m + pad;
-  const bw = innerW - pad * 2;
+  // --- head
+  logo(logoWide, L - 1, 9.5, 15);
+  text('TRANG KIỂM TRA MÁY IN', R, 17, 17, 800, 'right');
+  text('PRINTER TEST PAGE', R, 22.5, 8.5, 500, 'right');
+  box(L, 27, R - L, 0.9);
 
-  ctx.fillStyle = '#111111';
-  ctx.fillRect(bx, y, bw, Math.round(130 * s));
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${Math.round(52 * s)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('PHÚC AN PRINT · TRANG KIỂM TRA', bx + Math.round(34 * s), y + Math.round(82 * s));
-  y += Math.round(175 * s);
-
-  // Printer metadata table
-  ctx.fillStyle = '#111111';
-  const rows: [string, string][] = [
-    ['Thiết bị in', opts.printerName || 'Phúc An Print'],
-    ['Dòng máy / Driver', opts.model || 'Canon LBP2900 (CAPT)'],
-    ['Khổ giấy & Độ phân giải', `${PAPERS[paper].name} (${PAPERS[paper].mm}) · ${dpi} DPI · Đen trắng`],
-    ['Thời gian in', new Date().toLocaleString('vi-VN')],
-    ['Địa chỉ máy chủ', location.origin],
+  // --- what is being tested
+  const rows: [keyof SheetInfo, string, keyof SheetInfo, string][] = [
+    ['name', 'Tên máy in', 'date', 'Ngày in'],
+    ['model', 'Dòng máy', 'paper', 'Khổ giấy'],
+    ['serial', 'Số SN', 'address', 'Địa chỉ mạng'],
+    ['pages', 'Số trang đã in', 'firmware', 'Phiên bản'],
   ];
-  for (const [k, v] of rows) {
-    ctx.font = `700 ${Math.round(30 * s)}px system-ui, sans-serif`;
-    ctx.fillText(k, bx, y);
-    ctx.font = `400 ${Math.round(30 * s)}px ui-monospace, Consolas, monospace`;
-    ctx.fillText(v, bx + Math.round(520 * s), y);
-    y += Math.round(16 * s);
-    ctx.strokeStyle = '#cccccc';
-    ctx.lineWidth = Math.max(1, Math.round(1.5 * s));
+  rows.forEach(([a, la, b, lb], i) => {
+    const y = 33.2 + i * 6.4;
+    for (const [key, name, x, vx, end] of [
+      [a, la, L, L + 25, 118],
+      [b, lb, 122, 145, R],
+    ] as [keyof SheetInfo, string, number, number, number][]) {
+      text(name, x, y, 8);
+      fields[key] = { x: vx * u, y: y * u, w: (end - vx) * u, size: pt(9.5) };
+      text(info[key], vx, y, 9.5, 600, 'left', end - vx);
+      hline(x, end, y + 2);
+    }
+  });
+
+  // --- 1 density: steps, then a continuous ramp
+  title('1. Độ đậm nhạt', L, 64.5);
+  const sw = (R - L) / 11;
+  for (let i = 0; i <= 10; i++) {
+    ctx.fillStyle = grey(i / 10);
+    box(L + i * sw, 67, sw, 11);
+    ctx.fillStyle = '#000';
+    text(`${i * 10}%`, L + (i + 0.5) * sw, 81.6, 7, 500, 'center');
+  }
+  frame(L, 67, R - L, 11);
+  tone(L, 67, R - L, 11);
+  // by hand: a canvas gradient is dithered by the browser, and the printer dithers again
+  for (let x = px(L); x < px(R); x++) {
+    ctx.fillStyle = grey((x - px(L)) / (px(R) - px(L) - 1));
+    ctx.fillRect(x, px(83.5), 1, px(89.5) - px(83.5));
+  }
+  ctx.fillStyle = '#000';
+  frame(L, 83.5, R - L, 6);
+  tone(L, 83.5, R - L, 6);
+
+  // --- 3 the round target: 20 greys, 5% apart, dark to light clockwise
+  title('3. Hình tròn và 20 mức xám', 68, 97);
+  const cx = 110.5;
+  const cy = 141.5;
+  const inner = 10;
+  const ring = 6.3;
+  for (let q = 0; q < 4; q++)
+    for (let r = 4; r >= 0; r--) {
+      ctx.fillStyle = grey(1 - (q * 5 + r) * 0.05);
+      ctx.beginPath();
+      ctx.moveTo(cx * u, cy * u);
+      ctx.arc(cx * u, cy * u, (inner + (r + 1) * ring) * u, (q - 1) * (Math.PI / 2), q * (Math.PI / 2));
+      ctx.fill();
+    }
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(cx * u, cy * u, inner * u, 0, 2 * Math.PI);
+  ctx.fill();
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = dots(0.25);
+  for (let r = 0; r <= 5; r++) {
     ctx.beginPath();
-    ctx.moveTo(bx, y);
-    ctx.lineTo(bx + bw, y);
-    ctx.stroke();
-    y += Math.round(48 * s);
-  }
-
-  y += Math.round(36 * s);
-
-  // 8-step monochrome density ramp
-  ctx.fillStyle = '#111111';
-  ctx.font = `700 ${Math.round(30 * s)}px system-ui, sans-serif`;
-  ctx.fillText('Thang kiểm tra mật độ mực & nửa tông (0% → 100%)', bx, y);
-  y += Math.round(28 * s);
-
-  const steps = 8;
-  const sw = bw / steps;
-  const sh = Math.round(120 * s);
-  for (let i = 0; i < steps; i++) {
-    const shade = Math.round(255 - (i / (steps - 1)) * 255);
-    ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
-    ctx.fillRect(bx + i * sw, y, sw, sh);
-    ctx.strokeStyle = '#111111';
-    ctx.lineWidth = Math.max(1, Math.round(2 * s));
-    ctx.strokeRect(bx + i * sw, y, sw, sh);
-    ctx.fillStyle = i >= 4 ? '#ffffff' : '#111111';
-    ctx.font = `700 ${Math.round(24 * s)}px ui-monospace, monospace`;
-    ctx.fillText(`${Math.round((i / (steps - 1)) * 100)}%`, bx + i * sw + Math.round(16 * s), y + Math.round(70 * s));
-  }
-  y += sh + Math.round(80 * s);
-
-  // Typography & Vietnamese sharpness check
-  ctx.fillStyle = '#111111';
-  ctx.font = `700 ${Math.round(30 * s)}px system-ui, sans-serif`;
-  ctx.fillText('Kiểm tra độ nét chữ & dấu tiếng Việt', bx, y);
-  y += Math.round(54 * s);
-
-  const sample = 'Tiếng Việt rõ nét: Ă Â Đ Ê Ô Ơ Ư · á à ả ã ạ · 0123456789 · Phúc An Computer';
-  for (const pt of [18, 14, 11, 9, 7]) {
-    const px = Math.round((pt / 72) * dpi);
-    ctx.font = `400 ${px}px system-ui, sans-serif`;
-    ctx.fillText(`${pt}pt — ${sample}`, bx, y);
-    y += Math.round(px * 1.65);
-  }
-
-  y += Math.round(48 * s);
-  // Fine horizontal & vertical line sharpness pattern
-  ctx.fillStyle = '#111111';
-  ctx.font = `700 ${Math.round(28 * s)}px system-ui, sans-serif`;
-  ctx.fillText('Kiểm tra đường kẻ mảnh & canh lề', bx, y);
-  y += Math.round(32 * s);
-  const boxH = Math.round(200 * s);
-  ctx.strokeStyle = '#111111';
-  for (let i = 0; i < 16; i++) {
-    ctx.lineWidth = Math.max(1, Math.round((1 + (i % 4)) * s));
-    const lx = bx + Math.round((i / 16) * (bw * 0.45));
-    ctx.beginPath();
-    ctx.moveTo(lx, y);
-    ctx.lineTo(lx, y + boxH);
+    ctx.arc(cx * u, cy * u, (inner + r * ring) * u, 0, 2 * Math.PI);
     ctx.stroke();
   }
-  for (let i = 0; i < 12; i++) {
-    ctx.lineWidth = Math.max(1, Math.round((1 + (i % 3)) * s));
-    const ly = y + Math.round((i / 11) * boxH);
-    ctx.beginPath();
-    ctx.moveTo(bx + bw * 0.52, ly);
-    ctx.lineTo(bx + bw, ly);
-    ctx.stroke();
+  const rim = inner + 5 * ring;
+  tone(cx - rim - 0.3, cy - rim - 0.3, 2 * rim + 0.6, 2 * rim + 0.6);
+  for (let q = 0; q < 4; q++)
+    for (let r = 0; r < 5; r++) {
+      const k = 1 - (q * 5 + r) * 0.05;
+      const a = (q - 0.5) * (Math.PI / 2);
+      const d = inner + (r + 0.5) * ring;
+      ctx.fillStyle = k > 0.45 ? '#fff' : '#000';
+      text(`${Math.round(k * 100)}`, cx + Math.cos(a) * d, cy + Math.sin(a) * d + 1.1, 8, 700, 'center');
+    }
+  ctx.fillStyle = '#000';
+  logo(logoP, cx - 5.4, cy - 6, 12);
+  hline(cx - rim - 2, cx - rim, cy, 0.25);
+  hline(cx + rim, cx + rim + 2, cy, 0.25);
+
+  // --- 2 left column: resolution wheels
+  title('2. Độ phân giải', L, 97);
+  star(39, 120, 20, 36);
+  star(39, 163, 20, 60);
+
+  // --- 4, 5 right column: grid and hairlines
+  title('4. Lưới 5 mm', 160, 97);
+  for (let i = 0; i <= 8; i++) {
+    hline(160, 200, 100 + i * 5, i % 2 ? 0.09 : 0.25);
+    vline(160 + i * 5, 100, 140, i % 2 ? 0.09 : 0.25);
+  }
+  title('5. Nét mảnh', 160, 148.5);
+  for (let n = 1; n <= 4; n++) {
+    const x = 160 + (n - 1) * 10.2;
+    const dot = (n * u * 25.4) / 300;
+    text(`${n}`, x + 4, 153.5, 7, 500, 'center');
+    for (let i = 0; i < 5; i++) {
+      const d = Math.max(1, Math.round(dot));
+      ctx.fillRect(px(x) + 3 * i * d, px(155), d, px(12));
+      ctx.fillRect(px(x), px(170) + 3 * i * d, px(8), d);
+    }
   }
 
-  return encode(ctx, W, H, dpi);
+  // --- 6 type
+  title('6. Chữ và dấu tiếng Việt', L, 191);
+  const sample = 'Phúc An in rõ từng nét: ă â đ ê ô ơ ư, ắ ằ ẳ ẵ ặ, 0123';
+  let y = 198;
+  for (const size of [14, 11, 9, 7, 5]) {
+    text(`${size}`, L, y, 7, 500);
+    text(sample, L + 7, y, size, 400, 'left', 135);
+    y += size * 0.35 + 2.1;
+  }
+  box(162, 194, 38, 24);
+  ctx.fillStyle = '#fff';
+  text('Phúc An', 181, 201.5, 14, 700, 'center');
+  text('Chữ trắng nền đen', 181, 207, 9, 500, 'center');
+  text('Chữ trắng nền đen', 181, 211.2, 7, 400, 'center');
+  text('Chữ trắng nền đen', 181, 214.8, 5, 400, 'center');
+  ctx.fillStyle = '#000';
+
+  // --- 7 reading the result
+  title('7. Đọc kết quả (máy in laser)', L, 228);
+  const hints: [string, string][] = [
+    ['Sọc trắng dọc trang', 'Mực sắp hết hoặc đường tia laser bị che.'],
+    ['Sọc đen dọc trang', 'Trống xước hoặc gạt mực mòn.'],
+    ['Vết lặp lại đều', 'Đo khoảng lặp bằng thước bên trái, so với chu vi trống và các trục.'],
+    ['Quệt tay ra mực', 'Cụm sấy chưa đủ nóng hoặc bao lụa hỏng.'],
+    ['Nền giấy bị xám', 'Hộp mực, gạt mực hoặc trống đã cũ.'],
+  ];
+  hints.forEach(([what, why], i) => {
+    const hy = 233.5 + i * 5;
+    text(what, L, hy, 8, 600);
+    text(why, L + 37, hy, 8);
+    hline(L, R, hy + 1.5, 0.09);
+  });
+
+  // --- rulers: across the page, and down its left edge for repeating marks
+  const num = (n: number, x: number, ry: number) => text(`${n}`, x, ry, 6, 500, 'center');
+  title('8. Thước 180 mm', L, 264);
+  hline(L, L + 180, 272);
+  for (let i = 0; i <= 180; i++) {
+    const len = i % 10 ? (i % 5 ? 1.5 : 2.3) : 3.5;
+    vline(L + i, 272 - len, 272, i % 10 ? 0.09 : 0.17);
+    if (i % 10 === 0) num(i / 10, L + i, 275);
+  }
+  vline(8, 27, 277);
+  for (let i = 0; i <= 250; i++) {
+    const len = i % 10 ? (i % 5 ? 1.3 : 2) : 3;
+    hline(8, 8 + len, 27 + i, i % 10 ? 0.09 : 0.17);
+    if (i % 10 === 0) num(i / 10, 12.8, 27.8 + i);
+  }
+
+  // --- foot
+  box(L, 278.5, R - L, 0.5);
+  text(SHOP, L, 283.5, 9, 700);
+  text(SHOP_ADDR, L, 287.7, 8);
+  text(SHOP_TEL.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3'), R, 283.5, 9, 700, 'right');
+  text(BRAND, R, 287.7, 8, 400, 'right');
+  return { tones, fields };
+}
+
+// 8 x 8 ordered dither, the same as in components/printers/test_sheet.c
+const BAYER = Array.from({ length: 64 }, (_, i) => {
+  const x = i & 7;
+  const y = i >> 3;
+  let v = 0;
+  for (let b = 0; b < 3; b++) v = (v << 2) | (((((x ^ y) >> b) & 1) << 1) | ((y >> b) & 1));
+  return v * 4 + 2;
+});
+
+/**
+ * Makes every dot black or white: type by a plain threshold, so it stays sharp, the
+ * grey parts by a fine dither. The drivers' own dither at 300 dpi drops light greys.
+ * With dither = false the greys stay, for tools/gen_test_sheet.mjs.
+ */
+export function sharpen(data: Uint8ClampedArray, W: number, y0: number, rows: number, tones: Box[], dither = true) {
+  for (let r = 0; r < rows; r++) {
+    const y = y0 + r;
+    const here = tones.filter((t) => y >= t[1] && y < t[3]);
+    for (let x = 0; x < W; x++) {
+      const grey = here.some((t) => x >= t[0] && x < t[2]);
+      if (grey && !dither) continue;
+      const i = (r * W + x) * 4;
+      data[i] = data[i + 1] = data[i + 2] = data[i] < (grey ? BAYER[(y & 7) * 8 + (x & 7)] : 140) ? 0 : 255;
+    }
+  }
 }
 
 // Labels and receipts: a frame to check the edges, the details, a density ramp.
@@ -181,7 +366,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, W: number, H: number, lines: s
 }
 
 // To URF line by line in bands so memory stays light
-function encode(ctx: CanvasRenderingContext2D, W: number, H: number, dpi: 300 | 600): Blob {
+function encode(ctx: CanvasRenderingContext2D, W: number, H: number, dpi: 300 | 600, tones?: Box[]): Blob {
   const enc = new UrfLineEncoder(W, true);
   const parts: BlobPart[] = [
     urfFileHeader(1) as BlobPart,
@@ -190,7 +375,9 @@ function encode(ctx: CanvasRenderingContext2D, W: number, H: number, dpi: 300 | 
   const band = 256;
   for (let y0 = 0; y0 < H; y0 += band) {
     const rows = Math.min(band, H - y0);
-    enc.addRows(ctx.getImageData(0, y0, W, rows).data, rows);
+    const { data } = ctx.getImageData(0, y0, W, rows);
+    if (tones) sharpen(data, W, y0, rows, tones);
+    enc.addRows(data, rows);
     for (const c of enc.take()) parts.push(c as BlobPart);
   }
   for (const c of enc.finish()) parts.push(c as BlobPart);

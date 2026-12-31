@@ -176,7 +176,7 @@ static void draw(ctx_t *c)
 
     kbox(c, 3, 3, W - 3, H - 3, 0.5f);          // frame around printable area
 
-    text(c, L, 10, 7, "ESP32-S3 PRINT SERVER");
+    text(c, L, 10, 7, "PHUC AN PRINT");
     text(c, L, 20, 4, "CANON MG2500 SERIES - TEST PAGE - A4");
     text(c, L, 27, 3, tp->info1);
     text(c, L, 32, 3, tp->info2);

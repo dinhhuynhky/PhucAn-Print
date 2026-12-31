@@ -123,7 +123,7 @@ static void job_stats(void *job, char *buf, size_t n)
 #endif
 }
 
-static int test_page(const printer_driver_t *d, const printer_io_t *io, int dpi, const char *label)
+static int test_page(const printer_driver_t *d, const printer_io_t *io, int dpi, const printer_test_info_t *info)
 {
     bjl_job_t job;
     testpage_t tp;
@@ -131,7 +131,7 @@ static int test_page(const printer_driver_t *d, const printer_io_t *io, int dpi,
         return -1;
     char info1[64];
     testpage_format_mode(&job, info1, sizeof(info1));
-    if (testpage_init(&tp, &job, info1, label) != 0) {
+    if (testpage_init(&tp, &job, info1, info->label) != 0) {
         bjl_job_free(&job);
         return -1;
     }

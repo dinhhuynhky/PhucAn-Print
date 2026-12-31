@@ -55,6 +55,7 @@ typedef struct {
     int (*job_flush)(void *ctx);
     int (*job_sync)(void *ctx, const char *what);   // a driver's handshake point (e.g. "StartJob"): flush + wait
     void (*job_close)(void *ctx, bool ok);
+    void (*job_pages)(void *ctx, int pages);    // pages of a finished job, before job_close
     void (*job_cancel)(void *ctx);              // asynchronous cancel of the running job
     void (*job_state)(void *ctx, bool printing);    // e.g. LED
     void (*identify)(void *ctx);                // Identify-Printer (blink LED)

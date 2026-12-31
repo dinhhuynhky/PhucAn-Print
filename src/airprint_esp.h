@@ -11,3 +11,5 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
 // print_job_driver() changed (a printer of another model was plugged in):
 // IPP, eSCL and mDNS now name that model. Nothing before airprint_esp_start.
 void airprint_esp_driver_changed(void);
+// The printer name in use, for the test page.
+const char *airprint_esp_name(void);

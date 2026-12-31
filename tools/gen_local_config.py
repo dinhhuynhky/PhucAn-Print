@@ -59,15 +59,16 @@ def c_string(s):
     return '"' + "".join(out) + '"'
 
 
-# Default printer name of each edition. Phones and computers remember the
-# printer by it: a new name makes customers add the printer again.
+# The default printer name of each edition before it became PRINTER_NAME of
+# .env.example for all. Phones and computers remember the printer by its name:
+# boards already set up under one of these keep it (airprint_esp.c).
 PROFILE_VALUES = {
-    "canon": {"PRINTER_NAME": "Canon LBP2900 ESP 32"},
-    "pixma": {"PRINTER_NAME": "Canon PIXMA USB ESP 32"},
-    "hp": {"PRINTER_NAME": "HP LaserJet P1006 ESP 32"},
-    "hp_p1008": {"PRINTER_NAME": "HP LaserJet P1008 ESP 32"},
-    "standard": {"PRINTER_NAME": "USB Printer PCL PS ESP 32"},
-    "thermal": {"PRINTER_NAME": "Thermal TSPL ESC-POS ESP 32"},
+    "canon": {"PRINTER_NAME_BEFORE": "Canon LBP2900 ESP 32"},
+    "pixma": {"PRINTER_NAME_BEFORE": "Canon PIXMA USB ESP 32"},
+    "hp": {"PRINTER_NAME_BEFORE": "HP LaserJet P1006 ESP 32"},
+    "hp_p1008": {"PRINTER_NAME_BEFORE": "HP LaserJet P1008 ESP 32"},
+    "standard": {"PRINTER_NAME_BEFORE": "USB Printer PCL PS ESP 32"},
+    "thermal": {"PRINTER_NAME_BEFORE": "Thermal TSPL ESC-POS ESP 32"},
 }
 
 

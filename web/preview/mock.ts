@@ -12,12 +12,12 @@ let scene: Scene = 'ready';
 const OFFICE = ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'na_legal_8.5x14in', 'jis_b5_182x257mm', 'na_executive_7.25x10.5in', 'iso_a5_148x210mm', 'iso_a6_105x148mm'];
 const ENVELOPES = ['iso_dl_110x220mm', 'iso_c5_162x229mm', 'na_number-10_4.125x9.5in', 'na_monarch_3.875x7.5in'];
 const MODELS = {
-  lbp2900: { model: 'Canon LBP2900 (CAPT)', name: 'Canon LBP2900 ESP 32', papers: [...OFFICE, 'prc_16k_146x215mm', ...ENVELOPES, 'na_index-3x5_3x5in'], resolutions: [300], jobLimit: 3 },
-  p1006: { model: 'HP LaserJet P1006 (XQX)', name: 'HP P1006 ESP 32', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'iso_a5_148x210mm', 'iso_a6_105x148mm'], resolutions: [300], jobLimit: 1 },
-  p1102: { model: 'HP LaserJet Professional P1102 (ZjStream)', name: 'HP P1102 ESP 32', papers: [...OFFICE, ...ENVELOPES], resolutions: [300], jobLimit: 1 },
-  brother: { model: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW', name: 'Brother ESP 32', papers: OFFICE, resolutions: [300, 600], jobLimit: 1 },
-  tspl: { model: 'TSPL2 Thermal Label (203 dpi)', name: 'Máy in tem ESP 32', papers: ['oe_4x6_4x6in', 'om_100x100_100x100mm', 'om_75x100_75x100mm', 'om_80x80_80x80mm', 'om_50x30_50x30mm'], resolutions: [300], jobLimit: 1 },
-  mg2500: { model: 'Canon MG2500 series', name: 'Canon MG2500 ESP 32', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in'], resolutions: [300, 600], jobLimit: 1 },
+  lbp2900: { model: 'Canon LBP2900 (CAPT)', name: 'Phuc An Printer', papers: [...OFFICE, 'prc_16k_146x215mm', ...ENVELOPES, 'na_index-3x5_3x5in'], resolutions: [300], jobLimit: 3 },
+  p1006: { model: 'HP LaserJet P1006 (XQX)', name: 'Phuc An Printer', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in', 'iso_a5_148x210mm', 'iso_a6_105x148mm'], resolutions: [300], jobLimit: 1 },
+  p1102: { model: 'HP LaserJet Professional P1102 (ZjStream)', name: 'Phuc An Printer', papers: [...OFFICE, ...ENVELOPES], resolutions: [300], jobLimit: 1 },
+  brother: { model: 'Brother HL-L2300D / HL-L2320D / HL-L2321D / HL-L2340DW', name: 'Phuc An Printer', papers: OFFICE, resolutions: [300, 600], jobLimit: 1 },
+  tspl: { model: 'TSPL2 Thermal Label (203 dpi)', name: 'Phuc An Printer', papers: ['oe_4x6_4x6in', 'om_100x100_100x100mm', 'om_75x100_75x100mm', 'om_80x80_80x80mm', 'om_50x30_50x30mm'], resolutions: [300], jobLimit: 1 },
+  mg2500: { model: 'Canon MG2500 series', name: 'Phuc An Printer', papers: ['iso_a4_210x297mm', 'na_letter_8.5x11in'], resolutions: [300, 600], jobLimit: 1 },
 };
 // exactly the words of src/ and components/printers for each reason
 const TROUBLE: Partial<Record<Scene, [string, string]>> = {
@@ -198,6 +198,8 @@ window.fetch = async (input, init) => {
         return reply({ message: mode === 'static' ? 'Đã lưu địa chỉ đang dùng làm IP tĩnh. ESP sẽ khởi động lại sau vài giây.' : 'Đã lưu DHCP.' });
       }
       return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
+    case '/api/printer-info':
+      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC4', ip: '192.168.1.45' });
     case '/api/printer-name':
       if (post) {
         named = body.name;

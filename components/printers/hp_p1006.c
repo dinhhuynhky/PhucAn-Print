@@ -3,6 +3,7 @@
 // Supports HP XQX (P1005/P1006/P1007/P1008/P1505/M1005/M1120, 600 dpi 2bpp, requires .dl)
 // and HP Pro ZjStream (P1102/P1102w/P1566/P1606dn/M1132/M1212nf/M12a, 600 dpi 1bpp, flash firmware).
 #include "printer_driver.h"
+#include "test_sheet.h"
 #include "mono_raster.h"
 #include "hp_p1006_expand.h"
 #include <time.h>
@@ -414,21 +415,6 @@ static int abort_job(void *ctx) {
     return end(j);
 }
 #endif
-static int test(const printer_driver_t *d,const printer_io_t *io,int dpi,const char *label) {
-    (void)label;
-    hp_job *j=begin(d,io,dpi,0); if (!j) return -1;
-    int w=d->papers[0].width*dpi/2540,h=d->papers[0].height*dpi/2540;
-    unsigned char *p=malloc(w); if (!p) { j->failed=true; return end(j); }
-    page_begin(j,w,h,1);
-    for (int y=0;y<h;y++) {
-        memset(p,255,w);
-        for (int x=120;x<w-120;x++) if (y>=120 && y<h-120 &&
-            (y<126 || y>=h-126 || x<126 || x>=w-126 || (y>=400 && y<700)))
-            p[x]=(y>=400 && y<700) ? (x*256/w):0;
-        line(j,y,p); if (io->progress && !(y%64)) io->progress(io->ctx,y,h);
-    }
-    free(p); int rc=page_end(j); if (end(j)<0) rc=-1; return rc;
-}
 #ifdef PRINTSERVER_PROFILE_HP_P1008
 // OpenPrinting ships the same XQX options and P1006 bootstrap for P1008.
 // Require the actual P1008 VID/PID for the dedicated experimental profile.
@@ -439,7 +425,7 @@ const printer_driver_t hp_p1008_driver={
     .resolutions={600},.nresolutions=1,.papers=papers,
     .npapers=3,  // A4, Letter and A5 are present in the upstream P1008 PPD.
     .margin_left=407,.margin_right=407,.margin_top=407,.margin_bottom=407,
-    .job_begin=begin,.page_begin=page_begin,.page_line=line,.page_end=page_end,.job_end=end,.test_page=test
+    .job_begin=begin,.page_begin=page_begin,.page_line=line,.page_end=page_end,.job_end=end,.test_page=test_sheet_print
 };
 #else
 #if defined(PRINTSERVER_PROFILE_HP)
@@ -457,7 +443,7 @@ const printer_driver_t hp_p1008_driver={
         .resolutions=HP_XQX_RES, .nresolutions=1, .papers=papers, .npapers=4, \
         .margin_left=407, .margin_right=407, .margin_top=407, .margin_bottom=407, \
         .job_stats=stats, HP_XQX_ABORT \
-        .job_begin=begin, .page_begin=page_begin, .page_line=line, .page_end=page_end, .job_end=end, .test_page=test \
+        .job_begin=begin, .page_begin=page_begin, .page_line=line, .page_end=page_end, .job_end=end, .test_page=test_sheet_print \
     }
 
 HP_XQX_DRIVER(hp_p1006_driver, "hp-p1006", "HP LaserJet P1006 (XQX)", "LaserJet P1006", 0x3e17);
@@ -482,7 +468,7 @@ HP_XQX_DRIVER(hp_m1120_driver, "hp-m1120", "HP LaserJet M1120 MFP (XQX)", "Laser
         .margin_left=407, .margin_right=407, .margin_top=407, .margin_bottom=407, \
         .model=&hp_proto_zjs, \
         .job_stats=stats, HP_XQX_ABORT \
-        .job_begin=begin, .page_begin=page_begin, .page_line=line, .page_end=page_end, .job_end=end, .test_page=test \
+        .job_begin=begin, .page_begin=page_begin, .page_line=line, .page_end=page_end, .job_end=end, .test_page=test_sheet_print \
     }
 
 HP_ZJS_DRIVER(hp_p1102_driver, "hp-p1102", "HP LaserJet Professional P1102 (ZjStream)", "HP LaserJet Professional P1102", 0x002a);

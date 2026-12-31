@@ -31,4 +31,11 @@ bool print_job_set_printer(const usb_printer_info_t *info);
 int print_job_sync(const char *what);
 // Test page resolution chosen in menuconfig
 int print_job_default_dpi(void);
+// Pages printed through this board since it was set up, kept in NVS. The
+// printers do not report a total of their own.
+uint32_t print_job_pages(void);
+void print_job_add_pages(int pages);
+// The attached printer's serial number: its USB descriptor, else its IEEE 1284
+// ID. "" = it reports none.
+void print_job_serial(char *out, size_t n);
 esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats);

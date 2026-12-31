@@ -486,9 +486,9 @@ static int job_end(void *ctx)
     return r;
 }
 
-static int test_page(const printer_driver_t *d, const printer_io_t *io, int dpi, const char *label)
+static int test_page(const printer_driver_t *d, const printer_io_t *io, int dpi, const printer_test_info_t *info)
 {
-    (void)label;
+    (void)info;
     thermal_job_t *j = begin(d, io, dpi, 0);
     if (!j)
         return -1;

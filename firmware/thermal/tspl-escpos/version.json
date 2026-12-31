@@ -2,10 +2,10 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "3.0.0-RC3",
-  "released": "29/12/2026",
+  "version": "3.0.0-RC4",
+  "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2201538,
-  "sha256": "361d4504c07df4935f0ffd857e470b1e7d2277c8cb32207f47634d1f152e098f",
-  "notes": "- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.\n- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.\n- Web hiện \"Máy tính đang dùng máy in\" thay cho lỗi E01 lúc nhường.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2017328,
+  "sha256": "ab27662be4e446c8e50db37776f39769ea4331c0c12471d06387004f83841c26",
+  "notes": "- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.\n- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.\n- Mạch bắt đầu đếm số trang đã in.\n- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.\n- Mới thử giả lập, chưa in trên máy thật."
 }

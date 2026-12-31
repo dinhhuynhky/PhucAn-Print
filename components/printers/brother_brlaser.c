@@ -5,6 +5,7 @@
 #include "brlaser.h"
 #include "mono_raster.h"
 #include "printer_driver.h"
+#include "test_sheet.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -181,48 +182,13 @@ static int br_end(void *ctx)
     return r;
 }
 
-static int br_test_page(const printer_driver_t *d, const printer_io_t *io, int dpi, const char *label)
-{
-    (void)label;
-    br_job_t *j = br_begin(d, io, dpi, 0);
-    if (!j)
-        return -1;
-    int w = br_papers[0].width * dpi / 2540;
-    int h = br_papers[0].height * dpi / 2540;
-    uint8_t *p = malloc((size_t)w);
-    if (!p) {
-        j->failed = true;
-        return br_end(j);
-    }
-    int margin = 423 * dpi / 2540;
-    br_page_begin(j, w, h, 1);
-    for (int y = 0; y < h; y++) {
-        memset(p, 255, (size_t)w);
-        if (y >= margin + 8 && y < h - margin - 8) {
-            for (int x = margin + 8; x < w - margin - 8; x++) {
-                if (y < margin + 14 || y >= h - margin - 14 || x < margin + 14 || x >= w - margin - 14)
-                    p[x] = 0;
-            }
-        }
-        if (br_line(j, y, p) < 0)
-            break;
-        if (io->progress && !(y % 64))
-            io->progress(io->ctx, y, h);
-    }
-    free(p);
-    int r = br_page_end(j);
-    if (br_end(j) < 0)
-        r = -1;
-    return r;
-}
-
 #define BROTHER_DRIVER(ID, NAME, MDL)                                                                                  \
     {                                                                                                                  \
         .id = ID, .make_model = NAME, .usb_mfg = "Brother", .usb_mdl = MDL, .color = false, .scanner = false,          \
         .resolutions = {300, 600}, .nresolutions = 2, .papers = br_papers, .npapers = BR_NPAPERS,                      \
         .margin_left = 423, .margin_right = 423, .margin_top = 564, .margin_bottom = 423,                              \
         .job_begin = br_begin, .page_begin = br_page_begin, .page_line = br_line, .page_end = br_page_end,             \
-        .job_end = br_end, .test_page = br_test_page                                                                   \
+        .job_end = br_end, .test_page = test_sheet_print                                                                   \
     }
 
 const printer_driver_t brother_hl_1110_driver =

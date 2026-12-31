@@ -2,10 +2,10 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "3.0.0-RC3",
-  "released": "29/12/2026",
+  "version": "3.0.0-RC4",
+  "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2211079,
-  "sha256": "f3c5534acb24129181f977c515a376fe4469f3738392f13a56ae34097a3f81d1",
-  "notes": "- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.\n- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.\n- Web hiện \"Máy tính đang dùng máy in\" thay cho lỗi E01 lúc nhường.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2026352,
+  "sha256": "988304e588a7878aabf5c0a255acca59ef13cb82367e06fec017dfb105fbe14e",
+  "notes": "- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.\n- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.\n- Mạch bắt đầu đếm số trang đã in.\n- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.\n- Mới thử giả lập, chưa in trên máy thật."
 }
