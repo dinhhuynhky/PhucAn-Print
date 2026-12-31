@@ -76,6 +76,11 @@ esp_err_t usb_printer_port_status(uint8_t *status);
 bool usb_printer_has_panel(void);
 esp_err_t usb_printer_panel_status(capt_panel_status_t *st);
 esp_err_t usb_printer_panel_set_lamp(bool blink);
+#ifdef CAPT_COUNTER_PROBE
+bool usb_printer_is_canon_capt(void);
+// One request and its reply while no job runs; ESP_ERR_INVALID_STATE = busy
+esp_err_t usb_printer_capt_query(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got);
+#endif
 bool usb_printer_panel_lamp(void);      // told to blink; a job turns it off first
 
 // --- scanner: the device's vendor-specific interface (interface 0 on the

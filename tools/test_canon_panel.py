@@ -163,6 +163,59 @@ int main(void)
 }
 '''
 
+PROBE_TEST = r'''
+#include "stub.h"
+#include <setjmp.h>
+#undef ESP_LOGI
+#undef ESP_LOGW
+static char text[200000];
+#define NOTE(t, ...) (snprintf(text + strlen(text), 400, __VA_ARGS__), strcat(text, "\n"))
+#define ESP_LOGI NOTE
+#define ESP_LOGW NOTE
+#define vTaskDeleteWithCaps(x) longjmp(done, 1)
+static jmp_buf done;
+#include "capt_counter_probe.c"
+int logs; static uint32_t now, end; static bool job; static void (*task)(void *);
+static int sent[3], ids, silent_from = 99, no_total, dead; static uint32_t pages = 1000; static bool status_dead;
+TickType_t xTaskGetTickCount(void) { return now; }
+void vTaskDelay(TickType_t t)
+{
+    now += t; job = now % 60000 >= 40000 && now % 60000 < 45000;
+    if (now % 60000 == 44900) pages += 3;
+    if (now > end) longjmp(done, 2);
+}
+int xTaskCreateWithCaps(void (*f)(void *), const char *n, int s, void *a, int p, void *h, int c) { task = f; return pdPASS; }
+bool usb_printer_connected(void) { return true; }
+bool usb_printer_job_active(void) { return job; }
+bool usb_printer_is_canon_capt(void) { return true; }
+bool cloud_update_busy(void) { return false; }
+bool wifi_setup_pending(void) { return false; }
+bool airprint_printer_restart_required(void) { return false; }
+esp_err_t usb_printer_capt_query(const uint8_t *q, size_t n, uint8_t *r, size_t cap, size_t *got)
+{
+    assert(!job && n == q[2] && !q[3]);
+    uint16_t cmd = q[0] | q[1] << 8;
+    static int busy; if (++busy % 7 == 0) return ESP_ERR_INVALID_STATE;
+    memset(r, 0, cap); memcpy(r, q, 2); *got = 12; r[2] = 12;
+    if (cmd == 0xA0A8) { sent[0]++; assert(n == 4); return status_dead && sent[1] ? ESP_ERR_TIMEOUT : ESP_OK; }
+    if (cmd == 0xA3A3) { sent[1]++; assert(n == 6 && q[4] < 16); if (q[4] >= silent_from) return ESP_ERR_TIMEOUT;
+        if (q[4] == 2) { r[8] = pages; r[9] = pages >> 8; } return ESP_OK; }
+    assert(cmd == 0xA0A5 && n == 4); sent[2]++; return no_total ? ESP_ERR_TIMEOUT : ESP_OK;
+}
+static int run(void) { now = 0; end = 3600000; text[0] = 0; job = false; memset(sent, 0, sizeof sent); int r = setjmp(done); if (!r) task(NULL); return r; }
+int main(void)
+{
+    capt_counter_probe_start(); capt_counter_probe_start();
+    assert(run() == 1 && sent[0] == 6 && sent[1] == 96 && sent[2] == 6);
+    assert(strstr(text, "counter #2: 1003, was 1000") && strstr(text, "A3A3 answered, A0A5 answered"));
+    silent_from = 0; no_total = 1;
+    assert(run() == 1 && sent[1] == 1 && sent[2] == 1 && strstr(text, "A3A3 no answer, A0A5 no answer"));
+    status_dead = true;                 // the printer stops answering: nothing more is sent
+    assert(run() == 1 && sent[1] == 1 && sent[2] == 0);
+    puts("counter trial: reads only while idle, 6 rounds, a silent command is sent once, stops when the printer is silent");
+}
+'''
+
 with tempfile.TemporaryDirectory() as tmp:
     d = pathlib.Path(tmp)
     (d / 'freertos').mkdir()
@@ -178,8 +231,11 @@ with tempfile.TemporaryDirectory() as tmp:
     (d / 'canon_panel.h').write_text((ROOT / 'src/canon_panel.h').read_text())
     (d / 'usb_printer.h').write_text((ROOT / 'src/usb_printer.h').read_text())
     (d / 'task.c').write_text(TASK_TEST)
-    for name in ('usb', 'task'):
-        subprocess.run(['cc', '-g', '-Wall', '-Wno-unused', '-fsanitize=address,undefined', '-I', str(d),
+    (d / 'probe.c').write_text(PROBE_TEST)
+    for f in ('capt_counter_probe.c', 'capt_counter_probe.h'):
+        (d / f).write_text((ROOT / 'src' / f).read_text())
+    for name in ('usb', 'task', 'probe'):
+        subprocess.run(['cc', '-g', *(['-DCAPT_COUNTER_PROBE'] if name == 'probe' else []), '-Wall', '-Wno-unused', '-fsanitize=address,undefined', '-I', str(d),
                         '-I', str(ROOT / 'components/capt/include'), '-I', str(ROOT / 'components/capt/vendor'),
                         str(d / f'{name}.c'), str(ROOT / 'components/capt/capt_panel.c'), '-o', str(d / name)],
                        check=True)

@@ -2,6 +2,9 @@
 #include "network_settings.h"
 #include "cloud_update.h"
 #include "canon_panel.h"
+#ifdef CAPT_COUNTER_PROBE
+#include "capt_counter_probe.h"
+#endif
 // ESP32-S3 print server for the Canon PIXMA MG2500 series.
 //
 // LED: solid yellow = ready, no printer / solid green = printer attached /
@@ -72,6 +75,9 @@ static void on_printer(bool connected, const usb_printer_info_t *info)
             airprint_esp_driver_changed();     // another model: announce it
         scan_service_recalibrate();     // maybe powered off and on: calibrate again
         canon_panel_start();            // only does something on a Canon LBP2900/LBP3000
+#ifdef CAPT_COUNTER_PROBE
+        capt_counter_probe_start();
+#endif
     }
     show_idle_state();
 }
