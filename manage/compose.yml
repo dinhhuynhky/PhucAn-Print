@@ -1,0 +1,22 @@
+# docker compose up -d                  the server, only on this machine: http://127.0.0.1:8096
+# docker compose --profile thu up -d    and a temporary trycloudflare.com address to try it
+services:
+  app:
+    image: python:3.13-slim
+    command: python /app/server.py serve --host 0.0.0.0 --port 8787 --ip-header CF-Connecting-IP
+    user: "${PHUCAN_USER:-1000:1000}"
+    environment: { PHUCAN_DATA: /data, PYTHONDONTWRITEBYTECODE: "1" }
+    volumes: [ "./server.py:/app/server.py:ro", "./static:/app/static:ro", "./data:/data" ]
+    ports: [ "127.0.0.1:8096:8787" ]
+    read_only: true
+    cap_drop: [ ALL ]
+    security_opt: [ "no-new-privileges:true" ]
+    mem_limit: 256m
+    restart: unless-stopped
+  tunnel:
+    profiles: [ thu ]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://app:8787
+    depends_on: [ app ]
+    mem_limit: 128m
+    restart: unless-stopped

@@ -1,5 +1,8 @@
 #include "network_settings.h"
+#include "device_report.h"
+#include "shop_brand.h"
 #include "cloud_update.h"
+#include "board_name.h"
 #include "wifi.h"
 #include "debug.h"
 #include "hp_firmware.h"
@@ -47,6 +50,7 @@ static char s_uuid[40];
 static char s_hostname[64];
 static char s_printer_name[2][64];
 static int s_printer_name_cur;
+static bool s_old_hostname;     // was HOSTNAME.local before (board_name.h)
 static SemaphoreHandle_t s_identity_lock;   // the announced model (airprint_esp_driver_changed)
 static char s_device_id[2][128];            // the current one and the one before (still being read)
 static int s_device_id_cur;
@@ -282,37 +286,46 @@ static esp_err_t announce(const char *hostname);
 static void set_printer_name_buf(const char *name)
 {
     int next = s_printer_name_cur ^ 1;
-    snprintf(s_printer_name[next], sizeof(s_printer_name[next]), "%s", (name && name[0]) ? name : PRINTER_NAME);
+    snprintf(s_printer_name[next], sizeof(s_printer_name[next]), "%s", (name && name[0]) ? name : board_printer_name());
     s_printer_name_cur = next;
     s_cfg.name = s_printer_name[next];
 }
 
 const char *airprint_esp_name(void)
 {
-    return s_cfg.name && s_cfg.name[0] ? s_cfg.name : PRINTER_NAME;
+    return s_cfg.name && s_cfg.name[0] ? s_cfg.name : board_printer_name();
 }
 
-// The default name used to be the edition's (PRINTER_NAME_BEFORE). Phones and
+// The default name was the edition's (PRINTER_NAME_BEFORE) up to 3.0.0-RC3,
+// then PRINTER_NAME up to 3.0.0-RC8, now it ends in the board's id. Phones and
 // computers know a printer by its name, so a board that was already on the
-// Wi-Fi under the old default keeps it. Looked at once per board.
+// Wi-Fi under an old default keeps it. Looked at once per change.
+#define NAME_SEEN 2     // 1: RC4 to RC8
 static void keep_old_default_name(void)
 {
     nvs_handle_t h, wifi;
     if (nvs_open("printer_cfg", NVS_READWRITE, &h) != ESP_OK)
         return;
-    uint8_t seen = 0;
+    uint8_t seen = 0, old_host = 0;
     size_t name = 0, ssid = 0;
-    if (nvs_get_u8(h, "name_seen", &seen) != ESP_OK) {
+    if (nvs_get_u8(h, "name_seen", &seen) != ESP_OK)
+        seen = 0;
+    if (seen < NAME_SEEN) {
         if (nvs_open("lbp2900", NVS_READONLY, &wifi) == ESP_OK) {   // wifi.c's settings
             if (nvs_get_str(wifi, "ssid", NULL, &ssid) != ESP_OK)
                 ssid = 0;
             nvs_close(wifi);
         }
-        if (ssid > 1 && nvs_get_str(h, "name", NULL, &name) == ESP_ERR_NVS_NOT_FOUND)
-            nvs_set_str(h, "name", PRINTER_NAME_BEFORE);
-        nvs_set_u8(h, "name_seen", 1);
+        if (ssid > 1) {
+            if (nvs_get_str(h, "name", NULL, &name) == ESP_ERR_NVS_NOT_FOUND)
+                nvs_set_str(h, "name", seen ? PRINTER_NAME : PRINTER_NAME_BEFORE);
+            nvs_set_u8(h, "old_host", 1);
+        }
+        nvs_set_u8(h, "name_seen", NAME_SEEN);
         nvs_commit(h);
     }
+    nvs_get_u8(h, "old_host", &old_host);
+    s_old_hostname = old_host != 0;
     nvs_close(h);
 }
 
@@ -327,7 +340,7 @@ static void load_printer_name(void)
             saved[0] = '\0';
         nvs_close(h);
     }
-    set_printer_name_buf(saved[0] ? saved : PRINTER_NAME);
+    set_printer_name_buf(saved[0] ? saved : board_printer_name());
 }
 
 static esp_err_t save_printer_name(const char *name)
@@ -356,8 +369,8 @@ static void reply_name_json(airprint_http_t *h, const char *status, const char *
         airprint_http_send(h, "500 Internal Server Error", "text/plain", "No memory", 9);
         return;
     }
-    cJSON_AddStringToObject(j, "name", s_cfg.name ? s_cfg.name : PRINTER_NAME);
-    cJSON_AddStringToObject(j, "default", PRINTER_NAME);
+    cJSON_AddStringToObject(j, "name", s_cfg.name ? s_cfg.name : board_printer_name());
+    cJSON_AddStringToObject(j, "default", board_printer_name());
     if (message)
         cJSON_AddStringToObject(j, "message", message);
     char *s = cJSON_PrintUnformatted(j);
@@ -562,6 +575,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
     return printer_name_http(h, method, path) || paper_tray_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
+           shop_brand_http(h, method, path) || device_report_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);
 }
@@ -723,7 +737,7 @@ static esp_err_t announce(const char *hostname)
         {"Scan", drv->scanner ? "T" : "F"},    // the eSCL scanner below, same UUID
         {"Fax", "F"},
     };
-    const char *inst = (s_cfg.name && s_cfg.name[0]) ? s_cfg.name : PRINTER_NAME;
+    const char *inst = (s_cfg.name && s_cfg.name[0]) ? s_cfg.name : board_printer_name();
     err = mdns_service_add(inst, "_ipp", "_tcp", IPP_PORT, txt, sizeof(txt) / sizeof(txt[0]));
     if (err != ESP_OK)
         return err;
@@ -787,7 +801,7 @@ static esp_err_t start_mdns(const char *hostname)
     if (err != ESP_OK)
         return err;
     mdns_hostname_set(hostname);
-    mdns_instance_name_set((s_cfg.name && s_cfg.name[0]) ? s_cfg.name : PRINTER_NAME);
+    mdns_instance_name_set((s_cfg.name && s_cfg.name[0]) ? s_cfg.name : board_printer_name());
     return announce(hostname);
 }
 
@@ -846,7 +860,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
     ESP_LOGI(TAG, "printer driver: %s (%s)", drv->id, drv->make_model);
     snprintf(s_hostname, sizeof(s_hostname), "%s", hostname);
     s_cfg = (airprint_config_t){
-        .name = PRINTER_NAME,
+        .name = board_printer_name(),
         .uuid = s_uuid,
         .port = IPP_PORT,
         .web_port = WEB_PORT,
@@ -900,6 +914,8 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
     if (airprint_start(&s_cfg) != 0 || events_start() != 0)
         return ESP_FAIL;
     esp_err_t err = start_mdns(hostname);
+    if (err == ESP_OK && s_old_hostname)
+        board_old_hostname_start();
     // from now on a printer of another model changes what is announced; one
     // plugged in while this started is caught up here
     s_identity_lock = xSemaphoreCreateMutex();

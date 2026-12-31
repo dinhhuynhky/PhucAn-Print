@@ -2,10 +2,10 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "3.0.0-RC8",
+  "version": "3.0.0-RC9",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2039616,
-  "sha256": "5e7aa5965b6731665235ce45eef730556888a264e28d13ae0ac2e0dfd45834d1",
-  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2085856,
+  "sha256": "c04f476b01b7a2023aa38f2ebe2543c69eef5565392f93375a2f228c43d0581b",
+  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

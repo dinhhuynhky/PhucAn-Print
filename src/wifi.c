@@ -1,4 +1,5 @@
 #include "wifi.h"
+#include "board_name.h"
 #include "brand.h"
 #include "cloud_update.h"
 #include "driver/uart.h"
@@ -7,7 +8,6 @@
 #include "esp_check.h"
 #include "esp_event.h"
 #include "esp_log.h"
-#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include "esp_system.h"
@@ -257,7 +257,7 @@ static void command(void *ctx, uint8_t cmd, const uint8_t *p, size_t n) {
       result_url(2);
   } else if (cmd == 3) {
     const char *strings[] = {PRINTER_NAME, esp_app_get_description()->version,
-                             "ESP32-S3 N16R8", PRINTER_NAME};
+                             "ESP32-S3 N16R8", board_printer_name()};
     improv_serial_result(&s_improv, 3, strings, 4);
   } else if (cmd == 4)
     scan_networks();
@@ -521,10 +521,7 @@ esp_err_t wifi_start(const char *hostname) {
   ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_STA), TAG, "WiFi mode");
   ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_STA, &cfg), TAG,
                       "WiFi config");
-  uint8_t mac[6];
-  esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
-  snprintf(s_ap_name, sizeof(s_ap_name), APP_AP_PREFIX "-%02X%02X", mac[4],
-           mac[5]);
+  snprintf(s_ap_name, sizeof(s_ap_name), APP_AP_PREFIX "-%s", board_id());
   wifi_config_t ap = {0};
   size_t ap_len = strlen(s_ap_name);
   if (ap_len > sizeof(ap.ap.ssid))

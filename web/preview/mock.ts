@@ -130,11 +130,16 @@ function setupStatus() {
   };
 }
 
+// --- activation and report; any code that starts with PA1. is taken here
+const brand: import('../src/lib/shop.svelte').BrandState = { id: '3C8427AB01FF', available: true, active: false, logo: false };
+let logo: Blob | null = null;
+const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'ask', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284 } };
+
 // --- update
 let checked = false;
 const update = () => ({
   current: '3.0.0-RC1', currentReleased: '29/12/2026', latest: checked ? '3.0.0-RC2' : '', latestReleased: checked ? '05/01/2027' : '', profile: 'canon', model: 'lbp2900', auto, state: 'idle',
-  message: checked ? 'Đã phát hiện phiên bản mới trên GitHub! Bạn có thể bấm Tải & cài đặt ngay.' : '', notes: checked ? '- Mục thử một của bản xem thử.\n- Mục thử hai của bản xem thử.' : '', busy: false, progress: 0, available: checked,
+  message: checked ? 'Đã có phiên bản mới. Bạn có thể bấm Tải & cài đặt ngay.' : '', notes: checked ? '- Mục thử một của bản xem thử.\n- Mục thử hai của bản xem thử.' : '', busy: false, progress: 0, available: checked,
 });
 
 const LOG = `ESP32 print server diagnostic report
@@ -228,6 +233,29 @@ window.fetch = async (input, init) => {
         return reply({ message: body.action === 'auto' ? (auto ? 'Đã bật tự cập nhật.' : 'Đã tắt tự cập nhật.') : 'Đang kiểm tra…' });
       }
       return reply(update());
+    case '/api/brand':
+      if (post) {
+        const all = new Uint8Array(await (init!.body as Blob).arrayBuffer());
+        const n = new DataView(all.buffer);
+        const [text, pic] = [n.getUint32(0, true), n.getUint32(4, true)];
+        brand.own = JSON.parse(new TextDecoder().decode(all.slice(12, 12 + text)));
+        logo = pic ? new Blob([all.slice(12 + text, 12 + text + pic)], { type: 'image/png' }) : null;
+        brand.logo = !!pic;
+      }
+      return reply(brand);
+    case '/api/brand/activate':
+      if (!/^PA1\./.test(body.code)) return reply({ message: 'Mã không đúng cho mạch này. Kiểm tra lại mã máy và chép đủ mã.' }, 400);
+      brand.active = true;
+      return reply(brand);
+    case '/api/brand/reset':
+      delete brand.own;
+      brand.logo = false;
+      return reply(brand);
+    case '/api/brand/logo.png':
+      return new Response(logo);
+    case '/api/report':
+      if (post) report.mode = body.enabled ? 'on' : 'off';
+      return reply({ ...report, ...(report.mode === 'on' ? { sentAgo: 20 } : {}) });
     case '/api/errors':
       return reply({ errors: scene === 'failed' ? PAST : [] });
     case '/api/reboot':

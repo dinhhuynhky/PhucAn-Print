@@ -1,6 +1,8 @@
 #include "cloud_update.h"
+#include "activation.h"
 #include "brand.h"
 #include "cJSON.h"
+#include "device_report.h"
 #include "error_codes.h"
 #include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
@@ -36,8 +38,16 @@ static bool auto_enabled = true;
 static bool scheduler_started;
 static int progress;
 static int64_t allowed_until;
+// Where this board gets its updates; under lock.
+typedef struct {
+  bool dev;         // the shop's dev channel
+  bool follow;      // just changed: take the version found there, newer or not
+  char profile[17]; // another edition than APP_PROFILE only until it is installed
+  char edition[40]; // its folder, brand/model
+} target_t;
+static target_t target = {.profile = APP_PROFILE};
 static char state[24] = "idle",
-            message[320] = "Bấm kiểm tra hoặc để máy tự kiểm tra bản mới từ GitHub.",
+            message[320] = "Bấm kiểm tra hoặc để máy tự kiểm tra bản mới.",
             latest[32] = "", released[16] = "", notes[640] = "";
 
 static void status(const char *s, const char *m, int pct) {
@@ -93,6 +103,96 @@ static esp_err_t save_auto_setting(bool en) {
     err = nvs_commit(h);
   nvs_close(h);
   return err;
+}
+
+static bool word(const char *s, size_t max, bool folder) {
+  size_t n = s ? strlen(s) : 0, slashes = 0;
+  if (!n || n >= max)
+    return false;
+  for (size_t i = 0; i < n; i++) {
+    char c = s[i];
+    if (folder && c == '/' && i && i + 1 < n)
+      slashes++;
+    else if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+      return false;
+  }
+  return slashes == (folder ? 1 : 0);
+}
+
+static target_t get_target(void) {
+  taskENTER_CRITICAL(&lock);
+  target_t t = target;
+  taskEXIT_CRITICAL(&lock);
+  return t;
+}
+
+static esp_err_t save_target(const target_t *t) {
+  nvs_handle_t h;
+  esp_err_t err = nvs_open("ota_cfg", NVS_READWRITE, &h);
+  if (err != ESP_OK)
+    return err;
+  if ((err = nvs_set_u8(h, "dev", t->dev)) == ESP_OK &&
+      (err = nvs_set_u8(h, "follow", t->follow)) == ESP_OK &&
+      (err = nvs_set_str(h, "profile", t->profile)) == ESP_OK &&
+      (err = nvs_set_str(h, "edition", t->edition)) == ESP_OK)
+    err = nvs_commit(h);
+  nvs_close(h);
+  if (err == ESP_OK) {
+    taskENTER_CRITICAL(&lock);
+    target = *t;
+    taskEXIT_CRITICAL(&lock);
+  }
+  return err;
+}
+
+static void load_target(void) {
+  target_t t = {.profile = APP_PROFILE};
+  nvs_handle_t h;
+  if (nvs_open("ota_cfg", NVS_READONLY, &h) == ESP_OK) {
+    uint8_t dev = 0, follow = 0;
+    size_t p = sizeof(t.profile), e = sizeof(t.edition);
+    nvs_get_u8(h, "dev", &dev);
+    nvs_get_u8(h, "follow", &follow);
+    t.dev = dev;
+    t.follow = follow;
+    if (nvs_get_str(h, "profile", t.profile, &p) != ESP_OK ||
+        nvs_get_str(h, "edition", t.edition, &e) != ESP_OK || !t.follow ||
+        !word(t.profile, sizeof(t.profile), false) ||
+        !word(t.edition, sizeof(t.edition), true)) {
+      // no change is waiting: the edition is the one that runs, also after flashing over USB
+      strcpy(t.profile, APP_PROFILE);
+      t.edition[0] = 0;
+    }
+    nvs_close(h);
+  }
+  taskENTER_CRITICAL(&lock);
+  target = t;
+  taskEXIT_CRITICAL(&lock);
+}
+
+static bool own_edition(const target_t *t) { return !strcmp(t->profile, APP_PROFILE); }
+
+// Is this the version to install?
+static bool wanted(const target_t *t, const char *version) {
+  const char *running = esp_app_get_description()->version;
+  if (t->dev || t->follow)
+    return !own_edition(t) || strcmp(version, running) != 0;
+  return version_is_newer(version, running);
+}
+
+// This version was tried and the board went back (debug_ota_confirm): do not try it again and again.
+static bool failed_here(const char *version) {
+  const esp_partition_t *bad = esp_ota_get_last_invalid_partition();
+  esp_app_desc_t d;
+  return bad && esp_ota_get_partition_description(bad, &d) == ESP_OK && !strncmp(d.version, version, sizeof(d.version));
+}
+
+static void target_url(const target_t *t, const char *file, char *out, size_t len) {
+  const char *channel = t->dev ? "dev/" : "";
+  if (own_edition(t))
+    snprintf(out, len, "%s%s%s%s", APP_CLOUD_BASE, channel, APP_OTA_PATH, file);
+  else
+    snprintf(out, len, "%s%sfirmware/%s/%s", APP_CLOUD_BASE, channel, t->edition, file);
 }
 
 static bool safe_bin_filename(const char *name) {
@@ -151,10 +251,12 @@ static esp_http_client_handle_t open_https(const char *url) {
   return c;
 }
 
-static bool fetch_version_json(char version[32], char filename[64],
-                               uint8_t hash[32], size_t *size) {
-  esp_http_client_handle_t c =
-      open_https(APP_CLOUD_BASE APP_OTA_PATH "version.json");
+static bool fetch_version_json(const target_t *t, char version[32], char filename[64],
+                               uint8_t hash[32], size_t *size,
+                               bool *unsigned_by_shop) {
+  char url[256];
+  target_url(t, "version.json", url, sizeof(url));
+  esp_http_client_handle_t c = open_https(url);
   if (!c)
     return false;
   char b[2049];
@@ -171,13 +273,13 @@ static bool fetch_version_json(char version[32], char filename[64],
   cJSON *j = cJSON_ParseWithLength(b, n);
   const char *p = str(j, "profile"), *m = str(j, "model"),
              *v = str(j, "version"), *file = str(j, "file"),
-             *sha = str(j, "sha256");
+             *sha = str(j, "sha256"), *sig = str(j, "sig");
   cJSON *bytes = cJSON_GetObjectItemCaseSensitive(j, "size");
-  bool model_ok = !m || !m[0] || !strcmp(m, APP_MODEL);
+  bool model_ok = !m || !m[0] || !strcmp(m, own_edition(t) ? APP_MODEL : strchr(t->edition, '/') + 1);
   bool valid = p && v && v[0] && strlen(v) < 32 && safe_bin_filename(file) &&
                sha && strlen(sha) == 64 && cJSON_IsNumber(bytes) &&
                bytes->valuedouble > 0 && bytes->valuedouble <= 4194304 &&
-               !strcmp(p, APP_PROFILE) && model_ok;
+               !strcmp(p, t->profile) && model_ok;
   if (valid) {
     for (int i = 0; i < 32; i++) {
       char pair[3] = {sha[i * 2], sha[i * 2 + 1], 0}, *end;
@@ -187,6 +289,11 @@ static bool fetch_version_json(char version[32], char filename[64],
         break;
       }
       hash[i] = (uint8_t)h;
+    }
+    if (valid && !activation_firmware_ok(t->profile, v, sha, sig)) {
+      ESP_LOGW("cloud_update", "version.json: %s is not signed by the shop", v);
+      valid = false;
+      *unsigned_by_shop = true;
     }
     if (valid) {
       snprintf(version, 32, "%s", v);
@@ -211,17 +318,19 @@ static void worker(void *arg) {
   char version[32];
   char filename[64];
   size_t size = 0;
-  const char *running_ver = esp_app_get_description()->version;
+  bool unsigned_by_shop = false;
+  target_t t = get_target();
 
   status("checking",
-         mode == OTA_MODE_AUTO ? "Đang tự động kiểm tra bản mới trên GitHub…"
-                               : "Đang kiểm tra version.json trên GitHub…",
+         mode == OTA_MODE_AUTO ? "Đang tự động kiểm tra bản mới…"
+                               : "Đang kiểm tra bản mới…",
          0);
   if (!wifi_connected() ||
-      !fetch_version_json(version, filename, expected, &size)) {
+      !fetch_version_json(&t, version, filename, expected, &size, &unsigned_by_shop)) {
     status("error",
-           "Không đọc được version.json trên GitHub. Kiểm tra kết nối Internet "
-           "hoặc đảm bảo đã đẩy thư mục " APP_OTA_PATH " lên Git.",
+           unsigned_by_shop
+               ? "Bản cập nhật không có chữ ký của Phúc An nên không cài. Máy vẫn in bình thường."
+               : "Chưa đọc được bản cập nhật. Kiểm tra Internet rồi thử lại sau.",
            0);
     error_log_add("E51", wifi_connected() ? "version.json" : "no Wi-Fi");
     goto done;
@@ -230,22 +339,29 @@ static void worker(void *arg) {
   snprintf(latest, sizeof(latest), "%s", version);
   taskEXIT_CRITICAL(&lock);
 
-  bool newer = version_is_newer(version, running_ver);
+  bool newer = wanted(&t, version);
+  if (!newer && t.follow) { // the change has arrived
+    t.follow = false;
+    save_target(&t);
+  }
   if (mode == OTA_MODE_CHECK) {
     status("checked",
-           newer ? "Đã phát hiện phiên bản mới trên GitHub! Bạn có thể bấm Tải "
-                   "& cài đặt ngay."
+           newer ? "Đã có phiên bản mới. Bạn có thể bấm Tải & cài đặt ngay."
                  : "Bạn đang dùng phiên bản mới nhất.",
            0);
     goto done;
   }
   if (!newer) {
-    status("checked", "Thiết bị đang chạy phiên bản mới nhất trên GitHub.", 0);
+    status("checked", "Thiết bị đang chạy phiên bản mới nhất.", 0);
+    goto done;
+  }
+  if (mode == OTA_MODE_AUTO && failed_here(version)) {
+    status("error", "Bản mới không chạy được trên mạch này nên mạch đã quay về bản cũ.", 0);
     goto done;
   }
   if (usb_printer_job_active() || wifi_setup_pending()) {
     status("checked",
-           "Có bản mới trên GitHub nhưng máy đang bận; sẽ thử lại khi rảnh.",
+           "Có bản mới nhưng máy đang bận; sẽ thử lại khi rảnh.",
            0);
     goto done;
   }
@@ -257,11 +373,10 @@ static void worker(void *arg) {
   }
 
   char bin_url[256];
-  snprintf(bin_url, sizeof(bin_url), "%s%s%s", APP_CLOUD_BASE, APP_OTA_PATH,
-           filename);
+  target_url(&t, filename, bin_url, sizeof(bin_url));
   esp_http_client_handle_t c = open_https(bin_url);
   if (!c) {
-    status("error", "Không tải được tệp .bin từ GitHub qua HTTPS.", 0);
+    status("error", "Không tải được bản cập nhật. Thử lại sau.", 0);
     error_log_add("E52", "download not started");
     goto done;
   }
@@ -289,10 +404,14 @@ static void worker(void *arg) {
          buf + sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t),
          sizeof(desc));
   const esp_app_desc_t *running = esp_app_get_description();
+  char project[sizeof(desc.project_name)];
+  if (own_edition(&t))
+    memcpy(project, running->project_name, sizeof(project));
+  else
+    snprintf(project, sizeof(project), "phucan_%s", t.profile);
   if (buf[0] != ESP_IMAGE_HEADER_MAGIC ||
       desc.magic_word != ESP_APP_DESC_MAGIC_WORD ||
-      memcmp(desc.project_name, running->project_name,
-             sizeof(desc.project_name)) ||
+      strncmp(desc.project_name, project, sizeof(project)) ||
       strncmp(desc.version, version, sizeof(desc.version)))
     goto cleanup;
 
@@ -303,7 +422,7 @@ static void worker(void *arg) {
       esp_ota_write(ota, buf, count) != ESP_OK)
     goto cleanup;
 
-  status("downloading", "Đang tải và ghi firmware mới từ GitHub…",
+  status("downloading", "Đang tải và ghi firmware mới…",
          (int)(count * 100 / size));
   while (count < size) {
     size_t need = size - count;
@@ -404,15 +523,41 @@ static void auto_ota_task(void *arg) {
   }
 }
 
+bool cloud_update_dev(void) { return get_target().dev; }
+
+void cloud_update_target(bool dev, const char *profile, const char *edition) {
+  target_t old = get_target(), t = {.dev = dev, .follow = true, .profile = APP_PROFILE};
+  if (profile && strcmp(profile, APP_PROFILE)) {
+    if (!word(profile, sizeof(t.profile), false) || !word(edition, sizeof(t.edition), true))
+      return;
+    strcpy(t.profile, profile);
+    strcpy(t.edition, edition);
+  }
+  bool same = old.dev == t.dev && !strcmp(old.profile, t.profile);
+  if (same && !old.dev && !old.follow)
+    return;
+  if (!same && save_target(&t) != ESP_OK)
+    return;
+  if (!same) ESP_LOGI("cloud_update", "the shop chose the %s channel, edition %s", dev ? "dev" : "released", t.profile);
+  taskENTER_CRITICAL(&lock);
+  bool en = auto_enabled;
+  if (!same)
+    latest[0] = 0; // was about the other channel
+  taskEXIT_CRITICAL(&lock);
+  if (en)
+    launch_worker(OTA_MODE_AUTO);
+}
+
 void cloud_update_start(void) {
   if (scheduler_started)
     return;
+  load_target();
   scheduler_started = true;
   bool en = load_auto_setting();
   taskENTER_CRITICAL(&lock);
   auto_enabled = en;
   taskEXIT_CRITICAL(&lock);
-  ESP_LOGI("cloud_update", "Git OTA source: %s%sversion.json (auto=%s)",
+  ESP_LOGI("cloud_update", "OTA source: %s%sversion.json (auto=%s)",
            APP_CLOUD_BASE, APP_OTA_PATH, en ? "on" : "off");
   xTaskCreate(auto_ota_task, "ota_auto", 3072, NULL, 2, NULL);
 }
@@ -442,7 +587,11 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     cJSON_AddStringToObject(j, "currentReleased", APP_RELEASE_DATE);
     cJSON_AddStringToObject(j, "profile", APP_PROFILE);
     cJSON_AddStringToObject(j, "model", APP_MODEL);
-    cJSON_AddStringToObject(j, "source", APP_CLOUD_BASE APP_OTA_PATH "version.json");
+    target_t t = get_target();
+    char url[256];
+    target_url(&t, "version.json", url, sizeof(url));
+    cJSON_AddStringToObject(j, "source", url);
+    cJSON_AddBoolToObject(j, "dev", t.dev);
     cJSON_AddBoolToObject(j, "auto", au);
     cJSON_AddStringToObject(j, "state", st);
     cJSON_AddStringToObject(j, "message", msg);
@@ -452,7 +601,7 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     cJSON_AddBoolToObject(j, "busy", b);
     cJSON_AddNumberToObject(j, "progress", pct);
     cJSON_AddBoolToObject(j, "available",
-                          ver[0] && version_is_newer(ver, cur));
+                          ver[0] && wanted(&t, ver));
     char *s = cJSON_PrintUnformatted(j);
     if (s)
       airprint_http_send_ex(h, "200 OK", "application/json",
@@ -495,7 +644,7 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     auto_enabled = en_val;
     taskEXIT_CRITICAL(&lock);
     reply(h, "200 OK",
-          en_val ? "Đã bật tự động kiểm tra và cập nhật OTA từ GitHub."
+          en_val ? "Đã bật tự động kiểm tra và cập nhật."
                  : "Đã tắt tự động cập nhật OTA (chỉ cập nhật khi bấm tay).");
     return true;
   }
@@ -511,8 +660,10 @@ bool cloud_update_http(airprint_http_t *h, const char *method,
     reply(h, "409 Conflict", "Đang xử lý một yêu cầu cập nhật hoặc thiếu RAM.");
     return true;
   }
+  if (check)
+    device_report_now(); // the shop may have chosen another channel
   reply(h, "202 Accepted",
-        install ? "Đang kiểm tra version.json và tải firmware từ GitHub…"
-                : "Đang kiểm tra version.json trên GitHub…");
+        install ? "Đang kiểm tra và tải bản mới…"
+                : "Đang kiểm tra bản mới…");
   return true;
 }
