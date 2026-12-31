@@ -126,7 +126,7 @@ function setupStatus() {
   }
   return {
     connected: joined && !joining, pending: !!joining, ap: !joined, busy: false, error: failed,
-    ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '25/12/2026.2',
+    ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '3.0.0-RC10', hostname: 'phucan-print-3fa2',
   };
 }
 
@@ -215,7 +215,7 @@ window.fetch = async (input, init) => {
       }
       return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
     case '/api/printer-info':
-      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC8', ip: '192.168.1.45' });
+      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC10', ip: '192.168.1.45' });
     case '/api/printer-name':
       if (post) {
         named = body.name;

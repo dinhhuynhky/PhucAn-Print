@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Copy from '@lucide/svelte/icons/copy';
+  import CloudDownload from '@lucide/svelte/icons/cloud-download';
   import FileText from '@lucide/svelte/icons/file-text';
   import Layers from '@lucide/svelte/icons/layers';
   import Wifi from '@lucide/svelte/icons/wifi';
   import ScanLine from '@lucide/svelte/icons/scan-line';
-  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Laptop from '@lucide/svelte/icons/laptop';
   import Monitor from '@lucide/svelte/icons/monitor';
@@ -15,13 +14,13 @@
   import InkRows from '../components/InkRows.svelte';
   import PrinterArt from '../components/PrinterArt.svelte';
   import StatusPill from '../components/StatusPill.svelte';
-  import Network from '@lucide/svelte/icons/network';
+  import Files from '@lucide/svelte/icons/files';
   import WifiBars from '../components/WifiBars.svelte';
   import { board, watchBoard } from '../lib/board.svelte';
   import { caps } from '../lib/caps.svelte';
   import { device } from '../lib/device.svelte';
   import { loadDocs } from '../lib/docs.svelte';
-  import { cancelPrint, copyAddress, openToPrint, printTestPage } from '../lib/actions';
+  import { cancelPrint, openToPrint, printTestPage } from '../lib/actions';
   import { printerStatus } from '../lib/printer-status';
   import { wifiSignal } from '../lib/wifi-signal';
   import { SYSTEMS } from '../lib/systems';
@@ -41,13 +40,21 @@
       : [L('rất yếu', 'very weak'), L('yếu', 'weak'), L('khá', 'fair'), L('tốt', 'good')][signal.bars - 1],
   );
 
-  const ip = $derived(board.status?.ip);
-  const host = $derived(board.status?.hostname ? `${board.status.hostname}.local` : '');
   const ICONS: Record<string, typeof Laptop> = { ios: Smartphone, android: Smartphone, windows: Monitor, mac: Laptop };
 
   let input: HTMLInputElement;
   let testing = $state(false);
   onMount(watchBoard);
+
+  let pages = $state<number | null>(null);
+  $effect(() => {
+    void active?.id; // read again when a job ends
+    if (!device.online) return;
+    fetch('/api/printer-info', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => typeof j?.pages === 'number' && (pages = j.pages))
+      .catch(() => {});
+  });
 
   async function test() {
     testing = true;
@@ -102,22 +109,32 @@
   </div>
 
   <div class="col side">
+    <!-- People send screenshots of this page: no IP address, Wi-Fi name or board number here.
+         Those are in Settings, For technicians. -->
     <section>
-      <h2>{L('Kết nối', 'Connection')}</h2>
+      <h2>{L('Tình trạng', 'Status')}</h2>
       <ul class="rows">
         <li class="line">
           <span class="chip"><Wifi size={20} /></span>
           <span class="grow">
-            <b>{wifi?.connected ? wifi.ssid || '—' : board.status?.ap ? board.status.ap_name : '—'}</b>
-            {#if strength}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)} ({signal.rssi} dBm)</span>{/if}
+            <b>{!device.online ? '—' : wifi?.connected ? L('Đã kết nối Wi-Fi', 'Wi-Fi connected') : board.status?.ap ? L('Đang mở Wi-Fi cài đặt', 'Setup Wi-Fi is open') : '—'}</b>
+            {#if strength}<span class="muted small">{L(`Sóng ${strength}`, `Signal ${strength}`)}</span>{/if}
           </span>
           <span class="bars" class:good={signal.bars > 2}><WifiBars bars={signal.bars} /></span>
         </li>
-        {#if ip}
+        {#if pages !== null}
           <li class="line">
-            <span class="chip"><Network size={20} /></span>
-            <b class="grow mono">{ip}</b>
-            <button class="icon-btn" onclick={() => copyAddress(`http://${ip}/`)} aria-label={L('Chép địa chỉ IP', 'Copy the IP address')}><Copy size={20} /></button>
+            <span class="chip"><Files size={20} /></span>
+            <span class="grow"><b>{L(`${pages.toLocaleString('vi-VN')} trang`, `${pages.toLocaleString('en-US')} ${pages === 1 ? 'page' : 'pages'}`)}</b><span class="muted small">{L('Đã in qua mạch', 'Printed through the board')}</span></span>
+          </li>
+        {/if}
+        {#if board.status?.firmware}
+          <li>
+            <a class="line" href="#/update">
+              <span class="chip"><CloudDownload size={20} /></span>
+              <span class="grow"><b>{board.status.firmware}</b><span class="muted small">{L('Phiên bản firmware', 'Firmware version')}</span></span>
+              <ChevronRight size={18} />
+            </a>
           </li>
         {/if}
       </ul>
@@ -145,24 +162,6 @@
         {/each}
       </ul>
     </section>
-
-    <details class="fold">
-      <summary>{L('Thông tin kỹ thuật', 'Technical details')} <ChevronDown size={20} /></summary>
-      <ul class="rows">
-        {#if host}
-          <li class="line">
-            <span class="grow"><span class="muted small">{L('Tên trong mạng', 'Network name')}</span><b>{host}</b></span>
-            <button class="icon-btn" onclick={() => copyAddress(`http://${host}/`)} aria-label={L('Chép tên trong mạng', 'Copy the network name')}><Copy size={18} /></button>
-          </li>
-        {/if}
-        <li>
-          <a class="line" href="#/update"><span class="grow"><span class="muted small">{L('Phiên bản firmware', 'Firmware version')}</span><b class="mono">{board.status?.firmware || '—'}</b></span><ChevronRight size={18} /></a>
-        </li>
-        <li>
-          <a class="line" href="#/tech"><span class="grow"><b>{L('Địa chỉ in, mạng và nhật ký', 'Print addresses, network and log')}</b></span><ChevronRight size={18} /></a>
-        </li>
-      </ul>
-    </details>
   </div>
 
   {#if recent.length}
@@ -318,9 +317,6 @@
   }
   .bars {
     padding-inline: 11px;
-  }
-  .icon-btn {
-    margin-right: 0;
   }
   .good {
     color: var(--success);

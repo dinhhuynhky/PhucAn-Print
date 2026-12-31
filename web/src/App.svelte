@@ -29,7 +29,6 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import TechView from './views/TechView.svelte';
   import SystemView from './views/SystemView.svelte';
-  import { board } from './lib/board.svelte';
   import { caps } from './lib/caps.svelte';
   import { docs as documents, loadDocs } from './lib/docs.svelte';
   import { connect, device, onState } from './lib/device.svelte';
@@ -244,8 +243,6 @@
     <p class="net small">
       {#if device.loaded && !device.online}
         <b>{t('stOffline')}</b>
-      {:else if board.wifi?.connected}
-        <b>{board.wifi.ssid}</b><span class="muted">{board.status?.ip}</span>
       {/if}
     </p>
   </nav>
