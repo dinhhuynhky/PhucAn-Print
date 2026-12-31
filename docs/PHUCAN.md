@@ -16,6 +16,10 @@ là ngày phát hành; mạch bản cũ vẫn coi bản đánh số là mới h�
 
 Repo phải public thì OTA mới chạy. Giao mạch cho khách phải kèm giấy phép và mã nguồn đúng bản đó.
 
+## Mã kích hoạt, nhận diện riêng, thống kê thiết bị
+
+Xem [MANAGE.md](MANAGE.md). Để trống `ACTIVATION_PUBKEY` và `DEVICE_SERVER_URL` thì firmware ẩn cả hai phần.
+
 ## Trang nạp
 
 Mã ở `flasher/`. `npm run build` tạo `docs/index.html` cho GitHub Pages (nguồn: nhánh `main`, thư mục
