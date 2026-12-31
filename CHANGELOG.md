@@ -6,6 +6,11 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC7 — 31/12/2026
+
+- Chỉ có ở bản Canon LBP. LBP2900, LBP3300: lúc máy rảnh, mạch thử hỏi số trang máy in tự lưu, ghi vào /diagnostics.txt để kỹ thuật xem.
+- Mới thử giả lập, chưa thử trên máy thật.
+
 ## 3.0.0-RC6 — 31/12/2026
 
 - Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.

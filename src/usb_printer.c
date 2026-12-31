@@ -1205,10 +1205,22 @@ bool usb_printer_has_panel(void)
            (s_p.info.pid == 0x2676 || s_p.info.pid == 0x266a);
 }
 
+#ifdef CAPT_COUNTER_PROBE
+bool usb_printer_has_counters(void)
+{
+    // The LBP2900 is the question, the LBP3300 the comparison: Canon's driver asks it
+    return usb_printer_connected() && s_p.lbp2900 && s_p.ep_in && s_p.info.vid == CANON_VID &&
+           (s_p.info.pid == 0x2676 || s_p.info.pid == 0x267e);
+}
+#define PANEL_ALLOWED() (usb_printer_has_panel() || usb_printer_has_counters())
+#else
+#define PANEL_ALLOWED() usb_printer_has_panel()
+#endif
+
 static esp_err_t panel_transfer(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got)
 {
     xSemaphoreTake(s_p.lock, portMAX_DELAY);
-    bool ok = usb_printer_has_panel() && !s_p.job_active && !s_p.panel_active && !s_p.in_inflight &&
+    bool ok = PANEL_ALLOWED() && !s_p.job_active && !s_p.panel_active && !s_p.in_inflight &&
               atomic_load(&s_p.recovery) == RECOVERY_IDLE &&
               uxQueueMessagesWaiting(s_p.out_free) == OUT_XFER_COUNT;
     if (ok) {
@@ -1246,6 +1258,13 @@ static esp_err_t panel_transfer(const uint8_t *req, size_t len, uint8_t *reply, 
     // ESP_ERR_INVALID_STATE means "not now", so a broken exchange is ESP_FAIL
     return err == ESP_ERR_INVALID_STATE ? ESP_FAIL : err;
 }
+
+#ifdef CAPT_COUNTER_PROBE
+esp_err_t usb_printer_capt_query(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got)
+{
+    return panel_transfer(req, len, reply, cap, got);
+}
+#endif
 
 esp_err_t usb_printer_panel_status(capt_panel_status_t *st)
 {

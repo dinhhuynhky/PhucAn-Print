@@ -1,11 +1,9 @@
-# Canon LBP CAPT ESP 32 — 3.0.0-RC6
+# Canon LBP CAPT ESP 32 — 3.0.0-RC7
 
 **Ngày phát hành** 31/12/2026 · **Profile** `canon` · **Model** `lbp2900`
 
-- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.
-- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.
-- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.
-- Mới thử giả lập, chưa in trên LBP3300 thật.
+- Chỉ có ở bản Canon LBP. LBP2900, LBP3300: lúc máy rảnh, mạch thử hỏi số trang máy in tự lưu, ghi vào /diagnostics.txt để kỹ thuật xem.
+- Mới thử giả lập, chưa thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 
