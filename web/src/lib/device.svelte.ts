@@ -30,6 +30,8 @@ export interface Job {
 export interface PrinterState {
   papers?: string[];
   resolutions?: number[];
+  /** prints in colour; absent on black printers */
+  color?: boolean;
   /** cassettes to choose from (LBP3300); absent on printers without a choice */
   trays?: number;
   /** the cassette of jobs that name none, 0 = the printer chooses */

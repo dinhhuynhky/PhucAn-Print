@@ -2,6 +2,7 @@
 // here, so a function shows only on models that have it.
 import { device } from './device.svelte';
 import { PAPERS, type PaperId } from './layout';
+import type { PrintDpi } from './print-defaults';
 
 const model = () => device.printer?.model ?? '';
 
@@ -43,10 +44,14 @@ export const caps = {
     const listed = device.printer?.papers;
     return (Object.keys(PAPERS) as PaperId[]).filter((id) => (listed ? listed.includes(PAPERS[id].pwg) : id === 'a4' || id === 'letter'));
   },
-  get dpis(): (300 | 600)[] {
+  get dpis(): PrintDpi[] {
     const r = device.printer?.resolutions ?? [];
+    if (r.includes(360)) return [360]; // Epson inkjets: their own dots, nothing to rescale
     if (this.capt) return [300, 600];
     return r.includes(300) ? (r.includes(600) ? [300, 600] : [300]) : [600];
+  },
+  get color() {
+    return Boolean(device.printer?.color);
   },
   /** Cassettes a job can choose between, 0 = no choice to show. */
   get trays() {

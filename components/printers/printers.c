@@ -15,7 +15,8 @@ extern const printer_driver_t hp_p1005_driver, hp_p1006_driver, hp_p1007_driver,
     hp_p1102_driver, hp_p1102w_driver, hp_p1566_driver, hp_p1606dn_driver,
     hp_m1132_driver, hp_m1212nf_driver, hp_m12a_driver;
 extern const printer_driver_t generic_pcl5_driver, generic_postscript_driver, generic_pcl3_driver,
-    generic_pwg_driver, hp_p2035_driver, epson_l3210_driver, epson_escp24_driver;
+    generic_pwg_driver, hp_p2035_driver, epson_l3210_driver, epson_escp24_driver,
+    epson_l3250_driver, epson_escpr_driver;
 extern const printer_driver_t brother_hl_1110_driver, brother_hl_1200_driver, brother_hl_2130_driver,
     brother_hl_l2300d_driver, brother_dcp_1510_driver, brother_dcp_l2520d_driver,
     brother_mfc_l2700d_driver, brother_brlaser_driver;
@@ -50,6 +51,7 @@ const printer_driver_t *const printer_drivers[] = {
 #elif defined(PRINTSERVER_PROFILE_STANDARD)
     &generic_pcl5_driver, &generic_postscript_driver, &generic_pcl3_driver,
     &generic_pwg_driver, &hp_p2035_driver, &epson_l3210_driver, &epson_escp24_driver,
+    &epson_l3250_driver, &epson_escpr_driver,
     &brother_hl_1110_driver, &brother_hl_1200_driver, &brother_hl_2130_driver,
     &brother_hl_l2300d_driver, &brother_dcp_1510_driver, &brother_dcp_l2520d_driver,
     &brother_mfc_l2700d_driver, &brother_brlaser_driver,
@@ -71,6 +73,7 @@ const printer_driver_t *const printer_drivers[] = {
     &canon_mx360_driver, &canon_mx410_driver, &canon_mx420_driver, &canon_g1010_driver, &canon_g1000_driver,
     &generic_pcl5_driver, &generic_postscript_driver, &generic_pcl3_driver,
     &generic_pwg_driver, &hp_p2035_driver, &epson_l3210_driver, &epson_escp24_driver,
+    &epson_l3250_driver, &epson_escpr_driver,
     &brother_hl_1110_driver, &brother_hl_1200_driver, &brother_hl_2130_driver,
     &brother_hl_l2300d_driver, &brother_dcp_1510_driver, &brother_dcp_l2520d_driver,
     &brother_mfc_l2700d_driver, &brother_brlaser_driver,
@@ -189,6 +192,10 @@ const printer_driver_t *printer_driver_match(uint16_t vid, uint16_t pid, const c
     device_id_field(device_id, "CMD", "COMMAND SET", commands, sizeof(commands));
 #if !defined(PRINTSERVER_PROFILE_THERMAL)
     bool has_pcl3 = false, has_pwg = false;
+    // Epson inkjets list ESCPL2 like the dot-matrix LQ models, plus ESCPR and a
+    // number. They must never get the 24-pin driver, even with a number that the
+    // ESC/P-R driver does not know.
+    bool escpr = contains_ci(commands, "ESCPR");
     for (char *p = commands; p && *p;) {
         char *end = strchr(p, ',');
         if (end)
@@ -212,6 +219,12 @@ const printer_driver_t *printer_driver_match(uint16_t vid, uint16_t pid, const c
         if (!strcasecmp(p, "PWG") || !strcasecmp(p, "PWG-RASTER") || !strcasecmp(p, "PWGRASTER") ||
             !strcasecmp(p, "URF"))
             has_pwg = true;
+        if (!strcasecmp(p, "ESCPR") || !strcasecmp(p, "ESCPR1"))
+            return &epson_escpr_driver;
+        if (escpr) {
+            p = end ? end + 1 : NULL;
+            continue;
+        }
         if (!strcasecmp(p, "ESCP") || !strcasecmp(p, "ESC/P") || !strcasecmp(p, "ESCP2") ||
             !strcasecmp(p, "ESC/P2") || !strcasecmp(p, "ESCPL2"))
             return &epson_escp24_driver;

@@ -6,7 +6,7 @@ BJL = ../components/canon_bjl/canon_bjl.c ../components/canon_bjl/testpage.c ../
 AIRPRINT = ../components/airprint/airprint.c ../components/airprint/ipp.c ../components/airprint/raster.c \
            ../components/airprint/events.c ../components/airprint/printer_driver.c ../components/airprint/error_codes.c
 CAPT = $(wildcard ../components/capt/vendor/*.c) ../components/capt/capt_transport.c
-PRINTERS = ../components/printers/test_sheet.c ../components/printers/test_sheet_check.c ../components/printers/test_sheet_data.c ../components/printers/standard_mono.c ../components/printers/brother_brlaser.c ../components/brlaser/brlaser.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
+PRINTERS = ../components/printers/epson_escpr.c ../components/printers/test_sheet.c ../components/printers/test_sheet_check.c ../components/printers/test_sheet_data.c ../components/printers/standard_mono.c ../components/printers/brother_brlaser.c ../components/brlaser/brlaser.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
 WEBUI = ../components/webui/webui.c ../components/webui/web_assets.c
 SCAN_CORE = ../components/scanner/pixma_scan.c ../components/scanner/jpeg_enc.c ../components/scanner/fake_scanner.c
 SCANNER = $(SCAN_CORE) ../components/scanner/shared_buf.c ../components/scanner/scan_service.c
@@ -111,8 +111,11 @@ hp_host hp_p1008_host: ../components/printers/hp_p1006_expand.h
 
 .PHONY: test_l3210_p2035
 test_l3210_p2035:
-	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
+	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../components/printers/epson_escpr.c ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
 	/tmp/test_l3210_p2035
+
+test_epson_escpr: ../tools/test_epson_escpr.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
+	$(CC) $(CFLAGS) $(INC) $^ -lm -o $@
 
 # not in "all": needs libmbedtls-dev. Used by tools/test_activation.mjs
 activation_host: activation_host.c ../components/activation/activation_code.c ../components/activation/include/activation_code.h

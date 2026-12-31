@@ -78,6 +78,7 @@ host/*_host
 host/out/
 PhucAn-Print-Nap-Firmware.html
 node_modules/
+host/test_epson_escpr
 
 manage/data/
 manage/*.tar.gz

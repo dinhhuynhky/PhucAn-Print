@@ -25,6 +25,7 @@ host/capt_panel_host
 host/pc_share_host
 python3 tools/test_pc_share.py
 host/capt_host 2>/dev/null
+make -C host -s test_epson_escpr && host/test_epson_escpr
 python3 tools/test_paper_tray.py
 python3 tools/test_error_codes.py
 python3 tools/test_board_name.py

@@ -8,10 +8,10 @@ elseif(PRINTSERVER_PROFILE STREQUAL "canon")
 elseif(PRINTSERVER_PROFILE STREQUAL "pixma")
   idf_component_register(SRCS "printers.c" "test_sheet_check.c" "canon_pixma.c" INCLUDE_DIRS "." REQUIRES airprint canon_bjl heap)
 elseif(PRINTSERVER_PROFILE STREQUAL "standard")
-  idf_component_register(SRCS "printers.c" "test_sheet_check.c" "standard_mono.c" "brother_brlaser.c" "test_sheet.c" "test_sheet_data.c" INCLUDE_DIRS "." REQUIRES airprint brlaser heap)
+  idf_component_register(SRCS "printers.c" "test_sheet_check.c" "standard_mono.c" "epson_escpr.c" "brother_brlaser.c" "test_sheet.c" "test_sheet_data.c" INCLUDE_DIRS "." REQUIRES airprint brlaser heap)
 elseif(PRINTSERVER_PROFILE STREQUAL "thermal")
   idf_component_register(SRCS "printers.c" "test_sheet_check.c" "thermal_printer.c" INCLUDE_DIRS "." REQUIRES airprint heap)
 else()
-  idf_component_register(SRCS "printers.c" "test_sheet_check.c" "canon_pixma.c" "canon_lbp2900.c" "hp_p1006.c" "standard_mono.c" "brother_brlaser.c" "thermal_printer.c" "test_sheet.c" "test_sheet_data.c"
+  idf_component_register(SRCS "printers.c" "test_sheet_check.c" "canon_pixma.c" "canon_lbp2900.c" "hp_p1006.c" "standard_mono.c" "epson_escpr.c" "brother_brlaser.c" "thermal_printer.c" "test_sheet.c" "test_sheet_data.c"
                          INCLUDE_DIRS "." REQUIRES airprint brlaser canon_bjl capt xqx heap)
 endif()

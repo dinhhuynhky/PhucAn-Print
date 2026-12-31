@@ -3,13 +3,16 @@
 import type { PaperId } from './layout';
 import type { MarginMode } from './print-options';
 
+export type PrintDpi = 300 | 360 | 600;
+
 export interface PrintDefaults {
   paper?: PaperId;
-  gray?: boolean;
+  /** on colour printers */
+  color?: boolean;
   marginMode?: MarginMode;
   darkness?: number;
   contrast?: number;
-  dpi?: 300 | 600;
+  dpi?: PrintDpi;
 }
 
 export function loadPrintDefaults(): PrintDefaults {
