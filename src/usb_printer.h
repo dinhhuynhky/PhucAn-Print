@@ -61,6 +61,17 @@ int usb_printer_read(uint8_t *buf, size_t len, uint32_t timeout_ms);
 // the printer has no bulk IN endpoint.
 esp_err_t usb_printer_wait_response(const char *needle, uint32_t timeout_ms);
 void usb_printer_job_end(bool ok);
+// Why the running job's I/O failed. Ask before usb_printer_job_end.
+typedef enum {
+    USB_JOB_OK,             // no USB error: look elsewhere
+    USB_JOB_CANCELED,       // somebody stopped it
+    USB_JOB_GONE,           // the printer left the bus
+    USB_JOB_PORT_TAKEN,     // a computer has the port (usb_printer_set_port)
+    USB_JOB_OUT_TIMEOUT,    // the printer takes no data
+    USB_JOB_IN_TIMEOUT,     // the printer does not answer
+    USB_JOB_TRANSFER,       // a transfer failed
+} usb_job_error_t;
+usb_job_error_t usb_printer_job_error(void);
 bool usb_printer_needs_reconnect(void);
 bool usb_printer_recovering(void);
 

@@ -30,6 +30,8 @@
 
 static struct capt_status_s status;
 
+const struct capt_status_s *capt_last_status(void) { return &status; }
+
 static inline char bit(enum capt_flags flag)
 {
 	return FLAG(&status, flag) ? '1' : '0';
@@ -55,7 +57,10 @@ static void print_status(void)
 
 static void decode_status(const uint8_t *s, size_t size)
 {
-    if (size < 2) capt_fail("short CAPT basic status");
+    if (size < 2) {
+        capt_fault("E25");
+        capt_fail("short CAPT basic status");
+    }
     status.status[0] = WORD(s[0], s[1]);
     if (size >= 6) status.buf_level = s[4];
     if (size < 10) return;

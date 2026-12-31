@@ -26,6 +26,7 @@ host/pc_share_host
 python3 tools/test_pc_share.py
 host/capt_host 2>/dev/null
 python3 tools/test_paper_tray.py
+python3 tools/test_error_codes.py
 
 echo "== status screen (all screens in $OUT/oled.png)"
 rm -f $OUT/oled-*.pbm

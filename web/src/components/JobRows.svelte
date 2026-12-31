@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Job } from '../lib/device.svelte';
   import { cancelPrint } from '../lib/actions';
-  import { t, type I18nKey } from '../lib/i18n.svelte';
+  import { codeName } from '../lib/printer-status';
+  import { ago, t, type I18nKey } from '../lib/i18n.svelte';
 
   let { jobs }: { jobs: Job[] } = $props();
 
@@ -18,17 +19,10 @@
     if (j.queuePosition) return t('queuedPos', { n: j.queuePosition });
     const parts = [t(STATES[j.state])];
     if (j.pages) parts.push(t('pagesCount', { n: j.pages }));
-    const when = ago(j.time);
+    if (j.code) parts.push(`${j.code} ${codeName(j.code)}`.trim());
+    const when = j.time < 1.6e9 ? '' : ago(Date.now() / 1000 - j.time); // the board may have no clock yet
     if (when) parts.push(when);
     return parts.join(', ');
-  }
-  function ago(ts: number): string {
-    if (ts < 1.6e9) return ''; // the board has no clock yet
-    const s = Math.max(0, Date.now() / 1000 - ts);
-    if (s < 60) return t('justNow');
-    if (s < 3600) return t('minsAgo', { n: Math.round(s / 60) });
-    if (s < 86400) return t('hoursAgo', { n: Math.round(s / 3600) });
-    return t('daysAgo', { n: Math.round(s / 86400) });
   }
 </script>
 

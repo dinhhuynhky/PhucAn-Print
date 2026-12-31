@@ -33,6 +33,7 @@ typedef struct {
     bool wifi_configured;       // false: no WiFi in .env, the printer works locally only
     char ip[16];                // "" while not connected
     int rssi;                   // dBm, 0 = unknown
+    const char *wifi_code;      // why there is no WiFi (error_codes.h), NULL = not known
     bool started;               // the print server runs (else only print.status.connected counts)
     airprint_activity_t print;
     scan_info_t scan;           // state NULL = no scanner service

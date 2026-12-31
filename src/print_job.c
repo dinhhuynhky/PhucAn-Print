@@ -1,6 +1,7 @@
 #include "print_job.h"
 #include "airprint.h"
 #include "airprint_esp.h"
+#include "error_codes.h"
 #include "esp_app_desc.h"
 #include "nvs.h"
 #include "wifi.h"
@@ -108,6 +109,36 @@ int print_job_sync(const char *what)
     return 0;
 }
 
+const char *print_job_fault(const char *code, char *detail, size_t n)
+{
+    static const struct {
+        const char *code, *text;
+    } USB[] = {
+        [USB_JOB_OK] = {NULL, "ok"},
+        [USB_JOB_GONE] = {"E22", "gone"},
+        [USB_JOB_PORT_TAKEN] = {"E26", "port taken"},
+        [USB_JOB_OUT_TIMEOUT] = {"E23", "OUT timeout"},
+        [USB_JOB_IN_TIMEOUT] = {"E24", "IN timeout"},
+        [USB_JOB_TRANSFER] = {"E25", "transfer error"},
+    };
+    usb_job_error_t err = usb_printer_job_error();
+    if (err == USB_JOB_CANCELED)
+        return NULL;
+    // what the driver saw is closer to the cause, unless the printer has left
+    if (!code || err == USB_JOB_GONE || err == USB_JOB_PORT_TAKEN)
+        code = USB[err].code;
+    size_t len = strlen(detail);
+    snprintf(detail + len, n - len, "%sUSB %s", len ? ", " : "", USB[err].text);
+    uint8_t port;
+    if (err != USB_JOB_GONE && err != USB_JOB_PORT_TAKEN && usb_printer_port_status(&port) == ESP_OK) {
+        len = strlen(detail);
+        snprintf(detail + len, n - len, ", port=%02x", port);
+        if ((port & 0x20) && (!code || !strcmp(code, "E23")))
+            code = "E02";
+    }
+    return code ? code : "E06";
+}
+
 typedef struct {
     bool dry_run;
     uint32_t crc, bytes;
@@ -145,11 +176,13 @@ static void test_paper_out(void *ctx, bool waiting)
 }
 
 static const char *s_test_fault;
+static char s_test_detail[ERROR_DETAIL_MAX];
 
-static void test_fault(void *ctx, const char *reason)
+static void test_fault(void *ctx, const char *code, const char *detail)
 {
     (void)ctx;
-    s_test_fault = reason;
+    s_test_fault = code;
+    snprintf(s_test_detail, sizeof(s_test_detail), "%s", detail ? detail : "");
 }
 
 static void test_restart_required(void *ctx, bool required)
@@ -278,13 +311,14 @@ esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats)
         .address = ip[0] ? ip : "Chưa vào Wi-Fi", .firmware = esp_app_get_description()->version,
     };
     s_test_fault = NULL;
+    s_test_detail[0] = 0;
     if (!dry_run)
-        airprint_set_fault(NULL);
+        airprint_set_fault(NULL, NULL);
     err = d->test_page(d, &io, dpi, &info) == 0 ? ESP_OK : ESP_FAIL;
     if (!dry_run) {
         airprint_set_paper_out(false);
         if (err != ESP_OK)
-            airprint_set_fault(s_test_fault ? s_test_fault : "other-error");
+            airprint_set_fault(print_job_fault(s_test_fault, s_test_detail, sizeof(s_test_detail)), s_test_detail);
     }
     if (!dry_run && err == ESP_OK)
         print_job_add_pages(1);

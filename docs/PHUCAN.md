@@ -37,18 +37,64 @@ UART, trang cũng tự hỏi sau khi nạp xong. Đổi biểu tượng hoặc `
 
 ## Mã lỗi
 
-Web panel và màn hình trên hộp dùng chung bảng này. Bảng trong mã: `web/src/lib/printer-status.ts`
-(mã và cách xử lý từng bước, hiện ở khung báo lỗi đầu trang và trang `#/errors`).
+Web panel, màn hình và nhật ký dùng chung một bảng: `components/airprint/error_codes.json` (tên, cách xử lý hai
+thứ tiếng, nguồn nhận biết). Sửa xong chạy `python3 tools/gen_error_codes.py` để tạo lại `error_table.h` cho firmware
+và bảng dưới đây; web đọc thẳng tệp JSON. **Không đổi nghĩa mã đã phát hành**, thêm lỗi mới thì thêm mã mới.
 
-| Mã | `reasons` trong `/api/state` | Ý nghĩa |
-|---|---|---|
-| E01 | `offline-report` | Không thấy máy in ở cổng USB |
-| E02 | `media-empty-error` | Hết giấy |
-| E03 | `media-jam-error` | Kẹt giấy |
-| E04 | `cover-open-error` | Nắp đang mở |
-| E05 | `marker-supply-empty-error` | Hết mực hoặc chưa lắp hộp mực |
-| E06 | `other-error` | Mất liên lạc với máy in, cần tắt bật hoặc cắm lại USB |
-| W01 | `marker-supply-low-warning` | Sắp hết mực |
+E01 đến E06: khách tự xử lý được. E1x: bên trong máy in. E2x: đường USB. E3x: tài liệu gửi tới.
+E4x: Wi-Fi. E5x: cập nhật. E6x: quét. Wxx: cảnh báo, vẫn in được.
+
+<!-- error codes: tools/gen_error_codes.py -->
+
+| Mã | Ý nghĩa | Mạch nhận ra nhờ | Máy in |
+|---|---|---|---|
+| E01 | Không thấy máy in | Không có thiết bị lớp máy in nào ở cổng USB | Mọi máy |
+| E02 | Hết giấy | CAPT: Cnt PRINT_REJECTED và Pap; PIXMA: MediaEmpty; máy khác: bit 5 của GET_PORT_STATUS. Trong Lần in vừa rồi: chờ giấy quá 10 phút | Mọi máy |
+| E03 | Kẹt giấy | CAPT: Eng 0x0100, đọc hai lần liền; PIXMA: MediaJam | Canon LBP (CAPT), Canon PIXMA |
+| E04 | Nắp máy in đang mở | CAPT: Eng 0x4000, đọc hai lần liền; PIXMA: DoorOpen, CoverOpen | Canon LBP (CAPT), Canon PIXMA |
+| E05 | Hết mực hoặc chưa lắp hộp mực | CAPT: Eng 0x2000 (chưa lắp hộp mực, không báo được hết mực); PIXMA: MarkerSupplyEmpty, MarkerSupplyMissing | Canon LBP (CAPT), Canon PIXMA |
+| E06 | Máy in báo lỗi hoặc bị treo | CAPT: ReserveUnit bị từ chối, hoặc cổng USB không nối lại được. Cũng là mã khi in hỏng mà không có dấu hiệu nào rõ hơn | Mọi máy |
+| E11 | Máy in báo hỏng phần cứng, cần sửa | CAPT: Eng 0x0002 (Service Call). Máy in không gửi bộ phận nào hỏng | Canon LBP (CAPT) |
+| E12 | Máy in báo sai kết nối bên trong | CAPT: Eng 0x0008 (Illegal Connection) | Canon LBP (CAPT) |
+| E13 | Bo trong máy in mất liên lạc với nhau | CAPT: Cnt 0x10 (Engine Comm Error) | Canon LBP (CAPT) |
+| E14 | Máy in không nhận đúng dữ liệu trang in | CAPT: Cnt 0x01 Overrun, 0x02 Underrun, 0x04 Missing EOP, 0x08 Invalid Data | Canon LBP (CAPT) |
+| E15 | Máy in nhận lệnh nhưng không in xong | CAPT: máy vẫn trả lời nhưng bộ đếm trang không tăng, và không có cờ lỗi nào | Canon LBP (CAPT) |
+| E21 | Bản firmware này không hỗ trợ máy in đang cắm | Thấy máy in nhưng VID, PID và IEEE 1284 ID không khớp driver nào trong bản đang chạy | Mọi máy |
+| E22 | Mất kết nối USB khi đang in | Máy in biến mất khỏi cổng USB giữa lệnh in: tắt nguồn, tuột cáp hoặc sụt nguồn | Mọi máy |
+| E23 | Máy in không nhận dữ liệu | Bulk OUT bị giữ quá 15 giây. HP P1006 chờ không giới hạn nên không báo mã này | Mọi máy trừ Canon PIXMA và HP P1006 |
+| E24 | Máy in không trả lời | Bulk IN không có trả lời trong 15 giây | Canon LBP (CAPT) |
+| E25 | Dữ liệu USB bị lỗi | Gói USB hỏng, hoặc trả lời CAPT sai cấu trúc | Mọi máy |
+| E26 | Máy tính lấy máy in giữa lúc đang in | Có 5 V ở cổng USB-B giữa lệnh Wi-Fi (GPIO6, GPIO7) | Canon LBP2900 lắp mạch bên trong |
+| E27 | Không nạp được firmware cho máy in HP | Máy cần tệp .dl khi mới bật; nạp lỗi, thiếu tệp hoặc không thấy FWVER sau khi nạp | HP P1005, P1006, P1007, P1008, P1505 |
+| E31 | Tài liệu không in được | Dữ liệu không phải URF, PWG hợp lệ, hoặc độ phân giải không hỗ trợ | Mọi máy |
+| E32 | Dữ liệu gửi tới bị đứt giữa chừng | Kết nối HTTP đóng hoặc hết giờ trước khi đủ dữ liệu | Mọi máy |
+| E33 | Mạch không đủ bộ nhớ cho lệnh in | Không cấp phát được RAM hoặc PSRAM; lệnh xếp hàng lớn hơn 2 MiB | Mọi máy |
+| E41 | Wi-Fi từ chối, có thể sai mật khẩu | Mã ngắt 2, 15, 202, 204 của ESP-IDF. Chỉ ghi khi hỏng ba lần liền | Mọi máy |
+| E42 | Không tìm thấy sóng Wi-Fi | Mã ngắt 201, 210, 211, 212 của ESP-IDF. Chỉ ghi khi hỏng ba lần liền | Mọi máy |
+| E43 | Mất kết nối Wi-Fi | Các mã ngắt khác của ESP-IDF, số ghi trong chi tiết. Chỉ ghi khi hỏng ba lần liền | Mọi máy |
+| E51 | Không kiểm tra được bản cập nhật | Không đọc được version.json | Mọi máy |
+| E52 | Cập nhật firmware thất bại | Không tải được tệp, sai SHA-256, sai mã máy hoặc tệp lớn hơn phân vùng | Mọi máy |
+| E61 | Quét không thành công | Lỗi từ giao thức quét, ghi trong chi tiết | Canon PIXMA có máy quét |
+| W01 | Sắp hết mực | PIXMA: MarkerSupplyLow, MarkerSupplyAttention | Canon PIXMA |
+| W02 | Mạch khởi động lại vì sụt nguồn | esp_reset_reason: brownout | Mọi máy |
+| W03 | Mạch tự khởi động lại vì lỗi phần mềm | esp_reset_reason: panic hoặc watchdog | Mọi máy |
+
+<!-- /error codes -->
+
+Mã chỉ dựa vào điều máy in hoặc cổng USB báo về. In hỏng mà không có dấu hiệu nào thì là E06, kèm chi tiết thô.
+Máy HP, Brother, Epson, máy in nhãn không gửi kẹt giấy, mở nắp hay hết mực qua driver này nên không có E03, E04, E05.
+Nghĩa các bit Cnt và Eng của CAPT lấy từ captdriver, chưa đối chiếu hết trên máy thật.
+
+Lấy mã từ đâu:
+
+- Đang lỗi: `code` trong `/api/state`; trong firmware là `airprint_get_activity()`, trường `code`.
+- Lần in vừa rồi: `fault`, `faultDetail` trong `/api/state`, giữ tới lệnh in sau. Từng lệnh: `jobs[].code`.
+- 16 lỗi gần nhất từ lúc mạch bật: `GET /api/errors`; trong firmware là `error_log_get()`. Mất khi tắt mạch.
+- Wi-Fi: `wifi_error()`, có cả khi web không mở được.
+- Tên ngắn không dấu cho màn hình: `error_code_find(code)->label`, tối đa 20 ký tự.
+
+Chi tiết CAPT, ví dụ `page did not complete cmd=a0a8 rx=46 Bas=1201 Cnt=40 Pap=80 Eng=0002`: việc đang làm, lệnh cuối,
+số byte đã nhận, và các cờ trạng thái máy in gửi lần cuối.
 
 ## Kế hoạch: màn hình 2.4 inch cho kỹ thuật (chưa làm)
 

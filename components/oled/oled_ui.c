@@ -1,5 +1,6 @@
 // Status screen layout and a small 5 x 7 bitmap font.
 #include "oled_ui.h"
+#include "error_codes.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -264,6 +265,18 @@ static void line(uint8_t *fb, int y, const char *s)
     text_fit(fb, 0, y, s, OLED_WIDTH);
 }
 
+// "E03 Paper jam"
+static bool code_line(uint8_t *fb, int y, const char *code)
+{
+    const error_code_t *e = error_code_find(code);
+    char buf[32];
+    if (!e)
+        return false;
+    snprintf(buf, sizeof(buf), "%s %s", e->code, e->label);
+    line(fb, y, buf);
+    return true;
+}
+
 static bool is(const char *a, const char *b)
 {
     return a && !strcmp(a, b);
@@ -334,7 +347,8 @@ static void render_job(uint8_t *fb, const airprint_activity_t *pa)
     } else {
         headline(fb, "FAILED");
         line(fb, Y_LINE1, pa->job.name);
-        line(fb, Y_LINE2, "Print failed");
+        if (!code_line(fb, Y_LINE2, pa->job.code))
+            line(fb, Y_LINE2, "Print failed");
     }
 }
 
@@ -348,7 +362,8 @@ void oled_ui_render(const oled_state_t *st, uint8_t *fb)
     text_fit(fb, 0, Y_NAME, st->name ? st->name : "", OLED_WIDTH - 20);
     if (st->wifi_configured)
         wifi_icon(fb, OLED_WIDTH - 1, Y_NAME, st->ip[0] != 0, st->rssi);
-    line(fb, Y_IP, st->ip[0] ? st->ip : st->wifi_configured ? "Connecting to WiFi..." : "No WiFi configured");
+    if (st->ip[0] || !code_line(fb, Y_IP, st->wifi_code))
+        line(fb, Y_IP, st->ip[0] ? st->ip : st->wifi_configured ? "Connecting to WiFi..." : "No WiFi configured");
     oled_fill(fb, 0, Y_RULE, OLED_WIDTH, 1, true);
 
     // what the device does, most important first
@@ -372,12 +387,13 @@ void oled_ui_render(const oled_state_t *st, uint8_t *fb)
         line(fb, Y_LINE2, "a computer over USB");
     } else if (!pa->status.connected) {
         headline(fb, "NO PRINTER");
-        line(fb, Y_LINE1, "Turn on the printer,");
-        line(fb, Y_LINE2, "check the USB cable");
+        code_line(fb, Y_LINE1, pa->code ? pa->code : "E01");
+        line(fb, Y_LINE2, is(pa->code, "E21") ? "Wrong firmware model" : "Check power and USB");
     } else {
         const char *p = problem(&pa->status);
-        headline(fb, p ? p : "READY");
-        line(fb, Y_LINE1, pa->status.message[0] ? pa->status.message : "Press BOOT to scan");
+        headline(fb, p ? p : pa->code && pa->code[0] == 'E' ? "ERROR" : "READY");
+        if (!code_line(fb, Y_LINE1, pa->code))
+            line(fb, Y_LINE1, pa->status.message[0] ? pa->status.message : "Press BOOT to scan");
         ink_levels(fb, Y_LINE2, &pa->status);
     }
 }

@@ -134,13 +134,6 @@ const DICT = {
     btnHead: 'Nút BOOT',
 
     // Reasons
-    rLowInk: 'Mực in sắp hết',
-    rEmptyInk: 'Hộp mực cạn hoặc chưa lắp',
-    rNoPaper: 'Hết giấy: nạp thêm giấy rồi bấm nút giấy trên máy in',
-    rJam: 'Kẹt giấy: kiểm tra khay nạp và cửa sau máy in',
-    rCover: 'Nắp máy in đang mở',
-    rOffline: 'Máy in chưa kết nối qua USB',
-    rOther: 'Mất liên lạc với máy in: tắt bật máy in hoặc cắm lại cáp USB',
 
     // Job states
     jsPending: 'Đang chờ',
@@ -473,13 +466,6 @@ const DICT = {
     btnHead: 'BOOT button',
 
     // Reasons
-    rLowInk: 'Ink / toner running low',
-    rEmptyInk: 'Cartridge empty or missing',
-    rNoPaper: 'Out of paper: load paper and press resume on the printer',
-    rJam: 'Paper jam: check input tray and rear door',
-    rCover: 'Printer cover is open',
-    rOffline: 'Printer is not connected via USB',
-    rOther: 'Lost the printer: power-cycle it or replug the USB cable',
 
     // Job states
     jsPending: 'Pending',
@@ -734,4 +720,12 @@ export function L(vi: string, en: string): string {
 /** 0 = the printer chooses */
 export function trayName(n: number): string {
   return t(n === 1 ? 'tray1' : n === 2 ? 'tray2' : 'trayAuto');
+}
+
+export function ago(seconds: number): string {
+  const s = Math.max(0, seconds);
+  if (s < 60) return t('justNow');
+  if (s < 3600) return t('minsAgo', { n: Math.round(s / 60) });
+  if (s < 86400) return t('hoursAgo', { n: Math.round(s / 3600) });
+  return t('daysAgo', { n: Math.round(s / 86400) });
 }

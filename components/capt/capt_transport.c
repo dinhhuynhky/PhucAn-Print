@@ -2,6 +2,7 @@
 // CAPT packet framing over byte-counted binary USB I/O. No CUPS dependency.
 #include "capt_transport.h"
 #include "capt-command.h"
+#include "capt-status.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
@@ -29,10 +30,10 @@ void capt_paper_out(bool waiting)
     if (current && current->io.paper_out)
         current->io.paper_out(current->io.ctx, waiting);
 }
-void capt_fault(const char *reason)
+void capt_fault(const char *code)
 {
-    if (current && current->io.fault)
-        current->io.fault(current->io.ctx, reason);
+    if (current)
+        current->fault = code;
 }
 void capt_restart_required(bool required)
 {
@@ -43,12 +44,23 @@ _Noreturn void capt_fail(const char *message)
 {
     capt_paper_out(false);
     capt_log("ERROR: CAPT cmd=0x%04x tx=%u rx=%u: %s\n",current->command,(unsigned)current->used,(unsigned)current->rx_bytes,message);
+    if (!current->cleaning_up && current->io.fault) {
+        const struct capt_status_s *s = capt_last_status();
+        char detail[96];
+        snprintf(detail, sizeof(detail), "%s cmd=%04x rx=%u Bas=%04x Cnt=%02x Pap=%02x Eng=%04x",
+                 strncmp(message, "CAPT ", 5) ? message : message + 5, current->command, (unsigned)current->rx_bytes,
+                 s->status[0], s->xstat_cnt, s->xstat_pap, s->xstat_eng);
+        current->io.fault(current->io.ctx, current->fault, detail);
+    }
     current->error = message;
     longjmp(current->guard, 1);
 }
 static void check(void)
 {
-    if (now_ms() >= current->deadline_ms) capt_fail("CAPT operation timed out");
+    if (now_ms() >= current->deadline_ms) {
+        if (!current->fault) current->fault = "E15";    // it kept answering, or the USB layer knows better
+        capt_fail("CAPT operation timed out");
+    }
 #ifdef ESP_PLATFORM
     // Poll loops must let USB, Wi-Fi, cancel timer and watchdog tasks run.
     uint64_t now = now_ms();
@@ -102,12 +114,17 @@ void capt_sendrecv(uint16_t cmd, const void *buf, size_t n, void *reply, size_t 
     uint8_t *p = current->buffer;
     read_exact(p, 6);
     size_t total = p[2] | (size_t)p[3] << 8;
-    if ((p[0] | (uint16_t)p[1] << 8) != cmd || total < 6)
+    if ((p[0] | (uint16_t)p[1] << 8) != cmd || total < 6) {
+        current->fault = "E25";
         capt_fail("Invalid CAPT reply header");
+    }
     if (total > 6) read_exact(p + 6, total - 6);
     size_t payload = total - 4;
     if (reply) {
-        if (!reply_size || payload > *reply_size) capt_fail("CAPT reply exceeds destination");
+        if (!reply_size || payload > *reply_size) {
+            current->fault = "E25";
+            capt_fail("CAPT reply exceeds destination");
+        }
         memcpy(reply, p + 4, payload);
     }
     if (reply_size) *reply_size = payload;

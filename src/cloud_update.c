@@ -1,6 +1,7 @@
 #include "cloud_update.h"
 #include "brand.h"
 #include "cJSON.h"
+#include "error_codes.h"
 #include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
@@ -222,6 +223,7 @@ static void worker(void *arg) {
            "Không đọc được version.json trên GitHub. Kiểm tra kết nối Internet "
            "hoặc đảm bảo đã đẩy thư mục " APP_OTA_PATH " lên Git.",
            0);
+    error_log_add("E51", wifi_connected() ? "version.json" : "no Wi-Fi");
     goto done;
   }
   taskENTER_CRITICAL(&lock);
@@ -250,6 +252,7 @@ static void worker(void *arg) {
   const esp_partition_t *part = esp_ota_get_next_update_partition(NULL);
   if (!part || size > part->size) {
     status("error", "Bản cập nhật vượt quá dung lượng phân vùng OTA.", 0);
+    error_log_add("E52", "image larger than the partition");
     goto done;
   }
 
@@ -259,6 +262,7 @@ static void worker(void *arg) {
   esp_http_client_handle_t c = open_https(bin_url);
   if (!c) {
     status("error", "Không tải được tệp .bin từ GitHub qua HTTPS.", 0);
+    error_log_add("E52", "download not started");
     goto done;
   }
 
@@ -348,6 +352,10 @@ cleanup:
          "Cập nhật thất bại hoặc sai mã máy/SHA-256. Thiết bị tiếp tục dùng "
          "firmware hiện tại.",
          0);
+  char detail[48];
+  snprintf(detail, sizeof(detail), "%s at %u of %u bytes", version,
+           (unsigned)count, (unsigned)size);
+  error_log_add("E52", detail);
 
 done:
   taskENTER_CRITICAL(&lock);
