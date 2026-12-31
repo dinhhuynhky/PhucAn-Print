@@ -1,7 +1,7 @@
 // Which command returns the lifetime page count of a Canon CAPT printer is not
 // published. Two commands of the family are named as reading counters; whether
-// an LBP2900 answers them is what this trial finds out. Released firmware is
-// built without it.
+// an LBP2900 answers them is what this finds out, on an LBP2900 and an LBP3300
+// only. Remove it, or show the count, once a real printer has answered.
 //
 // Only requests that read are sent, only while the printer is idle:
 //   A0A8  status, known to work: shows that the printer still answers
@@ -119,7 +119,7 @@ static void probe_task(void *arg)
 void capt_counter_probe_start(void)
 {
     static atomic_bool started;
-    if (!usb_printer_is_canon_capt() || atomic_exchange(&started, true))
+    if (!usb_printer_has_counters() || atomic_exchange(&started, true))
         return;
     if (xTaskCreateWithCaps(probe_task, "capt_counter", 4096, NULL, 2, NULL, MALLOC_CAP_SPIRAM) != pdPASS) {
         ESP_LOGW(TAG, "cannot start the task");

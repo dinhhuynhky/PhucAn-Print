@@ -1206,11 +1206,13 @@ bool usb_printer_has_panel(void)
 }
 
 #ifdef CAPT_COUNTER_PROBE
-bool usb_printer_is_canon_capt(void)
+bool usb_printer_has_counters(void)
 {
-    return usb_printer_connected() && s_p.lbp2900 && s_p.ep_in && s_p.info.vid == CANON_VID;
+    // The LBP2900 is the question, the LBP3300 the comparison: Canon's driver asks it
+    return usb_printer_connected() && s_p.lbp2900 && s_p.ep_in && s_p.info.vid == CANON_VID &&
+           (s_p.info.pid == 0x2676 || s_p.info.pid == 0x267e);
 }
-#define PANEL_ALLOWED() usb_printer_is_canon_capt()
+#define PANEL_ALLOWED() (usb_printer_has_panel() || usb_printer_has_counters())
 #else
 #define PANEL_ALLOWED() usb_printer_has_panel()
 #endif

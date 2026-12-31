@@ -13,7 +13,7 @@ if(PRINTSERVER_PROFILE STREQUAL "hp" OR PRINTSERVER_PROFILE STREQUAL "hp_p1008" 
     endif()
 endif()
 list(APPEND HP_EXTRA_SOURCES "hp_raw_bridge.c")
-if(CAPT_COUNTER_PROBE)
+if(CAPT_COUNTER_PROBE AND PRINTSERVER_PROFILE STREQUAL "canon")
     list(APPEND HP_EXTRA_SOURCES "capt_counter_probe.c")
 endif()
 idf_component_register(SRCS "main.c" "status_led.c" "usb_printer.c" "canon_panel.c" "pc_share.c" "hp_firmware.c" "print_job.c" "wifi.c" "setup_portal.c" "cloud_update.c" "network_settings.c" "airprint_esp.c" "debug.c" "symtab.c" "oled.c" "qemu_selftest.c" ${HP_EXTRA_SOURCES}

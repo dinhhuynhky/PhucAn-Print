@@ -187,7 +187,7 @@ void vTaskDelay(TickType_t t)
 int xTaskCreateWithCaps(void (*f)(void *), const char *n, int s, void *a, int p, void *h, int c) { task = f; return pdPASS; }
 bool usb_printer_connected(void) { return true; }
 bool usb_printer_job_active(void) { return job; }
-bool usb_printer_is_canon_capt(void) { return true; }
+bool usb_printer_has_counters(void) { return true; }
 bool cloud_update_busy(void) { return false; }
 bool wifi_setup_pending(void) { return false; }
 bool airprint_printer_restart_required(void) { return false; }
