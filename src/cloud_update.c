@@ -233,7 +233,8 @@ static const char *str(cJSON *j, const char *k) {
   return cJSON_IsString(x) ? x->valuestring : NULL;
 }
 
-static esp_http_client_handle_t open_https(const char *url) {
+// http: the status of an answer that is not 200, 0 when there was none
+static esp_http_client_handle_t open_https(const char *url, int *http) {
   esp_http_client_config_t cfg = {.url = url,
                                   .crt_bundle_attach = esp_crt_bundle_attach,
                                   .timeout_ms = 20000,
@@ -242,9 +243,11 @@ static esp_http_client_handle_t open_https(const char *url) {
   esp_http_client_handle_t c = esp_http_client_init(&cfg);
   if (!c)
     return NULL;
-  if (esp_http_client_open(c, 0) != ESP_OK ||
-      esp_http_client_fetch_headers(c) < 0 ||
-      esp_http_client_get_status_code(c) != 200) {
+  bool answered = esp_http_client_open(c, 0) == ESP_OK && esp_http_client_fetch_headers(c) >= 0;
+  int code = answered ? esp_http_client_get_status_code(c) : 0;
+  if (http)
+    *http = code;
+  if (code != 200) {
     esp_http_client_cleanup(c);
     return NULL;
   }
@@ -253,10 +256,10 @@ static esp_http_client_handle_t open_https(const char *url) {
 
 static bool fetch_version_json(const target_t *t, char version[32], char filename[64],
                                uint8_t hash[32], size_t *size,
-                               bool *unsigned_by_shop) {
+                               bool *unsigned_by_shop, int *http) {
   char url[256];
   target_url(t, "version.json", url, sizeof(url));
-  esp_http_client_handle_t c = open_https(url);
+  esp_http_client_handle_t c = open_https(url, http);
   if (!c)
     return false;
   char b[2049];
@@ -319,6 +322,7 @@ static void worker(void *arg) {
   char filename[64];
   size_t size = 0;
   bool unsigned_by_shop = false;
+  int http = 0;
   target_t t = get_target();
 
   status("checking",
@@ -326,7 +330,11 @@ static void worker(void *arg) {
                                : "Đang kiểm tra bản mới…",
          0);
   if (!wifi_connected() ||
-      !fetch_version_json(&t, version, filename, expected, &size, &unsigned_by_shop)) {
+      !fetch_version_json(&t, version, filename, expected, &size, &unsigned_by_shop, &http)) {
+    if (http == 404) { // the server is there, the shop has published nothing for this edition
+      status("checked", "Server chưa có bản cập nhật nào cho mạch này. Máy vẫn in bình thường.", 0);
+      goto done;
+    }
     status("error",
            unsigned_by_shop
                ? "Bản cập nhật không có chữ ký của Phúc An nên không cài. Máy vẫn in bình thường."
@@ -374,7 +382,7 @@ static void worker(void *arg) {
 
   char bin_url[256];
   target_url(&t, filename, bin_url, sizeof(bin_url));
-  esp_http_client_handle_t c = open_https(bin_url);
+  esp_http_client_handle_t c = open_https(bin_url, NULL);
   if (!c) {
     status("error", "Không tải được bản cập nhật. Thử lại sau.", 0);
     error_log_add("E52", "download not started");

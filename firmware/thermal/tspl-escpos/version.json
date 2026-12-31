@@ -2,10 +2,10 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "3.0.0-RC9",
+  "version": "3.0.0-RC10",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2076848,
-  "sha256": "ba8c1e3f9c3280927369f9fa5b1cf0dba6e1f2e616374dad8856e1b98f57c6cc",
-  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2079584,
+  "sha256": "972afdd3ce6d871a7c4eb25616be5d6210a3344c9105e38432742d6df4aaccdc",
+  "notes": "- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.\n- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.\n- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

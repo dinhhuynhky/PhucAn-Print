@@ -19,13 +19,13 @@
       await setReport(box.checked);
     } catch (err) {
       toast((err as Error).message, 'error');
-      box.checked = r?.mode === 'on';
+      box.checked = r?.mode !== 'off';
     } finally {
       busy = false;
     }
   }
   const when = $derived.by(() => {
-    if (!r || r.mode !== 'on') return L('Đang tắt, không gửi gì', 'Off, nothing is sent');
+    if (!r || r.mode === 'off') return L('Đang tắt, không gửi gì', 'Off, nothing is sent');
     if (r.failed) return L('Lần gửi gần nhất chưa tới được server, mạch sẽ tự thử lại', 'The last report did not arrive, the board will try again');
     if (r.sentAgo === undefined) return L('Chưa gửi lần nào từ khi bật nguồn', 'Not sent since the board started');
     const m = Math.floor(r.sentAgo / 60);
@@ -42,8 +42,8 @@
   <div class="stack">
     <ul class="rows">
       <li><label class="line">
-        <span class="grow"><b>{L('Cho phép gửi số liệu', 'Allow the report')}</b><span class="muted small">{when}</span></span>
-        <input class="switch" type="checkbox" checked={r.mode === 'on'} disabled={busy} onchange={toggle} />
+        <span class="grow"><b>{L('Gửi số liệu về Phúc An', 'Report to Phúc An')}</b><span class="muted small">{when}</span></span>
+        <input class="switch" type="checkbox" checked={r.mode !== 'off'} disabled={busy} onchange={toggle} />
       </label></li>
     </ul>
     <section>

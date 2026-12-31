@@ -16,6 +16,7 @@
   import Copy from '@lucide/svelte/icons/copy';
   import logoP from './brand/phucan-logo-P.svg';
   import NetworkList, { type Network } from './components/NetworkList.svelte';
+  import Terms from './components/Terms.svelte';
   import PrinterArt from './components/PrinterArt.svelte';
   import AskDialog from './components/AskDialog.svelte';
   import type { SetupStatus } from './lib/board.svelte';
@@ -129,7 +130,7 @@
         await post('/api/printer-name', { name: name.trim() });
         savedName = name.trim();
       }
-      await post('/api/setup', { ssid, password, mode: 'dhcp' });
+      await post('/api/setup', { ssid, password, mode: 'dhcp', agreed: true });
     } catch (e) {
       error =
         e instanceof TypeError
@@ -205,7 +206,7 @@
   </ol>
   <main>
     {#if step === 'welcome' || step === 'network'}
-      <div class="art" class:less={step === 'network'}>
+      <div class="art" class:less={step === 'network'} class:first={step === 'welcome'}>
         <svg viewBox="0 0 64 44" aria-hidden="true"><path d="M6 17a38 38 0 0 1 52 0M15 27a25 25 0 0 1 34 0" /><circle cx="32" cy="38" r="5" /></svg>
         <PrinterArt kind="laser" status={{ text: '', tone: 'ok' }} />
       </div>
@@ -218,6 +219,15 @@
       {#if status?.connected}
         <p class="note">{L('Mạch đang có Wi-Fi. Làm tiếp để đổi sang mạng khác.', 'The board is already on Wi-Fi. Continue to change the network.')}</p>
       {/if}
+      <section class="terms">
+        {#if status?.reports !== false}
+          <p>{L('Để Phúc An hỗ trợ và bảo hành, mỗi giờ mạch gửi mã máy, phiên bản và số trang đã in. Không gửi tài liệu. Tắt được trong Cài đặt.', 'For support and warranty the board sends its number, version and pages printed to Phúc An every hour. No documents. You can turn it off in Settings.')}</p>
+        {/if}
+        <details>
+          <summary>{L('Thỏa thuận sử dụng', 'Terms of use')}</summary>
+          <Terms reports={status?.reports !== false} />
+        </details>
+      </section>
       <details>
         <summary>{L('Dành cho kỹ thuật', 'For technicians')}</summary>
         <p class="muted">{apName}{status?.firmware ? `, ${L('phiên bản', 'version')} ${status.firmware}` : ''}</p>
@@ -338,7 +348,7 @@
     <div class="go">
       {#if back[step]}<button class="btn big" onclick={() => go(back[step]!)}>{L('Quay lại', 'Back')}</button>{/if}
       {#if step === 'welcome'}
-        <button class="btn primary big" onclick={() => go('network')}>{L('Bắt đầu', 'Start')} <ArrowRight size={20} /></button>
+        <button class="btn primary big" onclick={() => go('network')}>{L('Đồng ý và bắt đầu', 'Agree and start')} <ArrowRight size={20} /></button>
       {:else if step === 'network'}
         <button class="btn primary big" form="wifi" disabled={!ssidOk || !passOk}>{L('Tiếp tục', 'Continue')} <ArrowRight size={20} /></button>
       {:else}
@@ -355,6 +365,20 @@
     align-content: center;
     color: var(--muted);
     cursor: pointer;
+  }
+  .terms {
+    padding: 12px 16px 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-size: 0.9375rem;
+  }
+  .terms summary {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .terms details[open] {
+    padding-bottom: 12px;
   }
   .wizard {
     display: flex;
@@ -556,6 +580,12 @@
     text-decoration: underline;
     text-underline-offset: 3px;
     cursor: pointer;
+  }
+  /* a small phone: what is agreed to must be on screen beside the button */
+  @media (max-height: 760px) {
+    .art.first {
+      display: none;
+    }
   }
   /* computers and tablets: a card in the middle */
   @media (min-width: 700px) {
