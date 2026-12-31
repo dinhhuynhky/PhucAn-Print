@@ -2,10 +2,10 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "3.0.0-RC8",
+  "version": "3.0.0-RC9",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2348288,
-  "sha256": "6354b6a4e28f898c8ff2061bca580765c754835c8585a9ec8bcb91041b224992",
-  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2394544,
+  "sha256": "113fd3c43b6ad16331f2ef55bebf63b58e37d821a5afeba1918a224b92a5eb4a",
+  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

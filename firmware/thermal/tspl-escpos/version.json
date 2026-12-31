@@ -2,10 +2,10 @@
   "profile": "thermal",
   "model": "tspl-escpos",
   "name": "Thermal TSPL ESC-POS ESP 32",
-  "version": "3.0.0-RC8",
+  "version": "3.0.0-RC9",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2030512,
-  "sha256": "c3247b89ca653face2f7e3140e100c35edfd642fcfac91132c530bb6b9dedf3f",
-  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2076848,
+  "sha256": "ba8c1e3f9c3280927369f9fa5b1cf0dba6e1f2e616374dad8856e1b98f57c6cc",
+  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

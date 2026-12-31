@@ -2,10 +2,10 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "3.0.0-RC8",
+  "version": "3.0.0-RC9",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2335600,
-  "sha256": "6b470cea18431e40f725e0ad528ff801ad381e9021ec36ebc8c759951da91379",
-  "notes": "- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.\n- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2381792,
+  "sha256": "50c4f90605997ca5c7fa181a86e236cdda638a101cc50565bfcaad269497cef2",
+  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
 }
