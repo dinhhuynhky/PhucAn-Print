@@ -125,7 +125,7 @@ function setupStatus() {
     }
   }
   return {
-    connected: joined && !joining, pending: !!joining, ap: !joined, busy: false, error: failed,
+    connected: joined && !joining, pending: !!joining, ap: !joined, reports: true, busy: false, error: failed,
     ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '25/12/2026.2',
   };
 }
@@ -133,7 +133,7 @@ function setupStatus() {
 // --- activation and report; any code that starts with PA1. is taken here
 const brand: import('../src/lib/shop.svelte').BrandState = { id: '3C8427AB01FF', available: true, active: false, logo: false };
 let logo: Blob | null = null;
-const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'told', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284 } };
+const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'told', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284, ip: '192.168.1.45' } };
 
 // --- update
 let checked = false;

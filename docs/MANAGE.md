@@ -71,9 +71,24 @@ Trang `/giay-phep` trên server và `/giay-phep.txt` trên mạch ghi giấy ph�
 qua trang đó thì web của mạch báo việc này một lần kèm nút Tắt, và tắt được bất cứ lúc nào ở Cài đặt, Gửi số liệu.
 Mạch đã tắt thì giữ tắt, kể cả sau khi cập nhật. (RC9 chỉ gửi khi có người bấm Cho phép.)
 
-Mỗi giờ một lần, khi máy in rảnh: mã máy, phiên bản, bản nạp, số trang mạch đã đếm, và một chuỗi ngẫu nhiên
-để server nhận ra mạch vừa bị xóa trắng rồi cài lại. Không gửi tên tệp, nội dung in, tên Wi-Fi hay địa chỉ mạng.
-Server không lưu địa chỉ IP. Server không trả lời thì mạch vẫn in bình thường.
+Mỗi giờ một lần, khi máy in rảnh: mã máy, phiên bản, bản nạp, số trang mạch đã đếm, IP trong mạng (từ RC11), và một chuỗi ngẫu nhiên
+để server nhận ra mạch vừa bị xóa trắng rồi cài lại. Không gửi tên tệp, nội dung in hay tên Wi-Fi. Mã máy chính là địa chỉ MAC.
+Mạch có gửi IP trong mạng thì server ghi thêm IP mạng ngoài; chỉ giữ địa chỉ mới nhất, xóa sau 24 giờ mạch im lặng. Server không trả lời thì mạch vẫn in bình thường.
+
+- Gửi thêm mục mới thì tăng `TERMS` trong `src/device_report.c` để web của mạch báo lại, và sửa `Terms.svelte`, `ReportView.svelte`.
+
+## Trang tìm mạch
+
+`/tim` không cần đăng nhập. Server so IP mạng ngoài của người mở với các mạch báo về trong 2 giờ 15 phút, trả về IP trong mạng
+và 4 ký tự cuối tên mạch, không trả gì khác. Tối đa 20 lần trong 5 phút mỗi địa chỉ.
+
+- Mạch chỉ dùng IPv4, còn điện thoại hay đi IPv6 (Cloudflare không tắt IPv6 được ở gói miễn phí). Khi đó trang hỏi
+  `stun.cloudflare.com` để biết IPv4 rồi gửi lên. Giá trị này do trình duyệt khai, nên người cố ý có thể khai IP của mạng khác
+  và biết được IP trong mạng của mạch ở đó. Đừng thêm thông tin nào khác vào câu trả lời.
+- Nhà mạng cho nhiều nhà chung một IP (CGNAT) thì có thể hiện cả mạch của nhà khác. Bấm vào sẽ không mở được.
+- VPN, 4G thì không thấy.
+
+## Lưu ý về số liệu
 
 - Mạch chưa vào Internet, hoặc đã tắt gửi số liệu, thì server không thấy.
 - Số trang do mạch đếm từ 3.0.0-RC4, không phải tổng của máy in. Xóa trắng mạch thì server cộng tiếp số cũ.

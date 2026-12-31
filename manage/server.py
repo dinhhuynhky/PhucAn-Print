@@ -9,7 +9,7 @@ many pages they have printed, and activation codes. Only the standard library.
   server.py add-release    read a release (tools/package_release.py) from stdin; it waits for "Phát hành" on the page
 
 Data: $PHUCAN_DATA (default: ./data next to this file). Put HTTPS in front (tunnel or proxy).
-Boards call only POST /v1/ping and GET /firmware/. docs/MANAGE.md has the rest.
+Boards call only POST /v1/ping and GET /firmware/. /tim is public: it shows a visitor the boards on their own network. docs/MANAGE.md has the rest.
 """
 import argparse
 import base64
@@ -17,6 +17,7 @@ import csv
 import hashlib
 import hmac
 import io
+import ipaddress
 import json
 import os
 import re
@@ -36,6 +37,8 @@ DATA = os.environ.get("PHUCAN_DATA", os.path.join(HERE, "data"))
 MAX_DEVICES = 20000
 SESSION_S = 7 * 86400
 SETUP_S = 86400
+SEEN_S = 8100            # a board that reports every hour is there; also in app.js
+ADDRESS_S = 86400        # how long a silent board's addresses are kept
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS device (
@@ -49,7 +52,8 @@ CREATE TABLE IF NOT EXISTS device (
   note TEXT NOT NULL DEFAULT '',
   code TEXT NOT NULL DEFAULT '', code_at INTEGER,
   channel TEXT NOT NULL DEFAULT '',      -- '' or 'dev'
-  want TEXT NOT NULL DEFAULT ''          -- another edition to install once
+  want TEXT NOT NULL DEFAULT '',         -- another edition to install once
+  lan TEXT NOT NULL DEFAULT '', wan TEXT NOT NULL DEFAULT ''  -- the last addresses only, from boards that say they send them
 );
 CREATE TABLE IF NOT EXISTS release (   -- published at least once; the files are in data/releases
   version TEXT PRIMARY KEY, at INTEGER NOT NULL, sigs TEXT NOT NULL
@@ -67,6 +71,8 @@ STATIC = {
     "/sign.js": ("sign.js", "text/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/design.css": ("design.css", "text/css; charset=utf-8"),
+    "/tim": ("tim.html", "text/html; charset=utf-8"),
+    "/tim.js": ("tim.js", "text/javascript; charset=utf-8"),
     "/logo.svg": ("phucan-logo-P.svg", "image/svg+xml"),
     "/giay-phep": ("giay-phep.html", "text/html; charset=utf-8"),
     "/LICENSE.txt": ("LICENSE", "text/plain; charset=utf-8"),
@@ -87,6 +93,28 @@ def static_path(name):
         if os.path.isfile(os.path.join(d, name)):
             return os.path.join(d, name)
     raise FileNotFoundError(name)
+
+
+def lan_ip(v):
+    """A board's address on its own network, "" for anything else."""
+    try:
+        a = ipaddress.IPv4Address(v) if isinstance(v, str) else None
+    except ValueError:
+        return ""
+    return str(a) if a and a.is_private and not (a.is_loopback or a.is_unspecified or a.is_link_local) else ""
+
+
+def public_ip4(v):
+    try:
+        a = ipaddress.IPv4Address(v) if isinstance(v, str) else None
+    except ValueError:
+        return ""
+    return str(a) if a and a.is_global else ""
+
+
+def board_name(id):
+    """The four digits in the board's hotspot, printer and .local names (src/board_name.c): its hotspot's MAC, one above its own."""
+    return id[8:10] + "%02X" % ((int(id[10:], 16) + 1) & 255)
 
 
 def sha(text):
@@ -113,7 +141,7 @@ class Store:
         self.db.executescript(SCHEMA)
         # databases of 31/12/2026
         has = lambda table: [r["name"] for r in self.db.execute("PRAGMA table_info(%s)" % table)]
-        for column in ("channel", "want"):
+        for column in ("channel", "want", "lan", "wan"):
             if column not in has("device"):
                 self.db.execute("ALTER TABLE device ADD COLUMN %s TEXT NOT NULL DEFAULT ''" % column)
         if "live" in has("release"):        # nothing had been published yet
@@ -134,13 +162,21 @@ class Store:
     def drop(self, name):
         self.run("DELETE FROM setting WHERE name=?", name)
 
+    def forget(self, now):
+        self.run("UPDATE device SET lan='', wan='' WHERE wan<>'' AND last_seen<?", now - ADDRESS_S)
+
+    def near(self, wan, now):
+        """Boards that reported from this public address lately, the newest first."""
+        return self.run("SELECT id, lan FROM device WHERE wan=? AND lan<>'' AND last_seen>? ORDER BY last_seen DESC LIMIT 20", wan, now - SEEN_S)
+
     def new_setup_code(self):
         code = secrets.token_urlsafe(18)
         self.put("setup", json.dumps([sha(code), int(time.time()) + SETUP_S]))
         return code
 
-    def ping(self, d, now):
+    def ping(self, d, now, wan=""):
         """A board's report. Returns its row, None if there is no room."""
+        lan = lan_ip(d.get("ip"))       # firmware that does not send it was not agreed to for addresses
         token = sha(d["token"])
         with self.lock:
             old = self.run("SELECT * FROM device WHERE id=?", d["id"])
@@ -157,8 +193,9 @@ class Store:
             else:
                 pages = max(pages, o["pages"])
             self.run("UPDATE device SET token=?, installs=?, first_seen=coalesce(first_seen,?), last_seen=?, version=?,"
-                     " profile=?, pages_before=?, pages=? WHERE id=?",
-                     token, installs, now, now, d["version"], d["profile"], before, pages, d["id"])
+                     " profile=?, pages_before=?, pages=?, lan=?, wan=? WHERE id=?",
+                     token, installs, now, now, d["version"], d["profile"], before, pages, lan, wan if lan else "", d["id"])
+            self.forget(now)
             if o["want"] == d["profile"]:   # done: flashing another one over USB later must hold
                 self.run("UPDATE device SET want='' WHERE id=?", d["id"])
             return self.run("SELECT * FROM device WHERE id=?", d["id"])[0]
@@ -329,6 +366,7 @@ class Handler(BaseHTTPRequestHandler):
     releases = None
     ip_header = ""
     secure = True
+    finds = Limit(20, 300)
     pings, wrong, wrong_all = Limit(120, 60), Limit(6, 900), Limit(60, 900)
 
     def log_message(self, fmt, *args):
@@ -419,20 +457,21 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/key":
             key = self.store.get("key")
             return self.send(200, {"key": json.loads(key) if key else None})
+        self.store.forget(int(time.time()))
         rows = [dict(r) for r in self.store.run(
-            "SELECT id, installs, first_seen, last_seen, version, profile, pages_before+pages AS pages, note, code, code_at, channel, want"
+            "SELECT id, installs, first_seen, last_seen, version, profile, pages_before+pages AS pages, note, code, code_at, channel, want, lan, wan"
             " FROM device ORDER BY coalesce(last_seen, code_at, 0) DESC")]
         if path == "/api/devices":
             return self.send(200, {"now": int(time.time()), "devices": rows, "live": {c or "stable": self.releases.live(c) for c in ("", "dev")}})
         out = io.StringIO()
         w = csv.writer(out)
-        w.writerow(["Mã máy", "Ghi chú", "Bản nạp", "Phiên bản", "Kênh", "Số trang", "Số lần cài", "Thấy lần đầu", "Thấy gần nhất", "Kích hoạt lúc"])
+        w.writerow(["Mã máy", "Ghi chú", "Bản nạp", "Phiên bản", "Kênh", "Số trang", "Số lần cài", "Thấy lần đầu", "Thấy gần nhất", "Kích hoạt lúc", "IP trong mạng", "IP mạng ngoài"])
         day = lambda t: time.strftime("%Y-%m-%d %H:%M", time.gmtime(t + 7 * 3600)) if t else ""
         # a note that starts like a formula must stay text in Excel
         safe = lambda s: "'" + s if s[:1] in "=+-@\t\r" and s else s
         for r in rows:
             w.writerow([r["id"], safe(r["note"]), r["profile"], r["version"], r["channel"] or "chính thức", r["pages"], r["installs"],
-                        day(r["first_seen"]), day(r["last_seen"]), day(r["code_at"])])
+                        day(r["first_seen"]), day(r["last_seen"]), day(r["code_at"]), r["lan"], r["wan"]])
         self.send(200, out.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8",
                   [("Content-Disposition", 'attachment; filename="mach-phuc-an.csv"')])
 
@@ -446,6 +485,8 @@ class Handler(BaseHTTPRequestHandler):
         self.sent = self.rfile.read(n) if 0 <= n <= 8192 else None
         if path == "/v1/ping":
             return self.ping()
+        if path == "/api/find":
+            return self.find()
         if path == "/api/login":
             return self.login()
         if path == "/api/setup":
@@ -471,7 +512,7 @@ class Handler(BaseHTTPRequestHandler):
         if type(pages) is not int or not 0 <= pages <= 10 ** 8 or \
                 not all(isinstance(d.get(k), str) and r.fullmatch(d[k]) for k, r in PING.items()):
             return self.fail(400, "bad report")
-        dev = self.store.ping(d, int(time.time()))
+        dev = self.store.ping(d, int(time.time()), self.ip())
         if dev is None:
             return self.fail(507, "full")
         out = {"ok": True, "channel": dev["channel"] or "stable"}
@@ -481,6 +522,24 @@ class Handler(BaseHTTPRequestHandler):
         if other:
             out.update(profile=dev["want"], edition=other[1])
         self.send(200, out)
+
+    # --- anyone: the boards on the visitor's own network
+    def find(self):
+        """Boards are seen over IPv4 only. A visitor on IPv6 says which IPv4 address a STUN server saw (static/tim.js); that
+        could be someone else's, so an answer holds no more than opens the board's page from inside its network."""
+        try:
+            a = ipaddress.ip_address(self.ip())
+        except ValueError:
+            return self.fail(400, "Không rõ địa chỉ mạng.")
+        v6 = a.version == 6
+        if self.finds.full(str(ipaddress.ip_network("%s/64" % a, strict=False)) if v6 else str(a)):
+            return self.fail(429, "Tìm quá nhiều lần. Chờ vài phút rồi thử lại.")
+        d = self.body(256)
+        if d is None:
+            return
+        wan = public_ip4(d.get("ip4")) if v6 else str(a)
+        rows = self.store.near(wan, int(time.time())) if wan else []
+        self.send(200, {"v6": v6, "boards": [{"name": board_name(r["id"]), "ip": r["lan"]} for r in rows]})
 
     def firmware(self, dev, edition, name):
         for profile, version in self.releases.live("dev" if dev else "").items():

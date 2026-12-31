@@ -19,6 +19,7 @@
 #include "nvs.h"
 #include "print_job.h"
 #include "usb_printer.h"
+#include "wifi.h"
 
 #define FIRST_S 60          // after the start: the update check comes first
 #define EVERY_S 3600
@@ -27,6 +28,8 @@
 
 // On from the start (the shop's choice, 31/12/2026). TOLD is only that the web UI has not been
 // answered yet, so it still shows the note that the board reports. OFF stays off.
+#define TERMS 2             // 2: also the LAN address, for the page that finds boards. Raise it when more is sent:
+                            // the web UI then shows its note again, also on boards that had agreed
 typedef enum { TOLD = 0, ON = 1, OFF = 2 } report_mode_t;
 
 static const char *TAG = "report";
@@ -47,6 +50,8 @@ static esp_err_t save_u8(const char *key, uint8_t v)
         return err;
     err = nvs_set_u8(h, key, v);
     if (err == ESP_OK)
+        err = nvs_set_u8(h, "terms", TERMS);
+    if (err == ESP_OK)
         err = nvs_commit(h);
     nvs_close(h);
     return err;
@@ -60,8 +65,10 @@ static bool load(void)
         return false;
     }
     uint8_t mode = TOLD;
+    uint8_t terms = 1;
+    nvs_get_u8(h, "terms", &terms);
     if (nvs_get_u8(h, "mode", &mode) == ESP_OK && mode <= OFF)
-        s_mode = mode;
+        s_mode = mode == ON && terms < TERMS ? TOLD : mode;
     size_t len = sizeof(s_token);
     bool ok = nvs_get_str(h, "token", s_token, &len) == ESP_OK && len == sizeof(s_token);
     if (!ok) {
@@ -84,6 +91,9 @@ static char *payload(bool with_token)
     cJSON_AddStringToObject(j, "version", esp_app_get_description()->version);
     cJSON_AddStringToObject(j, "profile", APP_PROFILE);
     cJSON_AddNumberToObject(j, "pages", print_job_pages());
+    char ip[24];
+    if (wifi_get_ip(ip, sizeof(ip)))
+        cJSON_AddStringToObject(j, "ip", ip);
     if (with_token)
         cJSON_AddStringToObject(j, "token", s_token);
     char *s = cJSON_PrintUnformatted(j);
@@ -141,12 +151,17 @@ static void report_task(void *arg)
     if (!load())
         ESP_LOGW(TAG, "settings not readable");
     int64_t due = esp_timer_get_time() + FIRST_S * 1000000LL;
+    char last[24] = "", ip[24];
     for (;;) {
         // turning it on in the web UI wakes the task: the first report goes at once
         if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(5000)))
             due = 0;
+        if (last[0] && wifi_get_ip(ip, sizeof(ip)) && strcmp(ip, last) != 0)
+            due = 0;        // another address: the page that finds boards must not give the old one
         if (s_mode == OFF || esp_timer_get_time() < due || !s_online() || usb_printer_job_active() || cloud_update_busy())
             continue;
+        if (!wifi_get_ip(last, sizeof(last)))
+            last[0] = 0;
         bool ok = send_report();
         s_failed = !ok;
         if (ok)
@@ -163,7 +178,7 @@ void device_report_agreed(void)
     if (!device_report_available() || nvs_open("report", NVS_READWRITE, &h) != ESP_OK)
         return;
     nvs_get_u8(h, "mode", &mode);
-    if (mode == TOLD && nvs_set_u8(h, "mode", ON) == ESP_OK && nvs_commit(h) == ESP_OK)
+    if (mode != OFF && nvs_set_u8(h, "mode", ON) == ESP_OK && nvs_set_u8(h, "terms", TERMS) == ESP_OK && nvs_commit(h) == ESP_OK)
         s_mode = ON;
     nvs_close(h);
 }

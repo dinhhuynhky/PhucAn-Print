@@ -49,17 +49,18 @@
     <section>
       <h2>{L('Mỗi giờ mạch gửi đúng những mục này', 'Exactly this is sent every hour')}</h2>
       <ul class="rows">
-        <li class="line"><span class="grow muted">{L('Mã máy', 'Board number')}</span><b class="mono">{r.sends?.id}</b></li>
+        <li class="line"><span class="grow muted">{L('Mã máy (MAC)', 'Board number (MAC)')}</span><b class="mono">{r.sends?.id}</b></li>
         <li class="line"><span class="grow muted">{L('Phiên bản', 'Version')}</span><b class="mono">{r.sends?.version} ({r.sends?.profile})</b></li>
         <li class="line"><span class="grow muted">{L('Số trang mạch đã in', 'Pages printed')}</span><b class="mono">{r.sends?.pages}</b></li>
+        <li class="line"><span class="grow muted">{L('IP trong mạng', 'IP on the network')}</span><b class="mono">{r.sends?.ip ?? '—'}</b></li>
         <li class="line"><span class="grow muted">{L('Dấu nhận ra mạch cài lại từ đầu', 'Mark that tells a fresh install')}</span><b>{L('Chuỗi ngẫu nhiên', 'Random text')}</b></li>
         <li class="line"><span class="grow muted">{L('Gửi tới', 'Sent to')}</span><b class="mono">{r.server?.replace(/^https?:\/\//, '')}</b></li>
       </ul>
     </section>
     <p class="muted small">
       {L(
-        'Không gửi tên tệp, nội dung in, tên Wi-Fi hay vị trí. Tắt đi thì mạch vẫn in và cập nhật như thường. Muốn xóa số liệu đã gửi, gọi Phúc An và đọc mã máy.',
-        'No file names, contents, Wi-Fi name or location. Printing and updates work the same without it. To have past reports deleted, call Phúc An with the board number.',
+        'Server ghi thêm IP mạng ngoài, để trang tìm mạch chỉ hiện mạch này cho người dùng chung đường Internet. Không gửi tên tệp, nội dung in hay tên Wi-Fi. Tắt đi thì mạch vẫn in và cập nhật như thường. Muốn xóa số liệu đã gửi, gọi Phúc An và đọc mã máy.',
+        'The server also notes the public IP address, so that the finder page shows this board only to people on the same Internet connection. No file names, contents or Wi-Fi name. Printing and updates work the same without it. To have past reports deleted, call Phúc An with the board number.',
       )}
     </p>
   </div>

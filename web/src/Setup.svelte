@@ -22,7 +22,7 @@
   import type { SetupStatus } from './lib/board.svelte';
   import { copyText } from './lib/clipboard';
   import { askConfirm, ui } from './lib/ui.svelte';
-  import { AP_PREFIX, SHOP_TEL } from './lib/brand';
+  import { AP_PREFIX, FIND, SHOP_TEL } from './lib/brand';
   import { i18n, L, setLang } from './lib/i18n.svelte';
 
   type Step = 'welcome' | 'network' | 'name' | 'connect' | 'done';
@@ -221,7 +221,7 @@
       {/if}
       <section class="terms">
         {#if status?.reports !== false}
-          <p>{L('Để Phúc An hỗ trợ và bảo hành, mỗi giờ mạch gửi mã máy, phiên bản và số trang đã in. Không gửi tài liệu. Tắt được trong Cài đặt.', 'For support and warranty the board sends its number, version and pages printed to Phúc An every hour. No documents. You can turn it off in Settings.')}</p>
+          <p>{L('Để Phúc An hỗ trợ và bảo hành, mỗi giờ mạch gửi mã máy, phiên bản, số trang đã in và địa chỉ IP. Không gửi tài liệu. Tắt được trong Cài đặt.', 'For support and warranty the board sends its number, version, pages printed and IP address to Phúc An every hour. No documents. You can turn it off in Settings.')}</p>
         {/if}
         <details>
           <summary>{L('Thỏa thuận sử dụng', 'Terms of use')}</summary>
@@ -336,6 +336,7 @@
       <ol class="todo">
         <li>{L('Chuyển điện thoại về Wi-Fi', 'Switch the phone back to')} <b>{ssid}</b>.</li>
         <li>{L('Mở địa chỉ trên để in và cài đặt. Thêm trang vào màn hình chính để lần sau mở nhanh.', 'Open the address above to print and change settings. Add the page to your home screen.')}</li>
+        {#if status?.reports}<li>{L('Quên địa chỉ thì ở Wi-Fi này, mở', 'If you forget it, on this Wi-Fi open')} <b>{FIND}</b>.</li>{/if}
         <li>{L('Cắm máy in vào cổng USB của mạch nếu chưa cắm.', 'Plug the printer into the board’s USB port if it is not yet.')}</li>
       </ol>
       <p class="note">

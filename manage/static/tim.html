@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tìm máy in trong mạng · Phúc An Print</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/design.css">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header><img src="/logo.svg" alt="" width="24" height="28"><b>Phúc An Print</b></header>
+<main class="narrow find">
+  <h1>Tìm máy in trong mạng</h1>
+  <p class="muted">Dùng cùng Wi-Fi với mạch Phúc An, trang này sẽ cho địa chỉ để mở.</p>
+  <p id="state" role="status">Đang tìm…</p>
+  <ul class="rows" id="found" hidden></ul>
+  <p class="muted small" id="hint" hidden>Bốn ký tự này trùng với phần cuối tên Wi-Fi cài đặt của mạch. Địa chỉ nào không mở được thì có thể là mạch của mạng khác dùng chung đường truyền.</p>
+  <div id="none" class="stack" hidden>
+    <b>Kiểm tra giúp</b>
+    <ul>
+      <li>Điện thoại đang ở Wi-Fi có mạch, không phải 4G, và đã tắt VPN.</li>
+      <li>Mạch đang có điện, đèn báo đã vào mạng. Mới cắm thì chờ khoảng 2 phút.</li>
+      <li>Mạch chạy phiên bản 3.0.0-RC11 trở lên và không tắt Gửi số liệu.</li>
+    </ul>
+    <p>Vẫn không thấy thì gọi Phúc An <a href="tel:0947353622">0947.353.622</a>.</p>
+  </div>
+  <button class="btn big" id="again" disabled>Tìm lại</button>
+  <p class="muted small">Trang so địa chỉ mạng ngoài của bạn với mạch và không lưu lại. Nếu mạng dùng IPv6, trình duyệt hỏi thêm máy chủ của Cloudflare để biết địa chỉ IPv4.</p>
+</main>
+<noscript>Trang này cần JavaScript.</noscript>
+<script type="module" src="/tim.js"></script>
+</body>
+</html>

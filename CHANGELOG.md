@@ -6,6 +6,12 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC11 — 31/12/2026
+
+- Quên địa chỉ của mạch: dùng cùng Wi-Fi, mở printservice.vitinhphucan.com/tim.
+- Để trang đó tìm được, mạch gửi thêm IP trong mạng về Phúc An mỗi giờ. Xem và tắt ở Cài đặt, Gửi số liệu.
+- Trang tìm mạch mới thử giả lập.
+
 ## 3.0.0-RC10 — 31/12/2026
 
 - Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.
