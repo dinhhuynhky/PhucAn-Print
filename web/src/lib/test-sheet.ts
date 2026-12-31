@@ -118,7 +118,9 @@ export function drawSheet(
     ctx.save();
     ctx.translate(x * u, y * u);
     ctx.scale((h * u) / vh, (h * u) / vh);
-    for (const m of svg.matchAll(/<path[^>]*?\sd="([^"]+)"/g)) ctx.fill(new Path2D(m[1]), 'evenodd');
+    // each path by its own rule: the letters are overlapping strokes, "evenodd" would cut holes in them
+    for (const [tag, d] of svg.matchAll(/<path[^>]*?\sd="([^"]+)"[^>]*>/g))
+      ctx.fill(new Path2D(d), tag.includes('fill-rule="evenodd"') ? 'evenodd' : 'nonzero');
     ctx.restore();
   };
   // a wheel of black spokes: they blur together where the printer stops resolving them
