@@ -36,7 +36,7 @@
   } from '../lib/print-options';
   import { batchPrintPlan, renderJob, sendJob, type PrintOptions } from '../lib/print';
   import { whiteCanvas, type Source } from '../lib/source';
-  import { loadPrintDefaults, savePrintDefaults } from '../lib/print-defaults';
+  import { loadPrintDefaults, savePrintDefaults, type PrintDpi } from '../lib/print-defaults';
   import { toast } from '../lib/ui.svelte';
   import { i18n, t, trayName } from '../lib/i18n.svelte';
 
@@ -59,12 +59,12 @@
   let border = $state(false);
   let darkness = $state<number>(typeof saved.darkness === 'number' ? saved.darkness : 0);
   let contrast = $state<number>(typeof saved.contrast === 'number' ? saved.contrast : 0);
-  let gray = $state<boolean>(true);
+  let gray = $state<boolean>(!caps.color || saved.color === false);
 
   const p = $derived(device.printer);
   const isCanon = $derived(caps.capt);
   let tray = $state(0);
-  let dpi = $state<300 | 600>(!device.printer || /LBP\d{4}|TSPL|ZPL|EPL2|CPCL|EZPL|Brother QL|ESC\/POS|ESC\/P|PCL3/i.test(device.printer.model) || saved.dpi === 300 ? 300 : 600);
+  let dpi = $state<PrintDpi>(!device.printer || /LBP\d{4}|TSPL|ZPL|EPL2|CPCL|EZPL|Brother QL|ESC\/POS|ESC\/P|PCL3/i.test(device.printer.model) || saved.dpi === 300 ? 300 : 600);
   let sheetIdx = $state(0);
   let previewEl: HTMLDivElement;
 
@@ -114,7 +114,7 @@
   });
 
   $effect(() => {
-    savePrintDefaults({ paper, gray, marginMode, darkness, contrast, dpi: isCanon ? saved.dpi : dpi });
+    savePrintDefaults({ paper, color: caps.color ? !gray : saved.color, marginMode, darkness, contrast, dpi: isCanon ? saved.dpi : dpi });
   });
 
   $effect(() => {
@@ -367,6 +367,16 @@
               <button class="icon-btn" onclick={() => (copies = Math.min(99, copies + 1))} aria-label="+"><Plus size={16} /></button>
             </div>
           </div>
+
+          {#if caps.color}
+          <div class="field">
+            <span class="label">{t('colorLbl')}</span>
+            <div class="seg">
+              <button class:on={!gray} onclick={() => (gray = false)}>{t('colorFull')}</button>
+              <button class:on={gray} onclick={() => (gray = true)}>{t('colorGray')}</button>
+            </div>
+          </div>
+          {/if}
 
           {#if caps.dpis.length > 1}
           <div class="field">

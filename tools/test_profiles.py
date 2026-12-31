@@ -35,7 +35,7 @@ assert(!printer_driver_match(0x04a9,0,"MFG:Canon;MDL:LBP6030;CMD:UFRII;"));asser
  for kind in ['PIXMA','STANDARD']:
   sources=['components/printers/printers.c','components/airprint/printer_driver.c']
   if kind=='PIXMA':sources+=['components/printers/canon_pixma.c','components/canon_bjl/canon_bjl.c','components/canon_bjl/testpage.c','components/canon_bjl/bjl_render.c']
-  else:sources+=['components/printers/test_sheet.c','components/printers/test_sheet_data.c','components/printers/standard_mono.c']
+  else:sources+=['components/printers/test_sheet.c','components/printers/test_sheet_data.c','components/printers/standard_mono.c','components/printers/epson_escpr.c']
   exe=Path(td)/kind
   subprocess.run(['cc','-O2','-DPRINTSERVER_PROFILE_'+kind,'-I'+str(r/'components/airprint/include'),'-I'+str(r/'components/canon_bjl/include'),str(p),*[str(r/x) for x in sources],'-lm','-o',str(exe)],check=True)
   subprocess.run([str(exe)],check=True);print(kind+': driver group isolated; unsupported CAPT/XQX/UFR/PCL6 rejected')

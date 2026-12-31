@@ -2,7 +2,7 @@
   import { caps } from '../lib/caps.svelte';
   import { defaultPaper, PAPERS, type PaperId } from '../lib/layout';
   import type { MarginMode } from '../lib/print-options';
-  import { loadPrintDefaults, savePrintDefaults } from '../lib/print-defaults';
+  import { loadPrintDefaults, savePrintDefaults, type PrintDpi } from '../lib/print-defaults';
   import { L, t } from '../lib/i18n.svelte';
 
   const saved = loadPrintDefaults();
@@ -10,7 +10,7 @@
   let marginMode = $state<MarginMode>(saved.marginMode ?? 'normal');
   let darkness = $state(saved.darkness ?? 0);
   let contrast = $state(saved.contrast ?? 0);
-  let dpi = $state<300 | 600 | undefined>(saved.dpi);
+  let dpi = $state<PrintDpi | undefined>(saved.dpi);
 
   const papers = $derived(caps.papers);
   $effect(() => {

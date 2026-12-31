@@ -72,6 +72,10 @@ void cloud_update_arm(void) {
 }
 
 static bool load_auto_setting(void) {
+#ifdef APP_TRIAL_BUILD
+  // The published release would replace a trial build within minutes.
+  return false;
+#endif
   nvs_handle_t h;
   uint8_t val = 1;
   if (nvs_open("ota_cfg", NVS_READONLY, &h) == ESP_OK) {

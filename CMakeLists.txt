@@ -5,6 +5,12 @@ set(PROJECT_VER "3.0.0-RC6")
 # Shown next to the version; not used to decide which one is newer.
 set(RELEASE_DATE "31/12/2026")
 add_compile_definitions(APP_RELEASE_DATE="${RELEASE_DATE}")
+# -DPRINTSERVER_TRIAL=L3250.1: a build to flash by hand, never published. The
+# name ends its version and it does not update itself.
+if(PRINTSERVER_TRIAL)
+  string(APPEND PROJECT_VER "-${PRINTSERVER_TRIAL}")
+  add_compile_definitions(APP_TRIAL_BUILD=1)
+endif()
 set(PRINTSERVER_PROFILE "all" CACHE STRING "Printer profile: hp, hp_p1008, canon, pixma, standard, thermal, all")
 if(PRINTSERVER_PROFILE STREQUAL "hp")
   add_compile_definitions(PRINTSERVER_PROFILE_HP=1)

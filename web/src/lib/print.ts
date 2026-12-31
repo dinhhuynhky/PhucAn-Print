@@ -21,6 +21,7 @@ import {
   type MarginMode,
   type NupCount,
 } from './print-options';
+import type { PrintDpi } from './print-defaults';
 import type { Source } from './source';
 import { UrfLineEncoder, urfFileHeader, urfPageHeader } from './urf';
 
@@ -31,7 +32,7 @@ export interface PrintOptions {
   pages: number[]; // 0-based, in print order
   copies: number;
   gray: boolean;
-  dpi: 300 | 600;
+  dpi: PrintDpi;
   nup?: NupCount;
   border?: boolean;
   marginMode?: MarginMode;

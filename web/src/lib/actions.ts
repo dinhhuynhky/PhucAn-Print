@@ -56,7 +56,7 @@ export async function printTestPage() {
       printerName: p.name,
       model: p.model,
       paper: papers.includes('a4') ? 'a4' : papers[0], // label printers have no A4
-      dpi: caps.dpis[0],
+      dpi: caps.dpis[0] === 600 ? 600 : 300, // the sheet is drawn in 300 dpi dots
     });
     const r = await sendJob(doc, 'Phuc An Print Test Page', () => {}, new AbortController().signal);
     toast(r.queued ? t('testQueued', { id: r.jobId }) : t('testSent'), 'ok');

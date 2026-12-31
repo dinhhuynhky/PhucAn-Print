@@ -29,6 +29,7 @@ export const MODELS = [
   ['Brother DCP-L2500D, DCP-L2520D, DCP-L2520DW, DCP-L2540DW', 'standard', TRY + ' Chỉ in, không quét.'],
   ['Brother MFC-7360N, MFC-7860DW, MFC-L2700D, MFC-L2700DN, MFC-L2700DW', 'standard', TRY + ' Chỉ in, không quét.'],
   ['Epson L3210', 'standard', TRY + ' Mới in được đen trắng.'],
+  ['Epson L3250', 'standard', TRY + ' In màu và đen trắng, không quét.'],
   ['Epson LQ-300, LQ-300+II, LQ-310, LQ-350, LQ-590, LQ-630, LQ-680, LQ-2190', 'standard', ''],
   ['Kyocera, Ricoh, Lexmark, Xerox, Pantum, Oki có PCL hoặc PostScript', 'standard', 'Mạch tự nhận theo ngôn ngữ in máy khai báo.'],
   ['Canon PIXMA MG2400, MG2500, MG2570, MG2900, MG3000', 'pixma', ''],
@@ -44,6 +45,6 @@ export const MODELS = [
   ['Máy in bill Xprinter XP-58, XP-80C, Q800, N160; Epson TM-T82, TM-T88; Rongta RP58, RP80; Bixolon SRP-330, SRP-350', 'thermal', ''],
   ['Canon LBP6030, LBP6030w, LBP6230, LBP121, LBP151, MF3010, MF235, MF244', null, NO],
   ['Samsung ML-1640, ML-1660, ML-2160, ML-2165, M2020, SCX-3401', null, NO],
-  ['Epson L110, L120, L310, L360, L805, L3110, L3150, L3250', null, NO],
+  ['Epson L110, L120, L310, L360, L805, L3110, L3150', null, NO],
   ['HP 1018, 1020; Canon G2010, G3010, G1020, G2020', null, NO],
 ];
