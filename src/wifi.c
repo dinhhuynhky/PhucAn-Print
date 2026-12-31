@@ -1,12 +1,13 @@
 #include "wifi.h"
+#include "board_name.h"
 #include "brand.h"
 #include "cloud_update.h"
 #include "driver/uart.h"
+#include "error_codes.h"
 #include "esp_app_desc.h"
 #include "esp_check.h"
 #include "esp_event.h"
 #include "esp_log.h"
-#include "esp_mac.h"
 #include "esp_netif.h"
 #include "esp_netif_sntp.h"
 #include "esp_system.h"
@@ -74,6 +75,28 @@ static char s_ssid[33], s_password[65];
 static bool s_legacy_password;
 static char s_legacy_ssid[33];
 
+static const char *volatile s_error;
+
+const char *wifi_error(void) { return s_error; }
+
+static void note_failure(int reason) {
+  const char *code = "E43";
+  if (reason == WIFI_REASON_AUTH_EXPIRE || reason == WIFI_REASON_AUTH_FAIL ||
+      reason == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT ||
+      reason == WIFI_REASON_HANDSHAKE_TIMEOUT)
+    code = "E41";
+  else if (reason == WIFI_REASON_NO_AP_FOUND ||
+           (reason >= WIFI_REASON_NO_AP_FOUND_W_COMPATIBLE_SECURITY &&
+            reason <= WIFI_REASON_NO_AP_FOUND_IN_RSSI_THRESHOLD))
+    code = "E42";
+  if (s_error == code) // it retries for as long as it takes: once is enough
+    return;
+  s_error = code;
+  char detail[24];
+  snprintf(detail, sizeof(detail), "reason=%d", reason);
+  error_log_add(code, detail);
+}
+
 static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
   if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
     if (s_has_credentials)
@@ -87,6 +110,8 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     if (s_has_credentials && !scanning) {
       if (s_retries++ % 10 == 0)
         ESP_LOGW(TAG, "disconnected (reason %d), retrying", d->reason);
+      if (s_retries >= 3)
+        note_failure(d->reason);
       esp_wifi_connect();
     }
   } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -99,6 +124,7 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
     }
     ESP_LOGI(TAG, "connected, IP " IPSTR, IP2STR(&e->ip_info.ip));
     s_retries = 0;
+    s_error = NULL;
     s_connected = true;
   }
 }
@@ -231,7 +257,7 @@ static void command(void *ctx, uint8_t cmd, const uint8_t *p, size_t n) {
       result_url(2);
   } else if (cmd == 3) {
     const char *strings[] = {PRINTER_NAME, esp_app_get_description()->version,
-                             "ESP32-S3 N16R8", PRINTER_NAME};
+                             "ESP32-S3 N16R8", board_printer_name()};
     improv_serial_result(&s_improv, 3, strings, 4);
   } else if (cmd == 4)
     scan_networks();
@@ -495,10 +521,7 @@ esp_err_t wifi_start(const char *hostname) {
   ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_STA), TAG, "WiFi mode");
   ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_STA, &cfg), TAG,
                       "WiFi config");
-  uint8_t mac[6];
-  esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP);
-  snprintf(s_ap_name, sizeof(s_ap_name), APP_AP_PREFIX "-%02X%02X", mac[4],
-           mac[5]);
+  snprintf(s_ap_name, sizeof(s_ap_name), APP_AP_PREFIX "-%s", board_id());
   wifi_config_t ap = {0};
   size_t ap_len = strlen(s_ap_name);
   if (ap_len > sizeof(ap.ap.ssid))

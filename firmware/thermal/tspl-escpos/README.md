@@ -1,11 +1,12 @@
-# Thermal TSPL ESC-POS ESP 32 — 3.0.0-RC6
+# Thermal TSPL ESC-POS ESP 32 — 3.0.0-RC9
 
 **Ngày phát hành** 31/12/2026 · **Profile** `thermal` · **Model** `tspl-escpos`
 
-- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.
-- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.
-- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.
-- Mới thử giả lập, chưa in trên LBP3300 thật.
+- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.
+- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.
+- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.
+- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.
+- Mới thử giả lập, chưa thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 
@@ -21,7 +22,7 @@ Phúc An Computer, 173 Lý Thái Tổ, P. Long Xuyên, An Giang. Điện thoại
 ## Nạp firmware
 
 Cách dễ nhất: mở trang nạp bằng Chrome hoặc Edge trên máy tính, chọn máy in, cắm mạch, bấm nạp.
-Trên mạng: https://dinhhuynhky.github.io/PhucAn-Print/. Bản một file, không cần mạng: `cd flasher && npm ci && npm run offline`.
+Trang nạp ở `/nap` trên server quản lý (docs/MANAGE.md). Bản một file, không cần mạng: `cd flasher && npm ci && npm run offline`.
 
 Nạp tay thì lấy file trong `firmware/<hãng>/<máy>/`, ví dụ Canon LBP ở `firmware/canon/lbp2900/`:
 

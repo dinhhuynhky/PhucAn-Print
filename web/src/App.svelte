@@ -14,6 +14,10 @@
   import ConnectView from './views/ConnectView.svelte';
   import PrintDefaultsView from './views/PrintDefaultsView.svelte';
   import GeneralView from './views/GeneralView.svelte';
+  import BrandView from './views/BrandView.svelte';
+  import ReportView from './views/ReportView.svelte';
+  import ReportAsk from './components/ReportAsk.svelte';
+  import { readBrand, readReport } from './lib/shop.svelte';
   import AboutView from './views/AboutView.svelte';
   import AlertBar from './components/AlertBar.svelte';
   import ErrorsView from './views/ErrorsView.svelte';
@@ -33,7 +37,7 @@
   import { i18n, L, t } from './lib/i18n.svelte';
 
   const DOCS = ['files', 'process', 'scanner'] as const;
-  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'errors', 'guide', 'tech', 'diagnostics', 'general', 'about'] as const;
+  const SETTINGS = ['settings', 'printer-info', 'setup', 'network', 'print-defaults', 'update', 'errors', 'guide', 'tech', 'diagnostics', 'general', 'brand', 'report', 'about'] as const;
   const ROUTES = ['home', 'connect', 'printer', ...DOCS, ...SETTINGS] as const;
   type Route = (typeof ROUTES)[number];
   type Tab = 'home' | 'printer' | 'files' | 'settings';
@@ -46,6 +50,8 @@
     if (!device.loaded || settled) return;
     settled = true;
     setTimeout(() => void loadDocs().catch(() => {}), 300);
+    // one after the other: the board has few connections to give
+    void readBrand().then(readReport);
   });
   let opened = false;
   $effect(() => {
@@ -264,6 +270,10 @@
             <SystemView tab={page} />
           {:else if page === 'errors'}
             <ErrorsView />
+          {:else if page === 'brand'}
+            <BrandView code={path[1] ?? ''} />
+          {:else if page === 'report'}
+            <ReportView />
           {:else if page === 'guide'}
             <GuideView />
           {:else if page === 'general'}
@@ -301,6 +311,7 @@
         <p class="muted" role="status">{L('Đang mở…', 'Opening…')}</p>
       {/if}
     {:else}
+      <ReportAsk />
       <HomeView />
     {/if}
   </main>

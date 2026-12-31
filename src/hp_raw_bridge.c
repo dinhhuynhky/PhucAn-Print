@@ -10,6 +10,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "airprint.h"
+#include "error_codes.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
@@ -107,6 +109,7 @@ static void forward_job(int fd, uint8_t *buffer)
         return;
     }
 
+    airprint_set_fault(NULL, NULL);
     status_led_set_raw_printing(true);
 
     size_t sent = 0;
@@ -182,6 +185,10 @@ static void forward_job(int fd, uint8_t *buffer)
             result = timed_usb_flush(&usb_us);
             break;
         }
+    }
+    if (result != ESP_OK && usb_printer_job_error() != USB_JOB_OK) {
+        char detail[ERROR_DETAIL_MAX] = "RAW 9100";
+        airprint_set_fault(print_job_fault(NULL, detail, sizeof(detail)), detail);
     }
     usb_printer_job_end(result == ESP_OK);
     status_led_set_raw_printing(false);

@@ -37,9 +37,9 @@ typedef struct {
     void (*paper_out)(void *ctx, bool waiting);
     bool (*canceled)(void *ctx);
     void (*restart_required)(void *ctx, bool required);
-    // optional: why the job is about to fail, an IPP reason ("media-jam-error");
-    // a constant string
-    void (*fault)(void *ctx, const char *reason);
+    // optional: the job is about to fail. code: error_codes.h, a constant
+    // string, NULL = the driver cannot tell; detail: raw values, ASCII
+    void (*fault)(void *ctx, const char *code, const char *detail);
     void *ctx;
     int tray;                   // paper source: 0 = the printer chooses, 1.. = that cassette
 } printer_io_t;
@@ -55,6 +55,8 @@ typedef struct {
 typedef struct {
     const char *label;          // "PRINTER: MG2500 series 04A9:176D", ASCII
     const char *name, *model, *serial, *pages, *date, *paper, *address, *firmware;
+    // a page drawn by the web UI in place of the built-in one (test_sheet.h), NULL = built-in
+    const uint8_t *sheet;
 } printer_test_info_t;
 
 typedef struct printer_driver {

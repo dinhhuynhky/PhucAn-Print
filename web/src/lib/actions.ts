@@ -3,6 +3,7 @@ import { cancelJob, statusOk, statusText } from './ipp';
 import { loadDocs } from './docs.svelte';
 import { caps } from './caps.svelte';
 import { copyText } from './clipboard';
+import { ownIdentity } from './shop.svelte';
 import { device } from './device.svelte';
 import { openPrint, toast } from './ui.svelte';
 import { t } from './i18n.svelte';
@@ -49,6 +50,7 @@ export async function printTestPage() {
       .then((r) => (r.ok ? r.json() : {}))
       .catch(() => ({}));
     const doc = await renderTestSheet({
+      own: await ownIdentity(),
       serial: info.serial,
       pages: info.pages,
       firmware: info.firmware,

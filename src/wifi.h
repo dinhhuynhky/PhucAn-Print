@@ -9,6 +9,8 @@
 // Starts Wi-Fi and browser provisioning in the background.
 esp_err_t wifi_start(const char *hostname);
 bool wifi_connected(void);
+// Why it is not, after three failed tries in a row (error_codes.h), else NULL.
+const char *wifi_error(void);
 // The station's IPv4 address as text; false (and "") while not connected.
 bool wifi_get_ip(char *buf, size_t n);
 // Signal of the access point in dBm, 0 when unknown.

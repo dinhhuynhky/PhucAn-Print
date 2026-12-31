@@ -61,6 +61,17 @@ int usb_printer_read(uint8_t *buf, size_t len, uint32_t timeout_ms);
 // the printer has no bulk IN endpoint.
 esp_err_t usb_printer_wait_response(const char *needle, uint32_t timeout_ms);
 void usb_printer_job_end(bool ok);
+// Why the running job's I/O failed. Ask before usb_printer_job_end.
+typedef enum {
+    USB_JOB_OK,             // no USB error: look elsewhere
+    USB_JOB_CANCELED,       // somebody stopped it
+    USB_JOB_GONE,           // the printer left the bus
+    USB_JOB_PORT_TAKEN,     // a computer has the port (usb_printer_set_port)
+    USB_JOB_OUT_TIMEOUT,    // the printer takes no data
+    USB_JOB_IN_TIMEOUT,     // the printer does not answer
+    USB_JOB_TRANSFER,       // a transfer failed
+} usb_job_error_t;
+usb_job_error_t usb_printer_job_error(void);
 bool usb_printer_needs_reconnect(void);
 bool usb_printer_recovering(void);
 
@@ -76,6 +87,11 @@ esp_err_t usb_printer_port_status(uint8_t *status);
 bool usb_printer_has_panel(void);
 esp_err_t usb_printer_panel_status(capt_panel_status_t *st);
 esp_err_t usb_printer_panel_set_lamp(bool blink);
+#ifdef CAPT_COUNTER_PROBE
+bool usb_printer_has_counters(void);
+// One request and its reply while no job runs; ESP_ERR_INVALID_STATE = busy
+esp_err_t usb_printer_capt_query(const uint8_t *req, size_t len, uint8_t *reply, size_t cap, size_t *got);
+#endif
 bool usb_printer_panel_lamp(void);      // told to blink; a job turns it off first
 
 // --- scanner: the device's vendor-specific interface (interface 0 on the

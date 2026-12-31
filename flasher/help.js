@@ -56,7 +56,7 @@ export const GUIDES = {
   net: {
     title: 'Chưa tải được firmware',
     why: 'Mạch chưa bị thay đổi gì.',
-    steps: ['Kiểm tra máy tính có Internet.', 'Chờ vài phút rồi bấm lại.', 'Mạng công ty chặn GitHub thì đổi sang mạng khác, ví dụ phát Wi-Fi từ điện thoại.'],
+    steps: ['Kiểm tra máy tính có Internet.', 'Chờ vài phút rồi bấm lại.', 'Vẫn không được thì đổi sang mạng khác, ví dụ phát Wi-Fi từ điện thoại.'],
   },
 };
 const OTHER = {

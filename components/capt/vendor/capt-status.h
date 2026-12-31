@@ -72,6 +72,9 @@ enum capt_flags
 };
 #undef _FL
 
+/* The last status read, whatever it was. For a report; decisions need a fresh one. */
+const struct capt_status_s *capt_last_status(void);
+
 static inline bool FLAG(const struct capt_status_s *status, enum capt_flags flag)
 {
 	return !! (status->status[flag >> 16] & (flag & 0xFFFF));

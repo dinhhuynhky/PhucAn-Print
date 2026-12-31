@@ -2,10 +2,10 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "3.0.0-RC6",
+  "version": "3.0.0-RC9",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2355744,
-  "sha256": "80630b2b06fcc8794de6ab3dce0ab2e19fa54589472e3112b44ba3afc4c61e42",
-  "notes": "- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.\n- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.\n- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.\n- Mới thử giả lập, chưa in trên LBP3300 thật."
+  "size": 2409728,
+  "sha256": "01725e31b6eaf5084d34879911c00e0ee41de7e0d6fd5c4e39a0c31ed8462e96",
+  "notes": "- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.\n- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.\n- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.\n- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

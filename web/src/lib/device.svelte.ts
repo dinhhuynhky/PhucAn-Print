@@ -13,9 +13,16 @@ export interface Job {
   user: string;
   state: 'pending' | 'held' | 'processing' | 'canceled' | 'aborted' | 'completed';
   reason: string;
+  /** why it failed */
+  code?: string;
   queuePosition?: number;
   receiving?: boolean;
+  /** pages done */
   pages: number;
+  /** the page being printed, absent until the first one starts */
+  page?: number;
+  /** the tray it comes from, on printers with trays */
+  tray?: number;
   bytes: number;
   time: number; // when it was created or ended, s since 1970 (device clock)
 }
@@ -37,8 +44,11 @@ export interface PrinterState {
   /** a computer on the printer's own USB port has it: Wi-Fi jobs wait */
   pcInUse?: boolean;
   reasons: string[];
+  /** what is wrong right now, a code of components/airprint/error_codes.json */
+  code?: string;
   /** why the last print failed, until the next one starts */
   fault?: string;
+  faultDetail?: string;
   supplies: Supply[];
   active: number;
   jobCount?: number;

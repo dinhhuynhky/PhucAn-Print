@@ -11,7 +11,7 @@ ESP32S3ROM.prototype.getChipRevision = async function (loader) {
   return (await this.getMajorChipVersion(loader)) * 100 + (await this.getMinorChipVersion(loader));
 };
 
-const RAW = 'https://raw.githubusercontent.com/dinhhuynhky/PhucAn-Print/main/firmware/';
+const RAW = '/firmware/'; // server quản lý, cùng địa chỉ với trang này
 const PARTS = [['bootloader.bin', 0x0], ['partitions.bin', 0x8000], ['ota_data_initial.bin', 0xf000], ['firmware.bin', 0x20000]];
 const NVS = [0x9000, 0x6000]; // Wi-Fi, IP, tên máy in
 const $ = (id) => document.getElementById(id);

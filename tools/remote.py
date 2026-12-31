@@ -11,7 +11,9 @@
   tools/remote.py panic                crash the board on purpose (tests the crash tools)
   tools/remote.py level <tag|*> <none|error|warn|info>
 
-The board is <HOSTNAME>.local (HOSTNAME from .env), or --host.
+The board is --host or $REMOTE_HOST: its address, or its own name, e.g.
+phucan-print-3fa2.local. Without either <HOSTNAME>.local (HOSTNAME from .env),
+which only boards set up before 3.0.0-RC9 answer to.
 Also as PlatformIO targets: pio run -t ota, pio run -t logs.
 """
 import argparse
@@ -352,7 +354,7 @@ def cmd_level(ip, a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--host", help="board address (default: <HOSTNAME>.local from .env)")
+    ap.add_argument("--host", help="board address (default: $REMOTE_HOST, else <HOSTNAME>.local from .env)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("info")
     p = sub.add_parser("log")

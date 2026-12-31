@@ -1,0 +1,717 @@
+[
+  {
+    "code": "E01",
+    "short": "No printer",
+    "name": {
+      "vi": "Không thấy máy in",
+      "en": "Printer not found"
+    },
+    "reason": "offline-report",
+    "steps": [
+      {
+        "vi": "Bật nguồn máy in.",
+        "en": "Turn the printer on."
+      },
+      {
+        "vi": "Rút cáp USB giữa máy in và mạch rồi cắm lại, cắm chặt hai đầu.",
+        "en": "Unplug the USB cable between printer and board, then push both ends in firmly."
+      },
+      {
+        "vi": "Thử cáp USB khác.",
+        "en": "Try another USB cable."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Không có thiết bị lớp máy in nào ở cổng USB",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E02",
+    "short": "Out of paper",
+    "name": {
+      "vi": "Hết giấy",
+      "en": "Out of paper"
+    },
+    "reason": "media-empty-error",
+    "steps": [
+      {
+        "vi": "Nạp giấy vào khay, đẩy thanh chặn sát mép giấy.",
+        "en": "Load paper and set the guides against it."
+      },
+      {
+        "vi": "Bấm nút giấy trên máy in nếu máy có nút này.",
+        "en": "Press the paper button if the printer has one."
+      }
+    ],
+    "source": "CAPT: Cnt PRINT_REJECTED và Pap; PIXMA: MediaEmpty; máy khác: bit 5 của GET_PORT_STATUS. Trong Lần in vừa rồi: chờ giấy quá 10 phút",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E03",
+    "short": "Paper jam",
+    "name": {
+      "vi": "Kẹt giấy",
+      "en": "Paper jam"
+    },
+    "reason": "media-jam-error",
+    "steps": [
+      {
+        "vi": "Tắt máy in.",
+        "en": "Turn the printer off."
+      },
+      {
+        "vi": "Mở nắp, kéo giấy kẹt ra từ từ theo chiều giấy chạy.",
+        "en": "Open the cover and pull the paper out slowly, the way it travels."
+      },
+      {
+        "vi": "Đóng nắp, bật máy in rồi in lại.",
+        "en": "Close the cover, turn it on and print again."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: Eng 0x0100, đọc hai lần liền; PIXMA: MediaJam",
+    "models": "Canon LBP (CAPT), Canon PIXMA"
+  },
+  {
+    "code": "E04",
+    "short": "Cover open",
+    "name": {
+      "vi": "Nắp máy in đang mở",
+      "en": "Cover open"
+    },
+    "reason": "cover-open-error",
+    "steps": [
+      {
+        "vi": "Đóng nắp máy in tới khi nghe tiếng khớp.",
+        "en": "Close the cover until it clicks."
+      }
+    ],
+    "source": "CAPT: Eng 0x4000, đọc hai lần liền; PIXMA: DoorOpen, CoverOpen",
+    "models": "Canon LBP (CAPT), Canon PIXMA"
+  },
+  {
+    "code": "E05",
+    "short": "No cartridge/ink",
+    "name": {
+      "vi": "Hết mực hoặc chưa lắp hộp mực",
+      "en": "Cartridge empty or missing"
+    },
+    "reason": "marker-supply-empty-error",
+    "steps": [
+      {
+        "vi": "Tháo hộp mực ra rồi lắp lại.",
+        "en": "Take the cartridge out and fit it again."
+      },
+      {
+        "vi": "Thay hộp mực nếu vẫn báo.",
+        "en": "Replace it if the message stays."
+      }
+    ],
+    "source": "CAPT: Eng 0x2000 (chưa lắp hộp mực, không báo được hết mực); PIXMA: MarkerSupplyEmpty, MarkerSupplyMissing",
+    "models": "Canon LBP (CAPT), Canon PIXMA"
+  },
+  {
+    "code": "E06",
+    "short": "Printer error",
+    "name": {
+      "vi": "Máy in báo lỗi hoặc bị treo",
+      "en": "Printer error or not responding"
+    },
+    "reason": "other-error",
+    "steps": [
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Rút cáp USB giữa máy in và mạch rồi cắm lại, cắm chặt hai đầu.",
+        "en": "Unplug the USB cable between printer and board, then push both ends in firmly."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: ReserveUnit bị từ chối, hoặc cổng USB không nối lại được. Cũng là mã khi in hỏng mà không có dấu hiệu nào rõ hơn",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E11",
+    "short": "Service call",
+    "name": {
+      "vi": "Máy in báo hỏng phần cứng, cần sửa",
+      "en": "Printer hardware fault, needs service"
+    },
+    "steps": [
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Báo lại thì máy in cần kỹ thuật kiểm tra: cụm sấy, quạt, mô tơ, hộp laser.",
+        "en": "If it comes back the printer needs service: fuser, fan, motor, laser unit."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: Eng 0x0002 (Service Call). Máy in không gửi bộ phận nào hỏng",
+    "models": "Canon LBP (CAPT)"
+  },
+  {
+    "code": "E12",
+    "short": "Engine connection",
+    "name": {
+      "vi": "Máy in báo sai kết nối bên trong",
+      "en": "Printer reports a bad internal connection"
+    },
+    "steps": [
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Kỹ thuật kiểm tra cáp và giắc giữa bo formatter và bo điều khiển động cơ.",
+        "en": "Service: check the cables and connectors between the formatter and the engine board."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: Eng 0x0008 (Illegal Connection)",
+    "models": "Canon LBP (CAPT)"
+  },
+  {
+    "code": "E13",
+    "short": "Engine no comms",
+    "name": {
+      "vi": "Bo trong máy in mất liên lạc với nhau",
+      "en": "Printer's internal boards lost contact"
+    },
+    "steps": [
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Kỹ thuật kiểm tra cáp giữa bo formatter và bo điều khiển động cơ.",
+        "en": "Service: check the cable between the formatter and the engine board."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: Cnt 0x10 (Engine Comm Error)",
+    "models": "Canon LBP (CAPT)"
+  },
+  {
+    "code": "E14",
+    "short": "Page data error",
+    "name": {
+      "vi": "Máy in không nhận đúng dữ liệu trang in",
+      "en": "Printer rejected the page data"
+    },
+    "steps": [
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      },
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Thử cáp USB khác.",
+        "en": "Try another USB cable."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: Cnt 0x01 Overrun, 0x02 Underrun, 0x04 Missing EOP, 0x08 Invalid Data",
+    "models": "Canon LBP (CAPT)"
+  },
+  {
+    "code": "E15",
+    "short": "Page not finished",
+    "name": {
+      "vi": "Máy in nhận lệnh nhưng không in xong",
+      "en": "Printer took the job but did not finish it"
+    },
+    "steps": [
+      {
+        "vi": "Xem giấy có được kéo vào không, nạp lại giấy cho ngay ngắn.",
+        "en": "See whether paper is pulled in; load it again, squared up."
+      },
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "CAPT: máy vẫn trả lời nhưng bộ đếm trang không tăng, và không có cờ lỗi nào",
+    "models": "Canon LBP (CAPT)"
+  },
+  {
+    "code": "E21",
+    "short": "Unknown printer",
+    "name": {
+      "vi": "Bản firmware này không hỗ trợ máy in đang cắm",
+      "en": "This firmware does not support the attached printer"
+    },
+    "steps": [
+      {
+        "vi": "Kiểm tra đúng máy in cần dùng đang cắm vào mạch.",
+        "en": "Check that the right printer is plugged in."
+      },
+      {
+        "vi": "Nạp đúng bản firmware cho dòng máy này trên trang nạp.",
+        "en": "Install the firmware edition for this model from the installer page."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Thấy máy in nhưng VID, PID và IEEE 1284 ID không khớp driver nào trong bản đang chạy",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E22",
+    "short": "USB lost in job",
+    "name": {
+      "vi": "Mất kết nối USB khi đang in",
+      "en": "USB connection lost while printing"
+    },
+    "steps": [
+      {
+        "vi": "Kiểm tra máy in còn bật không.",
+        "en": "Check that the printer is still on."
+      },
+      {
+        "vi": "Rút cáp USB giữa máy in và mạch rồi cắm lại, cắm chặt hai đầu.",
+        "en": "Unplug the USB cable between printer and board, then push both ends in firmly."
+      },
+      {
+        "vi": "Đổi cáp USB ngắn hơn nếu lỗi lặp lại.",
+        "en": "Use a shorter USB cable if it happens again."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      }
+    ],
+    "source": "Máy in biến mất khỏi cổng USB giữa lệnh in: tắt nguồn, tuột cáp hoặc sụt nguồn",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E23",
+    "short": "Data not accepted",
+    "name": {
+      "vi": "Máy in không nhận dữ liệu",
+      "en": "Printer stopped accepting data"
+    },
+    "steps": [
+      {
+        "vi": "Xem máy in có hết giấy, kẹt giấy hoặc đang nháy đèn không.",
+        "en": "See whether the printer is out of paper, jammed or blinking."
+      },
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Bulk OUT bị giữ quá 15 giây. HP P1006 chờ không giới hạn nên không báo mã này",
+    "models": "Mọi máy trừ Canon PIXMA và HP P1006"
+  },
+  {
+    "code": "E24",
+    "short": "No reply",
+    "name": {
+      "vi": "Máy in không trả lời",
+      "en": "Printer does not answer"
+    },
+    "steps": [
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Rút cáp USB giữa máy in và mạch rồi cắm lại, cắm chặt hai đầu.",
+        "en": "Unplug the USB cable between printer and board, then push both ends in firmly."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Bulk IN không có trả lời trong 15 giây",
+    "models": "Canon LBP (CAPT)"
+  },
+  {
+    "code": "E25",
+    "short": "USB data error",
+    "name": {
+      "vi": "Dữ liệu USB bị lỗi",
+      "en": "USB data error"
+    },
+    "steps": [
+      {
+        "vi": "Rút cáp USB giữa máy in và mạch rồi cắm lại, cắm chặt hai đầu.",
+        "en": "Unplug the USB cable between printer and board, then push both ends in firmly."
+      },
+      {
+        "vi": "Dùng cáp USB ngắn, có lõi chống nhiễu, không qua bộ chia.",
+        "en": "Use a short shielded USB cable, without a hub."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Gói USB hỏng, hoặc trả lời CAPT sai cấu trúc",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E26",
+    "short": "PC took printer",
+    "name": {
+      "vi": "Máy tính lấy máy in giữa lúc đang in",
+      "en": "A computer took the printer during a print"
+    },
+    "steps": [
+      {
+        "vi": "Chờ máy tính in xong hoặc rút cáp USB của máy tính.",
+        "en": "Wait for the computer to finish, or unplug its USB cable."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      }
+    ],
+    "source": "Có 5 V ở cổng USB-B giữa lệnh Wi-Fi (GPIO6, GPIO7)",
+    "models": "Canon LBP2900 lắp mạch bên trong"
+  },
+  {
+    "code": "E27",
+    "short": "HP firmware load",
+    "name": {
+      "vi": "Không nạp được firmware cho máy in HP",
+      "en": "Could not load the HP printer's firmware"
+    },
+    "steps": [
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Nạp lại tệp firmware HP trong Cài đặt.",
+        "en": "Upload the HP firmware file again in Settings."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Máy cần tệp .dl khi mới bật; nạp lỗi, thiếu tệp hoặc không thấy FWVER sau khi nạp",
+    "models": "HP P1005, P1006, P1007, P1008, P1505"
+  },
+  {
+    "code": "E31",
+    "short": "Bad document",
+    "name": {
+      "vi": "Tài liệu không in được",
+      "en": "Document cannot be printed"
+    },
+    "steps": [
+      {
+        "vi": "Mở lại tài liệu và in lại.",
+        "en": "Open the document again and print it."
+      },
+      {
+        "vi": "Thử in từ trang web của mạch.",
+        "en": "Try printing from the board's web page."
+      },
+      {
+        "vi": "Kiểm tra máy tính dùng đúng driver AirPrint hoặc IPP.",
+        "en": "Check that the computer uses an AirPrint or IPP driver."
+      }
+    ],
+    "source": "Dữ liệu không phải URF, PWG hợp lệ, hoặc độ phân giải không hỗ trợ",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E32",
+    "short": "Upload cut off",
+    "name": {
+      "vi": "Dữ liệu gửi tới bị đứt giữa chừng",
+      "en": "Document arrived incomplete"
+    },
+    "steps": [
+      {
+        "vi": "Lại gần cục phát Wi-Fi, giữ màn hình điện thoại sáng khi gửi.",
+        "en": "Move closer to the Wi-Fi access point, keep the phone awake while sending."
+      },
+      {
+        "vi": "In lại lệnh bị dừng.",
+        "en": "Print the stopped job again."
+      }
+    ],
+    "source": "Kết nối HTTP đóng hoặc hết giờ trước khi đủ dữ liệu",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E33",
+    "short": "Out of memory",
+    "name": {
+      "vi": "Mạch không đủ bộ nhớ cho lệnh in",
+      "en": "Not enough memory for the job"
+    },
+    "steps": [
+      {
+        "vi": "Chờ các lệnh khác in xong rồi in lại.",
+        "en": "Wait for other jobs to finish, then print again."
+      },
+      {
+        "vi": "Tài liệu dài thì in ít trang hơn mỗi lần.",
+        "en": "Print fewer pages at a time."
+      },
+      {
+        "vi": "Khởi động lại mạch.",
+        "en": "Restart the board."
+      }
+    ],
+    "source": "Không cấp phát được RAM hoặc PSRAM; lệnh xếp hàng lớn hơn 2 MiB",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E41",
+    "short": "Wi-Fi password",
+    "name": {
+      "vi": "Wi-Fi từ chối, có thể sai mật khẩu",
+      "en": "Wi-Fi refused, the password may be wrong"
+    },
+    "steps": [
+      {
+        "vi": "Cài lại Wi-Fi và gõ lại mật khẩu.",
+        "en": "Set up Wi-Fi again and retype the password."
+      },
+      {
+        "vi": "Kiểm tra router có chặn thiết bị lạ không.",
+        "en": "Check whether the router blocks unknown devices."
+      }
+    ],
+    "source": "Mã ngắt 2, 15, 202, 204 của ESP-IDF. Chỉ ghi khi hỏng ba lần liền",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E42",
+    "short": "Wi-Fi not found",
+    "name": {
+      "vi": "Không tìm thấy sóng Wi-Fi",
+      "en": "Wi-Fi network not found"
+    },
+    "steps": [
+      {
+        "vi": "Kiểm tra router đang bật, có phát băng tần 2.4 GHz.",
+        "en": "Check that the router is on and has 2.4 GHz enabled."
+      },
+      {
+        "vi": "Đưa mạch lại gần router.",
+        "en": "Move the board closer to the router."
+      },
+      {
+        "vi": "Router đổi tên Wi-Fi thì cài lại Wi-Fi cho mạch.",
+        "en": "If the network was renamed, set up Wi-Fi again."
+      }
+    ],
+    "source": "Mã ngắt 201, 210, 211, 212 của ESP-IDF. Chỉ ghi khi hỏng ba lần liền",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E43",
+    "short": "Wi-Fi lost",
+    "name": {
+      "vi": "Mất kết nối Wi-Fi",
+      "en": "Wi-Fi connection lost"
+    },
+    "steps": [
+      {
+        "vi": "Khởi động lại router.",
+        "en": "Restart the router."
+      },
+      {
+        "vi": "Đưa mạch lại gần router.",
+        "en": "Move the board closer to the router."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Các mã ngắt khác của ESP-IDF, số ghi trong chi tiết. Chỉ ghi khi hỏng ba lần liền",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E51",
+    "short": "Update check",
+    "name": {
+      "vi": "Không kiểm tra được bản cập nhật",
+      "en": "Could not check for updates"
+    },
+    "steps": [
+      {
+        "vi": "Kiểm tra Wi-Fi có Internet.",
+        "en": "Check that the Wi-Fi has Internet access."
+      },
+      {
+        "vi": "Chờ vài phút rồi bấm kiểm tra lại.",
+        "en": "Wait a few minutes and check again."
+      }
+    ],
+    "source": "Không đọc được version.json",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E52",
+    "short": "Update failed",
+    "name": {
+      "vi": "Cập nhật firmware thất bại",
+      "en": "Firmware update failed"
+    },
+    "steps": [
+      {
+        "vi": "Mạch vẫn chạy bản cũ, in bình thường.",
+        "en": "The board keeps its old firmware and still prints."
+      },
+      {
+        "vi": "Bấm cài đặt lại khi Wi-Fi ổn định.",
+        "en": "Install again when the Wi-Fi is stable."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Không tải được tệp, sai SHA-256, sai mã máy hoặc tệp lớn hơn phân vùng",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "E61",
+    "short": "Scan failed",
+    "name": {
+      "vi": "Quét không thành công",
+      "en": "Scan failed"
+    },
+    "steps": [
+      {
+        "vi": "Đóng nắp quét rồi quét lại.",
+        "en": "Close the scanner lid and scan again."
+      },
+      {
+        "vi": "Tắt máy in, chờ 10 giây rồi bật lại.",
+        "en": "Turn the printer off, wait 10 seconds, turn it on."
+      },
+      {
+        "vi": "Vẫn lỗi thì gọi cửa hàng và đọc mã này.",
+        "en": "If it stays, call the shop and read out this code."
+      }
+    ],
+    "source": "Lỗi từ giao thức quét, ghi trong chi tiết",
+    "models": "Canon PIXMA có máy quét"
+  },
+  {
+    "code": "W01",
+    "short": "Ink low",
+    "name": {
+      "vi": "Sắp hết mực",
+      "en": "Ink or toner low"
+    },
+    "reason": "marker-supply-low-warning",
+    "steps": [
+      {
+        "vi": "Vẫn in được. Chuẩn bị hộp mực mới.",
+        "en": "Printing still works. Have a new cartridge ready."
+      }
+    ],
+    "source": "PIXMA: MarkerSupplyLow, MarkerSupplyAttention",
+    "models": "Canon PIXMA"
+  },
+  {
+    "code": "W02",
+    "short": "Low voltage reset",
+    "name": {
+      "vi": "Mạch khởi động lại vì sụt nguồn",
+      "en": "Board restarted: supply voltage dropped"
+    },
+    "steps": [
+      {
+        "vi": "Dùng nguồn 5 V từ 1 A trở lên, dây ngắn.",
+        "en": "Use a 5 V supply of 1 A or more, with short wires."
+      },
+      {
+        "vi": "Không lấy nguồn chung với thiết bị hay tắt mở.",
+        "en": "Do not share the supply with a device that switches on and off."
+      }
+    ],
+    "source": "esp_reset_reason: brownout",
+    "models": "Mọi máy"
+  },
+  {
+    "code": "W03",
+    "short": "Board crashed",
+    "name": {
+      "vi": "Mạch tự khởi động lại vì lỗi phần mềm",
+      "en": "Board restarted after a software fault"
+    },
+    "steps": [
+      {
+        "vi": "In lại lệnh đang dở.",
+        "en": "Print the unfinished job again."
+      },
+      {
+        "vi": "Lặp lại thì tải nhật ký chẩn đoán gửi cửa hàng.",
+        "en": "If it repeats, download the diagnostic log and send it to the shop."
+      }
+    ],
+    "source": "esp_reset_reason: panic hoặc watchdog",
+    "models": "Mọi máy"
+  }
+]

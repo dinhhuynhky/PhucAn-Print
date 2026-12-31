@@ -14,7 +14,9 @@ typedef struct {
     unsigned aborts, restart_needed, reject_release_once, stall_drain;
     unsigned reservation_rejected, discard_before_abort;
     bool canceled;
-    const char *reason;
+    const char *reason; char detail[96];
+    unsigned eng, cnt;  // raised with paper_out_page, in place of jam
+    unsigned gone;      // the cable is out after this many more commands
     unsigned input_scale;
     unsigned row, height, left, top, crop_width, force_full, paper_code, paper_source, paper_width, paper_height;
 } fake_t;
@@ -25,6 +27,7 @@ static int write_device(void *ctx, const uint8_t *data, size_t n)
     fake_t *f=ctx;
     if (f->fail_read && f->pos != f->len) return -1;
     assert(n>=4 && le(data+2)==n);
+    if (f->gone && !--f->gone) { f->gone=1; f->fail_read=1; return -1; }
     unsigned cmd=le(data); const uint8_t *p=data+4;
     f->bytes+=n;
     assert(f->pos==f->len); // the previous reply must have been fully consumed
@@ -145,6 +148,8 @@ static int write_device(void *ctx, const uint8_t *data, size_t n)
                     s[CAPT_XSTAT_CNT]=CAPT_CNT_PRINT_REJECTED;
                 s[CAPT_XSTAT_PAP]=f->pap_out;
                 if (f->jam) s[CAPT_XSTAT_ENG_HI]=CAPT_ENG_JAM>>8;
+                if (f->eng) put(s+CAPT_XSTAT_ENG_LO,f->eng);
+                s[CAPT_XSTAT_CNT]|=f->cnt;
                 put(s+20,f->printed-1);
             }
         } else if (f->paper_out_phase==2 && f->offline) {
@@ -178,7 +183,7 @@ static void paper_out(void *ctx, bool waiting)
     if (waiting) f->paper_pauses++;
     else if (f->paper_pauses > f->paper_resumes) f->paper_resumes++;
 }
-static void fault(void *ctx, const char *reason) { ((fake_t *)ctx)->reason=reason; }
+static void fault(void *ctx, const char *code, const char *detail) { ((fake_t *)ctx)->reason=code; snprintf(((fake_t *)ctx)->detail,96,"%s",detail); }
 static bool canceled(void *ctx) { return ((fake_t *)ctx)->canceled; }
 static void restart_required(void *ctx, bool required) { ((fake_t *)ctx)->restart_needed=required; }
 static printer_io_t io(fake_t *f) { return (printer_io_t){.ctx=f,.write=write_device,.read=read_device,.flush=flush_device,.paper_out=paper_out,.canceled=canceled,.restart_required=restart_required,.fault=fault}; }

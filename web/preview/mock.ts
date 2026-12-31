@@ -4,7 +4,7 @@
 import { setTheme } from '../src/lib/theme';
 import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
 
-type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'lost';
+type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'failed' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'lost';
 let scene: Scene = 'ready';
 
 // What each firmware edition reports, copied from GET /api/state of the real server code
@@ -26,6 +26,12 @@ const TROUBLE: Partial<Record<Scene, [string, string]>> = {
   jam: ['Paper jam', 'media-jam-error'],
   error: ['Máy in bị treo. Hãy tắt rồi bật lại máy Canon để tiếp tục.', 'other-error'],
 };
+// a job that failed, and what GET /api/errors keeps
+const PAST = [
+  { code: 'E15', detail: 'page did not complete cmd=a0a8 rx=46 Bas=1201 Cnt=40 Pap=80 Eng=0000, USB ok, port=18', count: 2, ago: 95 },
+  { code: 'E02', detail: '', count: 1, ago: 610 },
+  { code: 'E43', detail: 'reason=200', count: 1, ago: 5400 },
+];
 let kind: keyof typeof MODELS = 'lbp2900';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -45,10 +51,11 @@ const past: Job[] = [
 function printer(): PrinterState {
   const running = mine.find((j) => j.state === 'processing');
   const demo: Job | null =
-    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 2, bytes: 640000, time: now() } : null;
+    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 1, page: 2, ...(kind === 'lbp3300' ? { tray } : {}), bytes: 640000, time: now() } : null;
   const active = demo ?? running ?? null;
   const connected = scene !== 'usb' && scene !== 'pc';
   const m = MODELS[kind];
+  const failed: Job[] = scene === 'failed' ? [{ id: 89, name: 'Bao gia 3112.pdf', user: 'iPhone', state: 'aborted', reason: 'printer-stopped', code: PAST[0].code, pages: 0, bytes: 402000, time: now() - PAST[0].ago }] : [];
   // only the PIXMA driver reads a jam; only Canon LBP reports hanging
   const trouble = (scene === 'jam' && kind !== 'mg2500') || (scene === 'error' && kind !== 'lbp2900') ? undefined : TROUBLE[scene];
   return {
@@ -59,6 +66,7 @@ function printer(): PrinterState {
     ...(scene === 'pc' ? { pcInUse: true } : {}),
     message: scene === 'pc' ? 'Máy tính đang dùng máy in qua cáp USB.' : trouble ? trouble[0] : connected ? 'Ready' : 'Printer not connected',
     reasons: trouble ? [trouble[1]] : [],
+    ...(scene === 'failed' ? { fault: PAST[0].code, faultDetail: PAST[0].detail } : {}),
     papers: m.papers,
     resolutions: m.resolutions,
     ...(kind === 'lbp3300' ? { trays: 2, tray } : {}),
@@ -69,7 +77,7 @@ function printer(): PrinterState {
     active: active?.id ?? 0,
     jobCount: active ? 1 : 0,
     jobLimit: m.jobLimit,
-    jobs: [...(demo ? [demo] : []), ...mine, ...past],
+    jobs: [...(demo ? [demo] : []), ...mine, ...failed, ...past],
   };
 }
 function scan(): ScanState {
@@ -122,11 +130,16 @@ function setupStatus() {
   };
 }
 
+// --- activation and report; any code that starts with PA1. is taken here
+const brand: import('../src/lib/shop.svelte').BrandState = { id: '3C8427AB01FF', available: true, active: false, logo: false };
+let logo: Blob | null = null;
+const report: import('../src/lib/shop.svelte').ReportState = { available: true, mode: 'ask', server: 'https://quan-ly.vi-du.vn', failed: false, sends: { id: '3C8427AB01FF', version: '3.0.0-RC5', profile: 'canon', pages: 1284 } };
+
 // --- update
 let checked = false;
 const update = () => ({
   current: '3.0.0-RC1', currentReleased: '29/12/2026', latest: checked ? '3.0.0-RC2' : '', latestReleased: checked ? '05/01/2027' : '', profile: 'canon', model: 'lbp2900', auto, state: 'idle',
-  message: checked ? 'Đã phát hiện phiên bản mới trên GitHub! Bạn có thể bấm Tải & cài đặt ngay.' : '', notes: checked ? '- Mục thử một của bản xem thử.\n- Mục thử hai của bản xem thử.' : '', busy: false, progress: 0, available: checked,
+  message: checked ? 'Đã có phiên bản mới. Bạn có thể bấm Tải & cài đặt ngay.' : '', notes: checked ? '- Mục thử một của bản xem thử.\n- Mục thử hai của bản xem thử.' : '', busy: false, progress: 0, available: checked,
 });
 
 const LOG = `ESP32 print server diagnostic report
@@ -202,7 +215,7 @@ window.fetch = async (input, init) => {
       }
       return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
     case '/api/printer-info':
-      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC6', ip: '192.168.1.45' });
+      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC8', ip: '192.168.1.45' });
     case '/api/printer-name':
       if (post) {
         named = body.name;
@@ -220,6 +233,31 @@ window.fetch = async (input, init) => {
         return reply({ message: body.action === 'auto' ? (auto ? 'Đã bật tự cập nhật.' : 'Đã tắt tự cập nhật.') : 'Đang kiểm tra…' });
       }
       return reply(update());
+    case '/api/brand':
+      if (post) {
+        const all = new Uint8Array(await (init!.body as Blob).arrayBuffer());
+        const n = new DataView(all.buffer);
+        const [text, pic] = [n.getUint32(0, true), n.getUint32(4, true)];
+        brand.own = JSON.parse(new TextDecoder().decode(all.slice(12, 12 + text)));
+        logo = pic ? new Blob([all.slice(12 + text, 12 + text + pic)], { type: 'image/png' }) : null;
+        brand.logo = !!pic;
+      }
+      return reply(brand);
+    case '/api/brand/activate':
+      if (!/^PA1\./.test(body.code)) return reply({ message: 'Mã không đúng cho mạch này. Kiểm tra lại mã máy và chép đủ mã.' }, 400);
+      brand.active = true;
+      return reply(brand);
+    case '/api/brand/reset':
+      delete brand.own;
+      brand.logo = false;
+      return reply(brand);
+    case '/api/brand/logo.png':
+      return new Response(logo);
+    case '/api/report':
+      if (post) report.mode = body.enabled ? 'on' : 'off';
+      return reply({ ...report, ...(report.mode === 'on' ? { sentAgo: 20 } : {}) });
+    case '/api/errors':
+      return reply({ errors: scene === 'failed' ? PAST : [] });
     case '/api/reboot':
       return reply({ ok: true });
     case '/hp-firmware':

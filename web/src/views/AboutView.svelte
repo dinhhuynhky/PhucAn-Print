@@ -20,10 +20,16 @@
 </p>
 <p class="muted small">
   {L(
-    'Phần lõi in dựa trên các dự án của Vũ Tuyển, Xuan-Son Nguyen, captdriver, foo2zjs và brlaser. Danh sách đầy đủ ở tệp NOTICE.md trong mã nguồn.',
-    'The printing core builds on projects by Vũ Tuyển and Xuan-Son Nguyen, captdriver, foo2zjs and brlaser. The full list is in NOTICE.md in the source.',
+    'Phần lõi in dựa trên các dự án của Vũ Tuyển, Xuan-Son Nguyen, captdriver, foo2zjs và brlaser.',
+    'The printing core builds on projects by Vũ Tuyển and Xuan-Son Nguyen, captdriver, foo2zjs and brlaser.',
   )}
-  <a href="https://github.com/dinhhuynhky/PhucAn-Print">{L('Xem mã nguồn', 'Source code')}</a>
+  <a href="/giay-phep.txt" target="_blank">{L('Tác giả và giấy phép', 'Authors and licenses')}</a>
+</p>
+<p class="muted small">
+  {L(
+    'Bạn có quyền nhận mã nguồn đúng phiên bản đang dùng. Gọi số trên để nhận.',
+    'You have the right to the source code of the version you use. Call the number above to get it.',
+  )}
 </p>
 
 <style>

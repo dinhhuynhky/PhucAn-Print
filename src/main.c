@@ -1,7 +1,14 @@
+#include "activation.h"
+#include "device_report.h"
+#include "shop_brand.h"
 #include "hp_raw_bridge.h"
 #include "network_settings.h"
 #include "cloud_update.h"
+#include "board_name.h"
 #include "canon_panel.h"
+#ifdef CAPT_COUNTER_PROBE
+#include "capt_counter_probe.h"
+#endif
 // ESP32-S3 print server for the Canon PIXMA MG2500 series.
 //
 // LED: solid yellow = ready, no printer / solid green = printer attached /
@@ -35,6 +42,7 @@
 #include "airprint_esp.h"
 #include "airprint.h"
 #include "debug.h"
+#include "error_codes.h"
 #include "local_config.h"
 #include "oled.h"
 #include "pc_share.h"
@@ -72,6 +80,9 @@ static void on_printer(bool connected, const usb_printer_info_t *info)
             airprint_esp_driver_changed();     // another model: announce it
         scan_service_recalibrate();     // maybe powered off and on: calibrate again
         canon_panel_start();            // only does something on a Canon LBP2900/LBP3000
+#ifdef CAPT_COUNTER_PROBE
+        capt_counter_probe_start();
+#endif
     }
     show_idle_state();
 }
@@ -272,11 +283,32 @@ static void ota_confirm_task(void *arg)
     vTaskDelete(NULL);
 }
 
+// A start nobody asked for is the first thing in the list of errors.
+static void record_reset(void)
+{
+    switch (esp_reset_reason()) {
+    case ESP_RST_BROWNOUT:
+        error_log_add("W02", NULL);
+        break;
+    case ESP_RST_PANIC:
+        error_log_add("W03", "panic");
+        break;
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+        error_log_add("W03", "watchdog");
+        break;
+    default:
+        break;
+    }
+}
+
 #ifdef PRINTSERVER_QEMU_SELFTEST
 // app_main is in qemu_selftest.c
 void main_unused(void)
 {
     (void)button_task;
+    (void)record_reset;
     (void)on_printer;
     (void)on_airprint_job;
     (void)ota_confirm_task;
@@ -287,9 +319,10 @@ void app_main(void)
 {
     bool debug = strcmp(MODE, "debug") == 0;
     debug_log_start(64 * 1024); // always capture, including MODE=normal
+    record_reset();
     ESP_ERROR_CHECK(status_led_init());
     status_led_set(LED_WAITING);
-    oled_start(HOSTNAME);
+    oled_start(board_hostname());
     ESP_ERROR_CHECK(usb_printer_start(on_printer, !pc_share_init()));
     pc_share_start();
     xTaskCreate(button_task, "button", 3072, NULL, 5, NULL);
@@ -297,11 +330,14 @@ void app_main(void)
 
     xTaskCreate(ota_confirm_task, "ota_confirm", 3072, NULL, 2, NULL);
     // AirPrint; the printer keeps working locally if WiFi isn't configured
-    if (wifi_start(HOSTNAME) == ESP_OK) {
+    if (wifi_start(board_hostname()) == ESP_OK) {
         setup_dns_start();
-        if (airprint_esp_start(HOSTNAME, on_airprint_job) != ESP_OK)
+        activation_start();
+        shop_brand_start();
+        if (airprint_esp_start(board_hostname(), on_airprint_job) != ESP_OK)
             ESP_LOGE(TAG, "AirPrint failed to start");
         cloud_update_start();
+        device_report_start(wifi_connected);
         if (hp_raw_bridge_start() != ESP_OK)
             ESP_LOGE(TAG, "RAW TCP 9100 bridge failed to start");
         if (debug)

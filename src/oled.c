@@ -160,6 +160,8 @@ static void gather(oled_state_t *st)
     if (wifi_connected()) {
         wifi_get_ip(st->ip, sizeof(st->ip));
         st->rssi = wifi_rssi();
+    } else {
+        st->wifi_code = wifi_error();
     }
     st->started = airprint_get_activity(&st->print) == 0;
     if (!st->started) {

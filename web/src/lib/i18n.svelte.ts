@@ -103,12 +103,12 @@ const DICT = {
     // Papers & Jobs
     papersTitle: 'Khổ giấy in được',
     trayLbl: 'Khay giấy',
-    trayAuto: 'Máy in tự chọn',
-    tray1: 'Khay 1 (khay chính)',
-    tray2: 'Khay 2 (khay lắp thêm ở dưới)',
+    trayAuto: 'Khe trên (nạp tay)',
+    tray1: 'Khay dưới (Cassette 1)',
+    tray2: 'Khay lắp thêm (Cassette 2)',
     trayDefault: 'Theo cài đặt: {name}',
     traySaved: 'Đã lưu khay giấy.',
-    trayHelp: 'Dùng cho lệnh in không chọn khay. Lấy hết giấy ở khe nạp tay thì máy mới kéo giấy từ khay. Chỉ chọn Khay 2 khi máy có lắp khay này.',
+    trayHelp: 'Dùng cho lệnh in không chọn khay. Lấy hết giấy ở khe trên thì máy mới kéo giấy từ khay dưới. Chỉ chọn Cassette 2 khi máy có lắp thêm khay thứ hai ở dưới cùng.',
     jobsTitle: 'Lệnh in',
     filterAll: 'Tất cả',
     jobsEmpty: 'Chưa có lệnh in nào từ khi mạch khởi động.',
@@ -134,13 +134,6 @@ const DICT = {
     btnHead: 'Nút BOOT',
 
     // Reasons
-    rLowInk: 'Mực in sắp hết',
-    rEmptyInk: 'Hộp mực cạn hoặc chưa lắp',
-    rNoPaper: 'Hết giấy: nạp thêm giấy rồi bấm nút giấy trên máy in',
-    rJam: 'Kẹt giấy: kiểm tra khay nạp và cửa sau máy in',
-    rCover: 'Nắp máy in đang mở',
-    rOffline: 'Máy in chưa kết nối qua USB',
-    rOther: 'Mất liên lạc với máy in: tắt bật máy in hoặc cắm lại cáp USB',
 
     // Job states
     jsPending: 'Đang chờ',
@@ -445,12 +438,12 @@ const DICT = {
     // Papers & Jobs
     papersTitle: 'Paper sizes',
     trayLbl: 'Paper tray',
-    trayAuto: 'Printer chooses',
-    tray1: 'Tray 1 (main cassette)',
-    tray2: 'Tray 2 (optional lower cassette)',
+    trayAuto: 'Upper slot (manual feed)',
+    tray1: 'Lower tray (Cassette 1)',
+    tray2: 'Add-on tray (Cassette 2)',
     trayDefault: 'As in settings: {name}',
     traySaved: 'Paper tray saved.',
-    trayHelp: 'For jobs that do not choose a tray. The printer feeds from a tray only when the manual slot is empty. Choose Tray 2 only if it is installed.',
+    trayHelp: 'For jobs that do not choose a tray. The printer feeds from the lower tray only when the upper slot is empty. Choose Cassette 2 only if the second tray is fitted underneath.',
     jobsTitle: 'Print jobs',
     filterAll: 'All',
     jobsEmpty: 'No print jobs since the board started.',
@@ -476,13 +469,6 @@ const DICT = {
     btnHead: 'BOOT button',
 
     // Reasons
-    rLowInk: 'Ink / toner running low',
-    rEmptyInk: 'Cartridge empty or missing',
-    rNoPaper: 'Out of paper: load paper and press resume on the printer',
-    rJam: 'Paper jam: check input tray and rear door',
-    rCover: 'Printer cover is open',
-    rOffline: 'Printer is not connected via USB',
-    rOther: 'Lost the printer: power-cycle it or replug the USB cable',
 
     // Job states
     jsPending: 'Pending',
@@ -737,7 +723,22 @@ export function L(vi: string, en: string): string {
   return i18n.lang === 'en' ? en : vi;
 }
 
-/** 0 = the printer chooses */
+/** 0 = the upper (manual) slot */
 export function trayName(n: number): string {
   return t(n === 1 ? 'tray1' : n === 2 ? 'tray2' : 'trayAuto');
+}
+
+export function ago(seconds: number): string {
+  const s = Math.max(0, seconds);
+  if (s < 60) return t('justNow');
+  if (s < 3600) return t('minsAgo', { n: Math.round(s / 60) });
+  if (s < 86400) return t('hoursAgo', { n: Math.round(s / 3600) });
+  return t('daysAgo', { n: Math.round(s / 86400) });
+}
+
+/** What the running job does: the tray first on printers that have a choice, then the page. */
+export function printingLine(j: { pages: number; page?: number; tray?: number }): string {
+  const page = t('printingPage', { n: j.page ?? j.pages + 1 });
+  if (j.tray === undefined) return page;
+  return `${trayName(j.tray)}, ${page[0].toLowerCase()}${page.slice(1)}`;
 }

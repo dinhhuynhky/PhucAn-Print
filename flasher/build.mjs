@@ -1,7 +1,6 @@
-// node build.mjs            -> ../docs/index.html (GitHub Pages, tải firmware mới nhất từ repo)
 // node build.mjs <file>     -> một file HTML chứa sẵn firmware, dùng không cần mạng
 // node build.mjs <file> --from <thư mục> -> như trên, lấy firmware ở chỗ khác (bản thử chưa phát hành)
-// node build.mjs <file> --no-firmware -> trang tải firmware từ repo, ghi ra <file> (bản xem trước)
+// node build.mjs <file> --no-firmware -> trang tải firmware từ server quản lý (tools/package_release.py dùng cách này)
 import { build } from 'esbuild';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -10,7 +9,7 @@ import { resolve } from 'node:path';
 import { EDITIONS } from './models.js';
 const out = process.argv[2] && resolve(process.argv[2]);
 const from = process.argv.includes('--from') ? resolve(process.argv[process.argv.indexOf('--from') + 1]) : '../firmware';
-if (process.argv[2]?.startsWith('--')) throw new Error('Tham số đầu là tên tệp ra');
+if (!out || process.argv[2].startsWith('--')) throw new Error('Tham số đầu là tên tệp ra');
 process.chdir(new URL('.', import.meta.url).pathname);
 const r = await build({ absWorkingDir: process.cwd(), entryPoints: ['app.js'], bundle: true, minify: true, format: 'iife', write: false, target: 'chrome110' });
 const js = r.outputFiles[0].text.replaceAll('</script', '<\\/script');
@@ -21,7 +20,7 @@ const theme = readFileSync(SRC + 'theme-boot.js', 'utf8').trim();
 const logo = readFileSync(SRC + 'brand/phucan-logo-P.svg', 'utf8').replace('<svg', '<svg role="img" aria-label="Phúc An"');
 let html = readFileSync('index.html', 'utf8').replace('/*DESIGN*/', () => css).replace('/*THEME*/', () => theme).replace('<!--LOGO-->', () => logo).replace('/*APP*/', () => js);
 let fw = '';
-if (out && !process.argv.includes('--no-firmware')) {
+if (!process.argv.includes('--no-firmware')) {
   const all = {};
   for (const [id, e] of Object.entries(EDITIONS)) {
     const dir = `${from}/${e.dir}/`;
@@ -35,5 +34,5 @@ if (out && !process.argv.includes('--no-firmware')) {
   fw = `<script>globalThis.PHUCAN_FIRMWARE=${JSON.stringify(all)}</script>`;
 }
 html = html.replace('<!--FIRMWARE-->', () => fw);
-writeFileSync(out || '../docs/index.html', html);
-console.log(out || 'docs/index.html', Math.round(html.length / 1024), 'KB');
+writeFileSync(out, html);
+console.log(out, Math.round(html.length / 1024), 'KB');

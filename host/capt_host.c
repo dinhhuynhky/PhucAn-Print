@@ -195,7 +195,7 @@ static void tray_empty(int tray, unsigned pap_out, bool jam)
     for (int y = 0; y < 3508; y++) assert(!d->page_line(j, y, NULL));
     int r = d->page_end(j);
     if (jam) {
-        assert(r < 0 && !strcmp(f.reason, "media-jam-error") && !f.paper_pauses);
+        assert(r < 0 && !strcmp(f.reason, "E03") && !f.paper_pauses);
         d->job_abort(j);
         return;
     }
@@ -203,8 +203,36 @@ static void tray_empty(int tray, unsigned pap_out, bool jam)
     assert(f.paper_pauses == 1 && f.paper_resumes == 1 && f.begin_pages == 2 && f.paper_source == (unsigned)tray);
 }
 
+// What the printer raises while a page does not come out, and the code it becomes
+static void fault_codes(void)
+{
+    static const struct { unsigned eng, cnt; const char *code; } CASES[] = {
+        {CAPT_ENG_DOOR_OPEN, 0, "E04"}, {CAPT_ENG_NO_CARTRIDGE, 0, "E05"}, {CAPT_ENG_SERVICE_CALL, 0, "E11"},
+        {CAPT_ENG_ILLEGAL_CONN, 0, "E12"}, {0, CAPT_CNT_ENGINE_COMM_ERROR, "E13"}, {0, CAPT_CNT_UNDERRUN, "E14"},
+        {CAPT_ENG_CLEANING, 0, "E15"},
+    };
+    const printer_driver_t *d = &canon_lbp2900_driver;
+    for (unsigned i = 0; i <= sizeof(CASES) / sizeof(CASES[0]); i++) {
+        bool gone = i == sizeof(CASES) / sizeof(CASES[0]);
+        fake_t f = {.strict_session = 1, .paper_out_page = 1, .pap_out = 0x80};
+        if (gone) f.gone = 20;
+        else f.eng = CASES[i].eng, f.cnt = CASES[i].cnt;
+        printer_io_t link = io(&f);
+        void *j = d->job_begin(d, &link, 300, 0);
+        int r = d->page_begin(j, 2480, 3508, 1);
+        for (int y = 0; !r && y < 3508; y++) r = d->page_line(j, y, NULL);
+        if (!r) r = d->page_end(j);
+        assert(r < 0 && f.detail[0]);
+        if (gone) assert(!f.reason);    // the cable: only the USB layer can tell
+        else assert(f.reason && !strcmp(f.reason, CASES[i].code) && strstr(f.detail, "Eng="));
+        d->job_abort(j);
+    }
+    puts("CAPT faults: E04, E05, E11 to E15 from the printer's flags, none made up for a lost cable");
+}
+
 int main(void)
 {
+    fault_codes();
     tray_empty(0, 0x40, false);     // the manual slot is empty, the cassette is not
     tray_empty(1, 0x80, false);     // the other way round
     tray_empty(2, 0xc0, false);

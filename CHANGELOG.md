@@ -6,6 +6,25 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC9 — 31/12/2026
+
+- Mạch lấy bản cập nhật có chữ ký từ server Phúc An. Phúc An chọn được mạch nào nhận bản thử.
+- Nhận diện riêng: có mã kích hoạt thì đổi được logo, tên, địa chỉ trên trang in thử.
+- Gửi số liệu (phiên bản, số trang) cho Phúc An, chỉ khi bạn cho phép.
+- Mỗi mạch có tên mạng riêng, ví dụ phucan-print-3fa2.local. Tên máy in và Wi-Fi đã đặt giữ nguyên.
+- Mới thử giả lập, chưa thử trên máy thật.
+
+## 3.0.0-RC8 — 31/12/2026
+
+- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.
+- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.
+- Mới thử giả lập, chưa in trên máy thật.
+
+## 3.0.0-RC7 — 31/12/2026
+
+- Chỉ có ở bản Canon LBP. LBP2900, LBP3300: lúc máy rảnh, mạch thử hỏi số trang máy in tự lưu, ghi vào /diagnostics.txt để kỹ thuật xem.
+- Mới thử giả lập, chưa thử trên máy thật.
+
 ## 3.0.0-RC6 — 31/12/2026
 
 - Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.
