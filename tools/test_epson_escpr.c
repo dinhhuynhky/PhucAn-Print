@@ -123,6 +123,10 @@ static const char *match(const char *id)
 static void matching(void)
 {
 #define IS(ID, DRIVER) assert(!strcmp(match(ID), DRIVER))
+    // a real L3250: its USB ids, or its Device ID alone
+    assert(!strcmp(printer_driver_match(0x04b8, 0x118a, "")->id, "epson-l3250"));
+    IS("MFG:EPSON;CMD:ESCPL2,BDC,D4,D4PX,ESCPR1,END4,GENEP;MDL:L3250 Series;CLS:PRINTER;DES:EPSON L3250 Series;"
+       "CID:EpsonRGB;FID:FXN,DPN,WFA,ETN,AFN,DAN,WRA;RID:50;DDS:022500;ELG:1163;", "epson-l3250");
     IS("MFG:EPSON;CMD:ESCPL2,BDC,D4,D4PX,ESCPR1,END4,GENEP,PWGRaster;MDL:L3250 Series;CLS:PRINTER;", "epson-l3250");
     IS("MFG:EPSON;CMD:ESCPL2,BDC,D4,D4PX,ESCPR7,END4,GENEP;MDL:L3250 Series;", "epson-l3250");
     IS("MFG:EPSON;MDL:L3250 Series;", "epson-l3250");

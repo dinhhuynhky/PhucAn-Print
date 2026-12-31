@@ -330,15 +330,16 @@ static int end(void *ctx)
     return r;
 }
 
-#define DRIVER(ID, NAME, MDL)                                                                                          \
+#define DRIVER(ID, NAME, MDL, ...)                                                                                          \
     {                                                                                                                  \
         .id = ID, .make_model = NAME, .usb_mfg = "EPSON", .usb_mdl = MDL, .color = true,                               \
         .resolutions = {300, OUT_DPI}, .nresolutions = 2, .papers = papers, .npapers = NPAPERS,                        \
         .margin_left = 300, .margin_right = 300, .margin_top = 300, .margin_bottom = 300,                              \
         .job_begin = begin, .page_begin = page_begin, .page_line = line, .page_end = page_end,                         \
-        .job_end = end, .test_page = test_sheet_print                                                                  \
+        .job_end = end, .test_page = test_sheet_print, __VA_ARGS__                                                     \
     }
 
-const printer_driver_t epson_l3250_driver = DRIVER("epson-l3250", "Epson L3250 Series", "L3250");
+const printer_driver_t epson_l3250_driver = DRIVER("epson-l3250", "Epson L3250 Series", "L3250",
+                                                   .usb_vid = 0x04b8, .usb_pid = 0x118a);
 // Any other printer whose Device ID lists ESCPR or ESCPR1 (printers.c).
-const printer_driver_t epson_escpr_driver = DRIVER("epson-escpr", "Epson ESC/P-R Inkjet", "ESC/P-R");
+const printer_driver_t epson_escpr_driver = DRIVER("epson-escpr", "Epson ESC/P-R Inkjet", "ESC/P-R", .usb_vid = 0);
