@@ -151,6 +151,7 @@ static inline bool FLAG(const struct capt_status_s *status, enum capt_flags flag
 #define CAPT_ENG_JAM            0x0100
 #define CAPT_ENG_NO_CARTRIDGE   0x2000
 #define CAPT_ENG_DOOR_OPEN      0x4000
+#define CAPT_ENG_FAULTS         (CAPT_ENG_SERVICE_CALL | CAPT_ENG_ILLEGAL_CONN | CAPT_ENG_JAM | CAPT_ENG_NO_CARTRIDGE | CAPT_ENG_DOOR_OPEN)
 
 /* ---------------------------------------------------------------------------
  * BufLevel macros

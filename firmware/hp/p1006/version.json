@@ -2,10 +2,10 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "3.0.0-RC5",
+  "version": "3.0.0-RC6",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2352528,
-  "sha256": "679a8d44db8d8dd95653969141986362804c0a6264ff8e7f920eb245db759a1c",
-  "notes": "- Sửa logo Phúc An bị bể trên trang in thử.\n- Canon LBP (CAPT): bản in thường không còn mất màu xám nhạt, các mức xám 50 đến 70% tách nhau rõ.\n- Trang in thử của RC4 đã in đủ trang trên LBP2900 thật. Hai phần sửa ở bản này mới thử giả lập."
+  "size": 2355744,
+  "sha256": "80630b2b06fcc8794de6ab3dce0ab2e19fa54589472e3112b44ba3afc4c61e42",
+  "notes": "- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.\n- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.\n- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.\n- Mới thử giả lập, chưa in trên LBP3300 thật."
 }

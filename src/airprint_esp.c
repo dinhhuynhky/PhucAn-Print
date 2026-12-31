@@ -433,6 +433,62 @@ static bool printer_name_http(airprint_http_t *h, const char *method, const char
     return true;
 }
 
+static void load_default_tray(void)
+{
+    uint8_t tray = 0;
+    nvs_handle_t h;
+    if (nvs_open("printer_cfg", NVS_READONLY, &h) != ESP_OK)
+        return;
+    if (nvs_get_u8(h, "tray", &tray) == ESP_OK)
+        airprint_set_default_tray(tray);
+    nvs_close(h);
+}
+
+static void reply_tray_json(airprint_http_t *h, const char *status, const char *message)
+{
+    char out[160];
+    int n = snprintf(out, sizeof(out), "{\"tray\":%d,\"message\":\"%s\"}", airprint_default_tray(print_job_driver()), message);
+    airprint_http_send_ex(h, status, "application/json", "Cache-Control: no-store\r\n", out, (size_t)n);
+}
+
+// POST /api/paper-tray {"tray":0..n}: the cassette of jobs that do not name one
+static bool paper_tray_http(airprint_http_t *h, const char *method, const char *path)
+{
+    if (strcmp(path, "/api/paper-tray") != 0)
+        return false;
+    if (strcmp(method, "POST") != 0) {
+        reply_tray_json(h, "405 Method Not Allowed", "Chỉ hỗ trợ POST.");
+        return true;
+    }
+    char body[64];
+    int n = airprint_http_read_body(h, body, sizeof(body) - 1);
+    cJSON *j = n > 0 && (size_t)n < sizeof(body) - 1 ? cJSON_ParseWithLength(body, (size_t)n) : NULL;
+    const cJSON *item = j ? cJSON_GetObjectItemCaseSensitive(j, "tray") : NULL;
+    int tray = cJSON_IsNumber(item) ? item->valueint : -1;
+    cJSON_Delete(j);
+    if (tray < 0 || tray > print_job_driver()->ntrays) {
+        reply_tray_json(h, "400 Bad Request", "Máy in này không có khay đó.");
+        return true;
+    }
+    nvs_handle_t nvs;
+    esp_err_t err = nvs_open("printer_cfg", NVS_READWRITE, &nvs);
+    if (err == ESP_OK) {
+        err = nvs_set_u8(nvs, "tray", (uint8_t)tray);
+        if (err == ESP_OK)
+            err = nvs_commit(nvs);
+        nvs_close(nvs);
+    }
+    if (err != ESP_OK) {
+        reply_tray_json(h, "500 Internal Server Error", "Không lưu được khay giấy vào bộ nhớ.");
+        return true;
+    }
+    airprint_set_default_tray(tray);
+    events_poke();
+    ESP_LOGI(TAG, "default paper tray: %d", tray);
+    reply_tray_json(h, "200 OK", "Đã lưu khay giấy.");
+    return true;
+}
+
 // What the web UI's test page says about the printer.
 static bool printer_info_http(airprint_http_t *h, const char *method, const char *path)
 {
@@ -499,7 +555,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
 
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
-    return printer_name_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
+    return printer_name_http(h, method, path) || paper_tray_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
            shop_brand_http(h, method, path) || device_report_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);
@@ -802,6 +858,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
         .identify = identify,
     };
     load_printer_name();
+    load_default_tray();
     alloc_shared_buf();
     s_scan_cfg = (scan_config_t){
         .available = scan_available,

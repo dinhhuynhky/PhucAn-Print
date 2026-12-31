@@ -8,12 +8,15 @@ typedef struct {
     unsigned delivery_wait;
     unsigned paper_out_page, paper_out_phase, paper_refill_polls, paper_pauses, paper_resumes;
     unsigned paper_out_confirmation_delay;
+    unsigned pap_out;   // sources that still have paper while the page's own is empty
+    unsigned jam;
     unsigned strict_session, reserved, job_id, next_job_id, session_end, drain_seen, cleanup_step, released_jobs, refuse_release;
     unsigned aborts, restart_needed, reject_release_once, stall_drain;
     unsigned reservation_rejected, discard_before_abort;
     bool canceled;
+    const char *reason;
     unsigned input_scale;
-    unsigned row, height, left, top, crop_width, force_full, paper_code, paper_width, paper_height;
+    unsigned row, height, left, top, crop_width, force_full, paper_code, paper_source, paper_width, paper_height;
 } fake_t;
 static unsigned le(const uint8_t *p) { return p[0] | (unsigned)p[1] << 8; }
 static void put(uint8_t *p, unsigned v) { p[0]=v; p[1]=v>>8; }
@@ -31,11 +34,13 @@ static int write_device(void *ctx, const uint8_t *data, size_t n)
         assert(le(p)==CAPT_IC_BEGIN_PAGE && le(p+2)==44);
         f->last_page_width=le(p+4+26); // line size in bytes
         assert(f->last_page_width>0 && f->last_page_width<=610);
-        f->paper_code=p[4+4];f->paper_width=le(p+4+30);f->paper_height=le(p+4+32);
+        f->paper_code=p[4+4];f->paper_source=p[4+6];f->paper_width=le(p+4+30);f->paper_height=le(p+4+32);
         f->left=le(p+4+22); f->top=le(p+4+24); f->height=le(p+4+28);
         if (!f->crop_width) f->crop_width = f->paper_width==3496 ? (14800-950)*600/2540 :
             f->paper_width==2480 ? (10500-950)*600/2540 : f->last_page_width==592 ? 4736 : 4875;
+#ifndef CAPT_SIM_NO_RASTER_CHECK
         assert(f->last_page_width==(f->crop_width+7)/8);
+#endif
         f->row=0;
         f->pages++; f->begin_pages++; return 0;
     }
@@ -138,11 +143,14 @@ static int write_device(void *ctx, const uint8_t *data, size_t n)
                     f->paper_out_confirmation_delay--;
                 else
                     s[CAPT_XSTAT_CNT]=CAPT_CNT_PRINT_REJECTED;
+                s[CAPT_XSTAT_PAP]=f->pap_out;
+                if (f->jam) s[CAPT_XSTAT_ENG_HI]=CAPT_ENG_JAM>>8;
                 put(s+20,f->printed-1);
             }
         } else if (f->paper_out_phase==2 && f->offline) {
             if (f->paper_refill_polls) f->paper_refill_polls--;
-            if (!f->paper_refill_polls) s[1] |= CAPT_FL_NEED_INPUT_STATUS >> 8;
+            if (!f->paper_refill_polls || f->pap_out) s[1] |= CAPT_FL_NEED_INPUT_STATUS >> 8;
+            if (payload>=40) s[CAPT_XSTAT_PAP]=f->paper_refill_polls ? f->pap_out : 0xe0;
         }
     }
     if (cmd==CAPT_GET_EXTENDED_STATUS && f->strict_session && f->session_end && f->delivery_wait) {
@@ -170,6 +178,7 @@ static void paper_out(void *ctx, bool waiting)
     if (waiting) f->paper_pauses++;
     else if (f->paper_pauses > f->paper_resumes) f->paper_resumes++;
 }
+static void fault(void *ctx, const char *reason) { ((fake_t *)ctx)->reason=reason; }
 static bool canceled(void *ctx) { return ((fake_t *)ctx)->canceled; }
 static void restart_required(void *ctx, bool required) { ((fake_t *)ctx)->restart_needed=required; }
-static printer_io_t io(fake_t *f) { return (printer_io_t){.ctx=f,.write=write_device,.read=read_device,.flush=flush_device,.paper_out=paper_out,.canceled=canceled,.restart_required=restart_required}; }
+static printer_io_t io(fake_t *f) { return (printer_io_t){.ctx=f,.write=write_device,.read=read_device,.flush=flush_device,.paper_out=paper_out,.canceled=canceled,.restart_required=restart_required,.fault=fault}; }

@@ -7,7 +7,7 @@
   import { PAPERS } from '../lib/layout';
   import { printTestPage } from '../lib/actions';
   import { toast } from '../lib/ui.svelte';
-  import { L, t } from '../lib/i18n.svelte';
+  import { L, t, trayName } from '../lib/i18n.svelte';
 
   const p = $derived(device.printer);
   const papers = $derived(p?.papers ? caps.papers.map((id) => PAPERS[id].name) : []);
@@ -34,6 +34,22 @@
       toast(t('renameFail', { err: (e as Error).message }), 'error');
     } finally {
       saving = false;
+    }
+  }
+  async function saveTray(e: Event) {
+    const select = e.currentTarget as HTMLSelectElement;
+    try {
+      const r = await fetch('/api/paper-tray', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tray: Number(select.value) }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.message || `HTTP ${r.status}`);
+      toast(t('traySaved'), 'ok');
+    } catch (err) {
+      select.value = String(p?.tray ?? 0);
+      toast(t('failedMsg', { err: (err as Error).message }), 'error');
     }
   }
   async function testPage() {
@@ -71,6 +87,16 @@
       <button class="btn" type="button" disabled={saving || !device.online} onclick={() => save('')}>{t('renameDefault')}</button>
     </div>
   </form>
+
+  {#if caps.trays}
+    <div class="field">
+      <label class="label" for="ptray">{t('trayLbl')}</label>
+      <select id="ptray" class="input" value={p?.tray ?? 0} onchange={saveTray} disabled={!device.online}>
+        {#each Array.from({ length: caps.trays + 1 }, (_, i) => i) as n (n)}<option value={n}>{trayName(n)}</option>{/each}
+      </select>
+      <p class="muted small">{t('trayHelp')}</p>
+    </div>
+  {/if}
 
   <section class="row wrap">
     <button class="btn" onclick={testPage} disabled={!caps.connected || testing}>{t('btnTestPage')}</button>

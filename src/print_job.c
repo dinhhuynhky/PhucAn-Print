@@ -139,6 +139,20 @@ static int test_sync(void *ctx, const char *what)
     return print_job_sync(what);
 }
 
+static void test_paper_out(void *ctx, bool waiting)
+{
+    (void)ctx;
+    airprint_set_paper_out(waiting);
+}
+
+static const char *s_test_fault;
+
+static void test_fault(void *ctx, const char *reason)
+{
+    (void)ctx;
+    s_test_fault = reason;
+}
+
 static void test_restart_required(void *ctx, bool required)
 {
     (void)ctx;
@@ -246,7 +260,9 @@ esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats)
     ESP_LOGI(TAG, "%s: %s test page at %d dpi, free heap %lu", dry_run ? "dry run" : "printing", d->id, dpi,
              (unsigned long)esp_get_free_heap_size());
     test_out_t out = {.dry_run = dry_run};
-    printer_io_t io = {.write = test_write, .read = dry_run ? NULL : test_read, .flush = dry_run ? NULL : test_flush, .sync = dry_run ? NULL : test_sync, .progress = test_progress, .restart_required = dry_run ? NULL : test_restart_required, .ctx = &out};
+    printer_io_t io = {.write = test_write, .read = dry_run ? NULL : test_read, .flush = dry_run ? NULL : test_flush, .sync = dry_run ? NULL : test_sync, .progress = test_progress, .restart_required = dry_run ? NULL : test_restart_required,
+                       .paper_out = dry_run ? NULL : test_paper_out, .fault = test_fault, .ctx = &out,
+                       .tray = printer_driver_tray(d, airprint_default_tray(d), 0)};
     char serial[48], pages[40], paper[24], date[24] = "", ip[16];
     print_job_serial(serial, sizeof(serial));
     snprintf(pages, sizeof(pages), "%lu (mạch đếm)", (unsigned long)print_job_pages());
@@ -262,7 +278,15 @@ esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats)
         .pages = pages, .date = date[0] ? date : "Chưa có giờ mạng", .paper = paper,
         .address = ip[0] ? ip : "Chưa vào Wi-Fi", .firmware = esp_app_get_description()->version, .sheet = shop_brand_sheet(),
     };
+    s_test_fault = NULL;
+    if (!dry_run)
+        airprint_set_fault(NULL);
     err = d->test_page(d, &io, dpi, &info) == 0 ? ESP_OK : ESP_FAIL;
+    if (!dry_run) {
+        airprint_set_paper_out(false);
+        if (err != ESP_OK)
+            airprint_set_fault(s_test_fault ? s_test_fault : "other-error");
+    }
     if (!dry_run && err == ESP_OK)
         print_job_add_pages(1);
     if (!dry_run)

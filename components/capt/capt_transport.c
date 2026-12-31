@@ -29,6 +29,11 @@ void capt_paper_out(bool waiting)
     if (current && current->io.paper_out)
         current->io.paper_out(current->io.ctx, waiting);
 }
+void capt_fault(const char *reason)
+{
+    if (current && current->io.fault)
+        current->io.fault(current->io.ctx, reason);
+}
 void capt_restart_required(bool required)
 {
     if (current->io.restart_required)

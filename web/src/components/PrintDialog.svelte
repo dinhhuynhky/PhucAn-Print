@@ -9,7 +9,8 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Modal from './Modal.svelte';
   import { caps } from '../lib/caps.svelte';
-  import { device } from '../lib/device.svelte';
+  import { device, refresh } from '../lib/device.svelte';
+  import { ERROR_CODES } from '../lib/printer-status';
   import { fileSource, type StoredFile } from '../lib/files.svelte';
   import {
     defaultPaper,
@@ -37,7 +38,7 @@
   import { whiteCanvas, type Source } from '../lib/source';
   import { loadPrintDefaults, savePrintDefaults } from '../lib/print-defaults';
   import { toast } from '../lib/ui.svelte';
-  import { i18n, t } from '../lib/i18n.svelte';
+  import { i18n, t, trayName } from '../lib/i18n.svelte';
 
   let { file, onclose }: { file: StoredFile; onclose: () => void } = $props();
 
@@ -62,6 +63,7 @@
 
   const p = $derived(device.printer);
   const isCanon = $derived(caps.capt);
+  let tray = $state(0);
   let dpi = $state<300 | 600>(!device.printer || /LBP\d{4}|TSPL|ZPL|EPL2|CPCL|EZPL|Brother QL|ESC\/POS|ESC\/P|PCL3/i.test(device.printer.model) || saved.dpi === 300 ? 300 : 600);
   let sheetIdx = $state(0);
   let previewEl: HTMLDivElement;
@@ -254,6 +256,7 @@
                 }
               },
               signal,
+              tray,
             );
             break;
           } catch (e) {
@@ -282,7 +285,9 @@
       if ((e as Error).name === 'AbortError') {
         toast('Đã hủy lệnh in');
       } else {
-        toast(`In thất bại: ${(e as Error).message}`, 'error', [], 9000);
+        await refresh(); // the board says why, with the code the shop asks for
+        const code = ERROR_CODES[device.printer?.fault ?? ''];
+        toast(`In thất bại${code ? ` (mã ${code})` : ''}: ${(e as Error).message}`, 'error', [], 9000);
       }
       phase = 'setup';
     } finally {
@@ -441,6 +446,16 @@
             <p class="paper-note small">{PAPERS[paper].note}</p>
           {/if}
         </div>
+
+        {#if caps.trays}
+          <label class="field">
+            <span class="label">{t('trayLbl')}</span>
+            <select class="input" bind:value={tray}>
+              <option value={0}>{t('trayDefault', { name: trayName(p?.tray ?? 0) })}</option>
+              {#each Array.from({ length: caps.trays }, (_, i) => i + 1) as n (n)}<option value={n}>{trayName(n)}</option>{/each}
+            </select>
+          </label>
+        {/if}
 
         <details class="more">
           <summary>{t('moreOpts')}</summary>
