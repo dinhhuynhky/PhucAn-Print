@@ -37,3 +37,32 @@ static inline unsigned mono_pack(uint8_t *out, int width, const uint8_t *src,
     }
     return ink;
 }
+
+// 300 dpi input on a 600 dpi engine, one row for both output rows: the same
+// dither with 2 x 2 dot cells, y counted in source rows. (mono_pack for only
+// every second output row would use half the thresholds: greys up to 28 % come
+// out white and 50 to 70 % all alike.)
+static inline unsigned mono_pack_double(uint8_t *out, int width, const uint8_t *src,
+                                        int source_width, int bpp, int left, int y)
+{
+    if (!out || !src || width <= 0 || source_width <= 0)
+        return 0;
+    static const uint8_t matrix[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
+    const uint8_t *threshold=matrix[y&3];
+    int available=source_width*2-left;
+    if(width>available)width=available;
+    unsigned ink=0;
+    for(int x=0;x<width;x+=8) {
+        unsigned bits=0;
+        int count=width-x<8?width-x:8;
+        for(int k=0;k<count;k++) {
+            int s=(x+k+left)>>1;
+            const uint8_t *p=src+s*bpp;
+            unsigned gray=bpp==1?p[0]:(77u*p[0]+150u*p[1]+29u*p[2])>>8;
+            unsigned black=gray<(unsigned)threshold[s&3]*16+8;
+            bits|=black<<(7-k);ink+=black;
+        }
+        out[x>>3]=(uint8_t)bits;
+    }
+    return ink;
+}

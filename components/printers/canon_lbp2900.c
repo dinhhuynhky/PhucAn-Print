@@ -465,7 +465,7 @@ static int append_row(job_t *j, const uint8_t *px, int output_y, bool reusable)
 {
     uint8_t *out = j->raw + j->rows_in_band * j->dims.line_size;
     if (px) {
-        int dither_y = j->scale == 2 ? (output_y & ~1) : output_y;
+        int dither_y = output_y / j->scale;
         unsigned phase = (unsigned)dither_y & 3u;
         uint8_t *cache = j->row_cache + phase * j->dims.line_size;
         if (reusable && (j->row_cache_valid & (1u << phase))) {
@@ -473,8 +473,10 @@ static int append_row(job_t *j, const uint8_t *px, int output_y, bool reusable)
         } else {
             int max = (j->driver->papers[j->paper].width
                        - j->driver->margin_left - j->driver->margin_right) * 600 / 2540;
-            mono_pack(out, max, px, j->width, j->bpp, j->left,
-                      j->scale == 2, dither_y);
+            if (j->scale == 2)
+                mono_pack_double(out, max, px, j->width, j->bpp, j->left, dither_y);
+            else
+                mono_pack(out, max, px, j->width, j->bpp, j->left, 0, dither_y);
             memcpy(cache, out, j->dims.line_size);
             j->row_cache_valid |= (1u << phase);
         }

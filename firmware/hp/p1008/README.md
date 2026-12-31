@@ -1,12 +1,10 @@
-# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC4
+# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC5
 
 **Ngày phát hành** 31/12/2026 · **Profile** `hp_p1008` · **Model** `p1008`
 
-- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.
-- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.
-- Mạch bắt đầu đếm số trang đã in.
-- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.
-- Mới thử giả lập, chưa in trên máy thật.
+- Sửa logo Phúc An bị bể trên trang in thử.
+- Canon LBP (CAPT): bản in thường không còn mất màu xám nhạt, các mức xám 50 đến 70% tách nhau rõ.
+- Trang in thử của RC4 đã in đủ trang trên LBP2900 thật. Hai phần sửa ở bản này mới thử giả lập.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 

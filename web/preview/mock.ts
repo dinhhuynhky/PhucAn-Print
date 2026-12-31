@@ -199,7 +199,7 @@ window.fetch = async (input, init) => {
       }
       return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
     case '/api/printer-info':
-      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC4', ip: '192.168.1.45' });
+      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC5', ip: '192.168.1.45' });
     case '/api/printer-name':
       if (post) {
         named = body.name;
