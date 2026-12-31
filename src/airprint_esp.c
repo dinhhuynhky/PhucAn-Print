@@ -12,6 +12,7 @@
 #include "airprint.h"
 #include "cJSON.h"
 #include "canon_bjl.h"
+#include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_mac.h"
@@ -158,6 +159,11 @@ static int job_sync(void *ctx, const char *what)
     return print_job_sync(what);
 }
 
+static void job_pages(void *ctx, int pages)
+{
+    print_job_add_pages(pages);
+}
+
 static void job_close(void *ctx, bool link_ok)
 {
     usb_printer_job_end(link_ok); // sends the job's last bytes while the cancel timer is active
@@ -273,8 +279,38 @@ static void set_printer_name_buf(const char *name)
     s_cfg.name = s_printer_name[next];
 }
 
+const char *airprint_esp_name(void)
+{
+    return s_cfg.name && s_cfg.name[0] ? s_cfg.name : PRINTER_NAME;
+}
+
+// The default name used to be the edition's (PRINTER_NAME_BEFORE). Phones and
+// computers know a printer by its name, so a board that was already on the
+// Wi-Fi under the old default keeps it. Looked at once per board.
+static void keep_old_default_name(void)
+{
+    nvs_handle_t h, wifi;
+    if (nvs_open("printer_cfg", NVS_READWRITE, &h) != ESP_OK)
+        return;
+    uint8_t seen = 0;
+    size_t name = 0, ssid = 0;
+    if (nvs_get_u8(h, "name_seen", &seen) != ESP_OK) {
+        if (nvs_open("lbp2900", NVS_READONLY, &wifi) == ESP_OK) {   // wifi.c's settings
+            if (nvs_get_str(wifi, "ssid", NULL, &ssid) != ESP_OK)
+                ssid = 0;
+            nvs_close(wifi);
+        }
+        if (ssid > 1 && nvs_get_str(h, "name", NULL, &name) == ESP_ERR_NVS_NOT_FOUND)
+            nvs_set_str(h, "name", PRINTER_NAME_BEFORE);
+        nvs_set_u8(h, "name_seen", 1);
+        nvs_commit(h);
+    }
+    nvs_close(h);
+}
+
 static void load_printer_name(void)
 {
+    keep_old_default_name();
     char saved[64] = "";
     nvs_handle_t h;
     if (nvs_open("printer_cfg", NVS_READONLY, &h) == ESP_OK) {
@@ -395,6 +431,29 @@ static bool printer_name_http(airprint_http_t *h, const char *method, const char
     return true;
 }
 
+// What the web UI's test page says about the printer.
+static bool printer_info_http(airprint_http_t *h, const char *method, const char *path)
+{
+    if (strcmp(path, "/api/printer-info") != 0 || strcmp(method, "GET") != 0)
+        return false;
+    char serial[48], ip[16];
+    print_job_serial(serial, sizeof(serial));
+    wifi_get_ip(ip, sizeof(ip));
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddStringToObject(j, "serial", serial);
+    cJSON_AddNumberToObject(j, "pages", print_job_pages());
+    cJSON_AddStringToObject(j, "firmware", esp_app_get_description()->version);
+    cJSON_AddStringToObject(j, "ip", ip);
+    char *s = cJSON_PrintUnformatted(j);
+    if (s)
+        airprint_http_send_ex(h, "200 OK", "application/json", "Cache-Control: no-store\r\n", s, strlen(s));
+    else
+        airprint_http_send(h, "500 Internal Server Error", "text/plain", "No memory", 9);
+    free(s);
+    cJSON_Delete(j);
+    return true;
+}
+
 static void reboot_task(void *arg)
 {
     (void)arg;
@@ -438,7 +497,7 @@ static bool reboot_http(airprint_http_t *h, const char *method, const char *path
 
 static bool web_http(airprint_http_t *h, const char *method, const char *path)
 {
-    return printer_name_http(h, method, path) || reboot_http(h, method, path) ||
+    return printer_name_http(h, method, path) || printer_info_http(h, method, path) || reboot_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) ||
            webui_http(h, method, path);
 }
@@ -733,6 +792,7 @@ esp_err_t airprint_esp_start(const char *hostname, void (*on_job_state)(bool pri
         .job_read = job_read,
         .job_flush = job_flush,
         .job_sync = job_sync,
+        .job_pages = job_pages,
         .job_close = job_close,
         .job_cancel = job_cancel,
         .job_state = job_state,

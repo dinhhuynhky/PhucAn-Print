@@ -1,8 +1,14 @@
 #include "print_job.h"
 #include "airprint.h"
+#include "airprint_esp.h"
+#include "esp_app_desc.h"
+#include "nvs.h"
+#include "wifi.h"
 
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
+#include <time.h>
 
 #include "canon_bjl.h"
 #include "esp_log.h"
@@ -145,6 +151,55 @@ static void test_progress(void *ctx, int line, int lines)
         ESP_LOGI(TAG, "line %d/%d, %lu bytes", line, lines, (unsigned long)((test_out_t *)ctx)->bytes);
 }
 
+// ---------------------------------------------------------------------------
+// page counter
+
+static uint32_t s_pages;
+static bool s_pages_read;
+
+uint32_t print_job_pages(void)
+{
+    nvs_handle_t h;
+    if (!s_pages_read && nvs_open("printer_cfg", NVS_READONLY, &h) == ESP_OK) {
+        nvs_get_u32(h, "pages", &s_pages);
+        nvs_close(h);
+        s_pages_read = true;
+    }
+    return s_pages;
+}
+
+// One job at a time has the printer, so nothing else adds at the same moment.
+void print_job_add_pages(int pages)
+{
+    uint32_t total = print_job_pages() + (uint32_t)pages;
+    nvs_handle_t h;
+    if (nvs_open("printer_cfg", NVS_READWRITE, &h) != ESP_OK)
+        return;
+    if (nvs_set_u32(h, "pages", total) == ESP_OK && nvs_commit(h) == ESP_OK) {
+        s_pages = total;
+        s_pages_read = true;
+    }
+    nvs_close(h);
+}
+
+void print_job_serial(char *out, size_t n)
+{
+    usb_printer_info_t info;
+    out[0] = 0;
+    if (!usb_printer_get_info(&info))
+        return;
+    snprintf(out, n, "%s", info.serial);
+    static const char *const KEYS[] = {"SN:", "SERN:", "SERIALNUMBER:"};
+    for (size_t k = 0; !out[0] && k < sizeof(KEYS) / sizeof(KEYS[0]); k++)
+        for (const char *p = info.device_id; *p; p++) {
+            if ((p != info.device_id && p[-1] != ';') || strncasecmp(p, KEYS[k], strlen(KEYS[k])) != 0)
+                continue;
+            p += strlen(KEYS[k]);
+            snprintf(out, n, "%.*s", (int)strcspn(p, ";"), p);
+            break;
+        }
+}
+
 // "MDL:MG2500 series;" from the IEEE 1284 ID, else the USB product string
 static void printer_label(char *out, size_t n)
 {
@@ -191,7 +246,24 @@ esp_err_t print_job_test_page(bool dry_run, int dpi, print_stats_t *stats)
              (unsigned long)esp_get_free_heap_size());
     test_out_t out = {.dry_run = dry_run};
     printer_io_t io = {.write = test_write, .read = dry_run ? NULL : test_read, .flush = dry_run ? NULL : test_flush, .sync = dry_run ? NULL : test_sync, .progress = test_progress, .restart_required = dry_run ? NULL : test_restart_required, .ctx = &out};
-    err = d->test_page(d, &io, dpi, label) == 0 ? ESP_OK : ESP_FAIL;
+    char serial[48], pages[40], paper[24], date[24] = "", ip[16];
+    print_job_serial(serial, sizeof(serial));
+    snprintf(pages, sizeof(pages), "%lu (mạch đếm)", (unsigned long)print_job_pages());
+    snprintf(paper, sizeof(paper), "A4, %d dpi", dpi);
+    time_t now = time(NULL) + 7 * 3600;     // Vietnam
+    struct tm tm;
+    if (gmtime_r(&now, &tm) && tm.tm_year >= 2025 - 1900)   // else the clock was never set
+        strftime(date, sizeof(date), "%H:%M %d/%m/%Y", &tm);
+    wifi_get_ip(ip, sizeof(ip));
+    const printer_test_info_t info = {
+        .label = label, .name = airprint_esp_name(), .model = d->make_model,
+        .serial = serial[0] ? serial : "Máy in không báo",
+        .pages = pages, .date = date[0] ? date : "Chưa có giờ mạng", .paper = paper,
+        .address = ip[0] ? ip : "Chưa vào Wi-Fi", .firmware = esp_app_get_description()->version,
+    };
+    err = d->test_page(d, &io, dpi, &info) == 0 ? ESP_OK : ESP_FAIL;
+    if (!dry_run && err == ESP_OK)
+        print_job_add_pages(1);
     if (!dry_run)
         usb_printer_job_end(err == ESP_OK);
     stats->bytes = out.bytes;

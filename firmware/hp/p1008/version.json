@@ -2,10 +2,10 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "3.0.0-RC3",
-  "released": "29/12/2026",
+  "version": "3.0.0-RC4",
+  "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2221836,
-  "sha256": "3f15a30aca1603f8ea96c56ebf46789c5d967442c4ced567a5595eae9a23215c",
-  "notes": "- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.\n- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.\n- Web hiện \"Máy tính đang dùng máy in\" thay cho lỗi E01 lúc nhường.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2335248,
+  "sha256": "925235be27cac8d8eb0c342561e84be40988693a4bcfa08d49e7b4b4e07a82f3",
+  "notes": "- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.\n- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.\n- Mạch bắt đầu đếm số trang đã in.\n- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.\n- Mới thử giả lập, chưa in trên máy thật."
 }

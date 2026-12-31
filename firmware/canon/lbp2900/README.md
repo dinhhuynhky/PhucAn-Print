@@ -1,10 +1,11 @@
-# Canon LBP CAPT ESP 32 — 3.0.0-RC3
+# Canon LBP CAPT ESP 32 — 3.0.0-RC4
 
-**Ngày phát hành** 29/12/2026 · **Profile** `canon` · **Model** `lbp2900`
+**Ngày phát hành** 31/12/2026 · **Profile** `canon` · **Model** `lbp2900`
 
-- Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.
-- LBP2900 lắp mạch bên trong: tự bật nhận cáp qua GPIO6, nhường khi máy tính cắm cổng USB-B.
-- Web hiện "Máy tính đang dùng máy in" thay cho lỗi E01 lúc nhường.
+- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.
+- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.
+- Mạch bắt đầu đếm số trang đã in.
+- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.
 - Mới thử giả lập, chưa in trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.

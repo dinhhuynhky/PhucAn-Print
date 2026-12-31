@@ -6,6 +6,14 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC4 — 31/12/2026
+
+- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.
+- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.
+- Mạch bắt đầu đếm số trang đã in.
+- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.
+- Mới thử giả lập, chưa in trên máy thật.
+
 ## 3.0.0-RC3 — 29/12/2026
 
 - Canon LBP2900: nhấn nút Giấy 5 lần để mở Wi-Fi cài đặt, đèn Giấy nháy khi đang mở.

@@ -17,13 +17,13 @@ int main(void){
  assert(d==printer_driver_match(0,0,"MFG:EPSON;MDL:L3210 Series;CMD:ESCPL2;"));
  assert(!strcmp(printer_driver_match(0x04b8,0,"MFG:EPSON;MDL:LQ-310;CMD:ESCPL2;")->id,"epson-escp24"));
  printer_io_t io={.write=sink};
- assert(!d->test_page(d,&io,300,"test"));
- fprintf(stderr,"rows %d pages %d\n",rows,pages); assert(rows==3838&&pages==1);
+ assert(!d->test_page(d,&io,300, &(printer_test_info_t){.name = "test"}));
+ fprintf(stderr,"rows %d pages %d\n",rows,pages); assert(rows==3766&&pages==1);
  d=printer_driver_match(0x03f0,0x5d17,"CMD:ACL;FWVER:20081120;");
  assert(d&&!strcmp(d->id,"generic-pcl5-p2035"));
  assert(d==printer_driver_match(0x03f0,0x5d17,"CMD:ZJS,PJL,ACL,PCL;FWVER:20120105;"));
  assert(d==printer_driver_match(0,0,"MFG:Hewlett-Packard;MDL:HP LaserJet P2035;CMD:ACL;"));
- assert(!d->test_page(d,&io,600,"test"));
+ assert(!d->test_page(d,&io,600, &(printer_test_info_t){.name = "test"}));
  assert(pages==2);
  printf("PASS P2035, L3210, LQ-310, A4 %d rows\n",rows);
 }

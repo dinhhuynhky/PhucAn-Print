@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // LBP2900 raster adapter. Experimental until verified on a physical printer.
 #include "printer_driver.h"
+#include "test_sheet.h"
 #include "mono_raster.h"
 #include "capt_transport.h"
 #include "printer.h"
@@ -576,31 +577,6 @@ static int abort_job(void *ctx)
     return finish(ctx, true);
 }
 
-static int test_page(const printer_driver_t *d, const printer_io_t *io, int dpi, const char *label)
-{
-    (void)label;
-    job_t *j = begin(d, io, dpi, 0);
-    if (!j) return -1;
-    int w = d->papers[0].width * dpi / 2540, h = d->papers[0].height * dpi / 2540;
-    uint8_t *line = bulk_malloc(w);
-    if (!line) { end(j); return -1; }
-    int rc = page_begin(j, w, h, 1);
-    for (int y = 0; !rc && y < h; y++) {
-        memset(line, 255, w);
-        // A visible rectangular frame and four grayscale calibration blocks.
-        if (y >= 400 && y < 1100) for (int x = 400; x < w - 400; x++) {
-            if (y < 410 || y >= 1090 || x < 410 || x >= w - 410) line[x] = 0;
-            else if (y >= 500 && y < 1000) line[x] = ((x - 410) * 4 / (w - 820)) * 64;
-        }
-        rc = page_line(j, y, line);
-        if (io->progress && y % 64 == 0) io->progress(io->ctx, y, h);
-    }
-    if (!rc) rc = page_end(j);
-    free(line);
-    int final = end(j);
-    return rc ? rc : final;
-}
-
 static void stats(void *ctx, char *buf, size_t n)
 {
     job_t *j = ctx;
@@ -639,7 +615,7 @@ static const printer_paper_t papers[] = {
         .model = model_ptr_, \
         .job_begin = begin, .page_begin = page_begin, .page_line = page_line, \
         .page_line_repeat = page_line_repeat, .page_end = page_end, .job_end = end, \
-        .job_abort = abort_job, .job_stats = stats, .test_page = test_page \
+        .job_abort = abort_job, .job_stats = stats, .test_page = test_sheet_print \
     }
 
 CANON_CAPT_DRIVER(canon_lbp2900_driver, "canon-lbp2900", "Canon LBP2900 (CAPT)", "LBP2900", 0x2676, &capt_model_lbp2900);

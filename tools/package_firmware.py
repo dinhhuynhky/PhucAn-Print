@@ -79,9 +79,10 @@ def main():
             raise SystemExit('Wrong OTA application identity: refusing model package')
         # A build without the edition's settings renames customers' printers.
         config = (ROOT / 'tools/gen_local_config.py').read_text(encoding='utf-8')
-        name = re.search(rf'"{args.env}": {{"PRINTER_NAME": "([^"]+)"', config)[1]
+        name = re.search(rf'"{args.env}": {{"PRINTER_NAME_BEFORE": "([^"]+)"', config)[1]
+        default = re.search(r'^PRINTER_NAME=(.+)', (ROOT / '.env.example').read_text(encoding='utf-8'), re.M)[1]
         host = re.search(r'^HOSTNAME=(\S+)', (ROOT / '.env.example').read_text(encoding='utf-8'), re.M)[1]
-        for text in (name, host):
+        for text in (name, default, host):
             if text.encode() + b'\0' not in app:
                 raise SystemExit(f'"{text}" is not in this image: built without the {args.env} settings')
 

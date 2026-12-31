@@ -7,6 +7,7 @@
 //   - Epson ESC/P 24-pin (180 dpi — LQ-310, LQ-300+II, LQ-350, LQ-590, LQ-2190)
 // Supports 7 paper sizes: A4, Letter, Legal, B5 (JIS), Executive, A5, A6.
 #include "printer_driver.h"
+#include "test_sheet.h"
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -508,42 +509,12 @@ static int end(void *ctx)
     return r;
 }
 
-static int test(const printer_driver_t *d, const printer_io_t *io, int dpi, const char *label)
-{
-    (void)label;
-    standard_job *j = begin(d, io, dpi, 0);
-    if (!j)
-        return -1;
-    int w = papers[0].width * dpi / 2540, h = papers[0].height * dpi / 2540;
-    unsigned char *p = malloc((size_t)w);
-    if (!p) {
-        j->failed = true;
-        return end(j);
-    }
-    page_begin(j, w, h, 1);
-    for (int y = 0; y < h; y++) {
-        memset(p, 255, (size_t)w);
-        for (int x = j->left + 8; x < w - j->left - 8; x++)
-            if (y >= j->top + 8 && y < h - j->top - 8 &&
-                (y < j->top + 12 || y >= h - j->top - 12 || x < j->left + 12 || x >= w - j->left - 12))
-                p[x] = 0;
-        line(j, y, p);
-        if (io->progress && !(y % 64))
-            io->progress(io->ctx, y, h);
-    }
-    free(p);
-    int r = page_end(j);
-    if (end(j) < 0)
-        r = -1;
-    return r;
-}
-
 #define DRIVER_DUAL_DPI(ID, MFG, NAME)                                                                                 \
     {                                                                                                                  \
         .id = ID, .make_model = NAME, .usb_mfg = MFG, .usb_mdl = NAME, .color = false, .scanner = false,               \
         .resolutions = {300, 600}, .nresolutions = 2, .papers = papers, .npapers = STD_NPAPERS, .margin_left = 635,    \
         .margin_right = 635, .margin_top = 635, .margin_bottom = 635, .job_begin = begin, .page_begin = page_begin,    \
-        .page_line = line, .page_end = page_end, .job_end = end, .test_page = test                                     \
+        .page_line = line, .page_end = page_end, .job_end = end, .test_page = test_sheet_print                                     \
     }
 
 #define DRIVER_300_DPI(ID, MFG, NAME)                                                                                  \
@@ -551,7 +522,7 @@ static int test(const printer_driver_t *d, const printer_io_t *io, int dpi, cons
         .id = ID, .make_model = NAME, .usb_mfg = MFG, .usb_mdl = NAME, .color = false, .scanner = false,               \
         .resolutions = {300}, .nresolutions = 1, .papers = papers, .npapers = STD_NPAPERS, .margin_left = 635,         \
         .margin_right = 635, .margin_top = 635, .margin_bottom = 635, .job_begin = begin, .page_begin = page_begin,    \
-        .page_line = line, .page_end = page_end, .job_end = end, .test_page = test                                     \
+        .page_line = line, .page_end = page_end, .job_end = end, .test_page = test_sheet_print                                     \
     }
 
 const printer_driver_t generic_pcl5_driver = DRIVER_DUAL_DPI("generic-pcl5", "Generic", "Generic PCL5 Laser");
@@ -566,7 +537,7 @@ const printer_driver_t epson_l3210_driver = {
     .resolutions = {300}, .nresolutions = 1, .papers = papers, .npapers = STD_NPAPERS,
     .margin_left = 635, .margin_right = 635, .margin_top = 635, .margin_bottom = 635,
     .job_begin = begin, .page_begin = page_begin, .page_line = line,
-    .page_end = page_end, .job_end = end, .test_page = test
+    .page_end = page_end, .job_end = end, .test_page = test_sheet_print
 };
 
 // P2035 FW 20081120 advertises ACL only. FW 20120105 also advertises PCL.
@@ -577,5 +548,5 @@ const printer_driver_t hp_p2035_driver = {
     .resolutions = {300, 600}, .nresolutions = 2, .papers = papers, .npapers = STD_NPAPERS,
     .margin_left = 635, .margin_right = 635, .margin_top = 635, .margin_bottom = 635,
     .job_begin = begin, .page_begin = page_begin, .page_line = line,
-    .page_end = page_end, .job_end = end, .test_page = test
+    .page_end = page_end, .job_end = end, .test_page = test_sheet_print
 };

@@ -46,6 +46,13 @@ typedef struct {
     int width, height;          // 1/100 mm
 } printer_paper_t;
 
+// The values on a test page, UTF-8; "" = left empty. The mono printers print
+// them all (test_sheet.c), the others only the label.
+typedef struct {
+    const char *label;          // "PRINTER: MG2500 series 04A9:176D", ASCII
+    const char *name, *model, *serial, *pages, *date, *paper, *address, *firmware;
+} printer_test_info_t;
+
 typedef struct printer_driver {
     const char *id;             // CONFIG_PRINTER_DRIVER value, e.g. "canon-mg2500"
     const char *make_model;     // IPP / mDNS / eSCL, "Canon MG2500 series"
@@ -82,8 +89,8 @@ typedef struct printer_driver {
     // optional: a line about the job for the log (render time, ...)
     void (*job_stats)(void *job, char *buf, size_t n);
 
-    // --- optional: the button's test page (label: a line printed on it)
-    int (*test_page)(const struct printer_driver *d, const printer_io_t *io, int dpi, const char *label);
+    // --- optional: the button's test page
+    int (*test_page)(const struct printer_driver *d, const printer_io_t *io, int dpi, const printer_test_info_t *info);
 
     // --- optional: the printer's own status from its back channel (the
     // fields of the last status reply the USB layer reassembled) into IPP

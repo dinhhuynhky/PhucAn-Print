@@ -179,7 +179,7 @@ static void test_driver_stream_and_match(void)
         int dpi = i == 0 ? 300 : 600;
         mem_buf_t out = {0};
         printer_io_t io = {.write = mem_write, .ctx = &out};
-        assert(d->test_page(d, &io, dpi, "TEST") == 0);
+        assert(d->test_page(d, &io, dpi, &(printer_test_info_t){.name = "TEST"}) == 0);
         assert(out.len > 256);
         // 128 leading NULs
         for (int z = 0; z < 128; z++)

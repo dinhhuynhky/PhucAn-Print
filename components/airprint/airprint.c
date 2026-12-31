@@ -1671,7 +1671,10 @@ static void close_printer(job_t *j, bool link_ok)
 {
     pthread_mutex_lock(&s_lock);
     j->printer_open = false;
+    int pages = j->impressions;
     pthread_mutex_unlock(&s_lock);
+    if (s_cfg->job_pages && pages > 0)
+        s_cfg->job_pages(s_cfg->ctx, pages);
     if (s_cfg->job_close)
         s_cfg->job_close(s_cfg->ctx, link_ok);
     if (s_cfg->job_state)

@@ -15,8 +15,8 @@ assert(!printer_driver_match(1,2,"CMD:PCL,POSTSCRIPT;"));return 0;}''')
  includes=['components/airprint/include','components/xqx/vendor','components/capt/include','components/capt/vendor']
  for kind in ['HP','CANON']:
   sources=['components/printers/printers.c']
-  if kind=='HP':sources+=['components/printers/hp_p1006.c','components/xqx/vendor/jbig.c','components/xqx/vendor/jbig_ar.c']
-  else:sources+=['components/printers/canon_lbp2900.c','components/capt/capt_transport.c']+[str(x.relative_to(r)) for x in (r/'components/capt/vendor').glob('*.c')]
+  if kind=='HP':sources+=['components/printers/test_sheet.c','components/printers/test_sheet_data.c','components/printers/hp_p1006.c','components/xqx/vendor/jbig.c','components/xqx/vendor/jbig_ar.c']
+  else:sources+=['components/printers/test_sheet.c','components/printers/test_sheet_data.c','components/printers/canon_lbp2900.c','components/capt/capt_transport.c']+[str(x.relative_to(r)) for x in (r/'components/capt/vendor').glob('*.c')]
   exe=Path(td)/kind
   subprocess.run(['cc','-O2','-DPRINTSERVER_PROFILE_'+kind,*['-I'+str(r/x) for x in includes],str(p),*[str(r/x) for x in sources],'-lm','-o',str(exe)],check=True)
   subprocess.run([str(exe)],check=True);print(kind+': one driver, correct identity, other models refused')
@@ -35,7 +35,7 @@ assert(!printer_driver_match(0x04a9,0,"MFG:Canon;MDL:LBP6030;CMD:UFRII;"));asser
  for kind in ['PIXMA','STANDARD']:
   sources=['components/printers/printers.c','components/airprint/printer_driver.c']
   if kind=='PIXMA':sources+=['components/printers/canon_pixma.c','components/canon_bjl/canon_bjl.c','components/canon_bjl/testpage.c','components/canon_bjl/bjl_render.c']
-  else:sources+=['components/printers/standard_mono.c']
+  else:sources+=['components/printers/test_sheet.c','components/printers/test_sheet_data.c','components/printers/standard_mono.c']
   exe=Path(td)/kind
   subprocess.run(['cc','-O2','-DPRINTSERVER_PROFILE_'+kind,'-I'+str(r/'components/airprint/include'),'-I'+str(r/'components/canon_bjl/include'),str(p),*[str(r/x) for x in sources],'-lm','-o',str(exe)],check=True)
   subprocess.run([str(exe)],check=True);print(kind+': driver group isolated; unsupported CAPT/XQX/UFR/PCL6 rejected')

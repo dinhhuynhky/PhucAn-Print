@@ -14,3 +14,5 @@ GPL và MIT yêu cầu giữ thông tin này khi phân phối.
 | puff | zlib (Mark Adler) | `components/hp_bootstrap/UPSTREAM.md` |
 
 Logo và tên Phúc An (`web/src/brand/`) thuộc về cửa hàng Phúc An, không cấp phép lại theo GPL.
+
+- `components/printers/test_sheet_data.c`: chữ trên trang in thử vẽ bằng phông [Inter](https://github.com/rsms/inter), Copyright The Inter Project Authors, SIL Open Font License 1.1.

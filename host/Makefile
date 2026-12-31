@@ -6,7 +6,7 @@ BJL = ../components/canon_bjl/canon_bjl.c ../components/canon_bjl/testpage.c ../
 AIRPRINT = ../components/airprint/airprint.c ../components/airprint/ipp.c ../components/airprint/raster.c \
            ../components/airprint/events.c ../components/airprint/printer_driver.c
 CAPT = $(wildcard ../components/capt/vendor/*.c) ../components/capt/capt_transport.c
-PRINTERS = ../components/printers/standard_mono.c ../components/printers/brother_brlaser.c ../components/brlaser/brlaser.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
+PRINTERS = ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../components/printers/standard_mono.c ../components/printers/brother_brlaser.c ../components/brlaser/brlaser.c ../components/printers/thermal_printer.c ../components/printers/printers.c ../components/printers/canon_pixma.c ../components/printers/canon_lbp2900.c $(CAPT) ../components/printers/hp_p1006.c ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
 WEBUI = ../components/webui/webui.c ../components/webui/web_assets.c
 SCAN_CORE = ../components/scanner/pixma_scan.c ../components/scanner/jpeg_enc.c ../components/scanner/fake_scanner.c
 SCANNER = $(SCAN_CORE) ../components/scanner/shared_buf.c ../components/scanner/scan_service.c
@@ -15,7 +15,7 @@ INC = -I../components/brlaser/include -I../components/xqx/vendor -I../components
       -I../components/scanner/include -I../components/scanner -I../components/webui/include \
       -I../components/oled/include
 
-all: pc_share_host capt_panel_host status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
+all: test_sheet_host pc_share_host capt_panel_host status_led_host reconnect_host mono_host bjl_host airprint_host scan_host oled_host capt_host improv_host hp_host memory_host standard_host brlaser_host network_config_host hp_bootstrap_host portal_dns_host
 
 bjl_host: bjl_host.c $(BJL) $(PRINTERS) ../components/airprint/printer_driver.c ../components/canon_bjl/include/*.h \
           ../components/airprint/include/printer_driver.h
@@ -45,6 +45,9 @@ clean:
 pc_share_host: pc_share_host.c ../src/pc_share_sm.h
 	$(CC) $(CFLAGS) $(INC) pc_share_host.c -o $@
 
+test_sheet_host: test_sheet_host.c ../components/printers/test_sheet.h $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
+	$(CC) $(CFLAGS) $(INC) -I../components/printers test_sheet_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c -lm -o $@
+
 capt_panel_host: capt_panel_host.c ../components/capt/capt_panel.c ../components/capt/include/capt_panel.h
 	$(CC) $(CFLAGS) $(INC) capt_panel_host.c ../components/capt/capt_panel.c -o $@
 
@@ -57,13 +60,13 @@ improv_host: improv_host.c ../components/improv_serial/improv_serial.c ../compon
 hp_host: hp_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c
 	$(CC) $(CFLAGS) $(INC) hp_host.c $(PRINTERS) $(BJL) ../components/airprint/printer_driver.c -lm -o $@
 
-hp_p1006_profile_host: hp_host.c ../components/printers/standard_mono.c ../components/printers/printers.c ../components/printers/hp_p1006.c \
+hp_p1006_profile_host: hp_host.c ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../components/printers/standard_mono.c ../components/printers/printers.c ../components/printers/hp_p1006.c \
                        ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c \
                        ../components/xqx/vendor/jbig_ar.h ../components/printers/mono_raster.h \
                        ../components/printers/hp_p1006_expand.h
 	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_HP $(filter %.c,$^) -lm -o $@
 
-hp_p1008_host: hp_host.c ../components/printers/printers.c ../components/printers/hp_p1006.c \
+hp_p1008_host: hp_host.c ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../components/printers/printers.c ../components/printers/hp_p1006.c \
                ../components/xqx/vendor/jbig.c ../components/xqx/vendor/jbig_ar.c
 	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_HP -DPRINTSERVER_PROFILE_HP_P1008 $(filter %.c,$^) -lm -o $@
 
@@ -106,5 +109,5 @@ hp_host hp_p1008_host: ../components/printers/hp_p1006_expand.h
 
 .PHONY: test_l3210_p2035
 test_l3210_p2035:
-	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
+	$(CC) $(CFLAGS) $(INC) -DPRINTSERVER_PROFILE_STANDARD ../components/printers/printers.c ../components/printers/standard_mono.c ../components/printers/test_sheet.c ../components/printers/test_sheet_data.c ../tools/test_l3210_p2035.c -o /tmp/test_l3210_p2035
 	/tmp/test_l3210_p2035

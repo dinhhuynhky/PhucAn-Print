@@ -44,7 +44,15 @@ export async function printTestPage() {
   try {
     const { renderTestSheet, sendJob } = await loadDocs();
     const papers = caps.papers;
+    // the printer's serial number and page count; without them the page still prints
+    const info: { serial?: string; pages?: number; firmware?: string; ip?: string } = await fetch('/api/printer-info', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
     const doc = await renderTestSheet({
+      serial: info.serial,
+      pages: info.pages,
+      firmware: info.firmware,
+      address: info.ip,
       printerName: p.name,
       model: p.model,
       paper: papers.includes('a4') ? 'a4' : papers[0], // label printers have no A4

@@ -309,7 +309,7 @@ static int cmd_selftest(void)
             testpage_free(&tp);
             bjl_job_free(&job);
             printer_io_t io = {.write = crc_write, .ctx = &got};
-            CHECK(d->test_page(d, &io, dpi, TESTPAGE_DRYRUN_INFO) == 0, "%s: test page %d dpi", d->id, dpi);
+            CHECK(d->test_page(d, &io, dpi, &(printer_test_info_t){.label = TESTPAGE_DRYRUN_INFO}) == 0, "%s: test page %d dpi", d->id, dpi);
             CHECK(got == want, "%s: test page %d dpi: crc32 %08x, expected %08x", d->id, dpi, (unsigned)got,
                   (unsigned)want);
         }
