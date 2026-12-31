@@ -2,10 +2,10 @@
   "profile": "standard",
   "model": "generic",
   "name": "USB Printer PCL5 PS Brother ESP 32",
-  "version": "3.0.0-RC4",
+  "version": "3.0.0-RC5",
   "released": "31/12/2026",
   "file": "firmware.bin",
   "size": 2322384,
-  "sha256": "427b1f8c154be7fdd6d9688136f822935b77c2ab514d1cdad6b9a9fdfc1436c4",
-  "notes": "- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.\n- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.\n- Mạch bắt đầu đếm số trang đã in.\n- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.\n- Mới thử giả lập, chưa in trên máy thật."
+  "sha256": "f6388bdeb307015a54df01f2b54bcf977000b794463179ed46cb354a3cd1198e",
+  "notes": "- Sửa logo Phúc An bị bể trên trang in thử.\n- Canon LBP (CAPT): bản in thường không còn mất màu xám nhạt, các mức xám 50 đến 70% tách nhau rõ.\n- Trang in thử của RC4 đã in đủ trang trên LBP2900 thật. Hai phần sửa ở bản này mới thử giả lập."
 }

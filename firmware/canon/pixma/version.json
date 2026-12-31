@@ -2,10 +2,10 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "3.0.0-RC4",
+  "version": "3.0.0-RC5",
   "released": "31/12/2026",
   "file": "firmware.bin",
-  "size": 2026352,
-  "sha256": "988304e588a7878aabf5c0a255acca59ef13cb82367e06fec017dfb105fbe14e",
-  "notes": "- Trang in thử mới, đầy trang A4, có logo Phúc An, thước đo và gợi ý đọc lỗi. Nút trên mạch in cùng mẫu với web.\n- Trang in thử ghi tên máy in, số SN, số trang đã in, IP và phiên bản.\n- Mạch bắt đầu đếm số trang đã in.\n- Tên gợi ý khi cài mới là Phuc An Printer. Mạch đã cài giữ tên cũ, đổi trong Cài đặt, Máy in, Về mặc định.\n- Mới thử giả lập, chưa in trên máy thật."
+  "size": 2026368,
+  "sha256": "635e077864df3062a08fb6336dd55df1712f1e8b14bd19397e7192bd07fd2b83",
+  "notes": "- Sửa logo Phúc An bị bể trên trang in thử.\n- Canon LBP (CAPT): bản in thường không còn mất màu xám nhạt, các mức xám 50 đến 70% tách nhau rõ.\n- Trang in thử của RC4 đã in đủ trang trên LBP2900 thật. Hai phần sửa ở bản này mới thử giả lập."
 }
