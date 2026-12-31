@@ -1,11 +1,10 @@
-# USB Printer PCL5 PS Brother ESP 32 — 3.0.0-RC6
+# USB Printer PCL5 PS Brother ESP 32 — 3.0.0-RC8
 
 **Ngày phát hành** 31/12/2026 · **Profile** `standard` · **Model** `generic`
 
-- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.
-- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.
-- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.
-- Mới thử giả lập, chưa in trên LBP3300 thật.
+- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.
+- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.
+- Mới thử giả lập, chưa in trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 

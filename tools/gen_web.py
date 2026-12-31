@@ -40,6 +40,8 @@ TYPES = {
     ".wasm": "application/wasm",
     ".woff2": "font/woff2",
 }
+# also imported by the app, from outside web/
+TABLE = os.path.join(ROOT, "components", "airprint", "error_codes.json")
 SOURCES = ("src", "public", "index.html", "setup.html", "package.json", "package-lock.json", "vite.config.ts", "svelte.config.js",
            "tsconfig.json")
 
@@ -49,7 +51,7 @@ def log(msg):
 
 
 def newest_source():
-    t = 0
+    t = os.path.getmtime(TABLE)
     for name in SOURCES:
         p = os.path.join(WEB, name)
         if os.path.isfile(p):

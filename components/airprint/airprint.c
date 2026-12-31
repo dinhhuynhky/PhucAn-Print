@@ -22,6 +22,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "error_codes.h"
 #include "events.h"
 #include "icon_png.h"
 #include "ipp.h"
@@ -116,8 +117,11 @@ typedef struct {
     char user[32];
     char format[64];
     const char *reason;         // job-state-reasons keyword
+    const char *code;           // error_codes.h, NULL = no error
     time_t created, processing, completed;
     int impressions;
+    int page;                   // the page being printed, 0 = none started
+    int source;                 // the cassette it comes from, 0 = the manual slot
     int64_t bytes;
     volatile int line, height;  // progress of the page being printed (read without the lock)
     atomic_bool cancel;
@@ -142,14 +146,21 @@ static time_t s_start;
 static int s_connections;
 static atomic_bool s_waiting_for_paper;
 static atomic_bool s_capt_restart_required;
-static _Atomic(const char *) s_fault;
+static pthread_mutex_t s_fault_lock = PTHREAD_MUTEX_INITIALIZER;
+static const char *s_fault;
+static char s_fault_detail[ERROR_DETAIL_MAX];
 static atomic_int s_default_tray = -1;     // -1 = never set
 static pthread_mutex_t s_link_lock = PTHREAD_MUTEX_INITIALIZER;
 static unsigned s_link_generation;
 
-void airprint_set_fault(const char *reason)
+void airprint_set_fault(const char *code, const char *detail)
 {
-    atomic_store(&s_fault, reason);
+    pthread_mutex_lock(&s_fault_lock);
+    s_fault = code;
+    snprintf(s_fault_detail, sizeof(s_fault_detail), "%s", code && detail ? detail : "");
+    pthread_mutex_unlock(&s_fault_lock);
+    if (code)
+        error_log_add(code, detail);
 }
 
 void airprint_set_paper_out(bool waiting)
@@ -183,7 +194,6 @@ void airprint_printer_reconnected(void)
     pthread_mutex_lock(&s_link_lock);
     ++s_link_generation;
     atomic_store(&s_capt_restart_required, false);
-    atomic_store(&s_fault, NULL);
     atomic_store(&s_waiting_for_paper, false);
     pthread_mutex_unlock(&s_link_lock);
 }
@@ -897,6 +907,36 @@ static bool is_canon_capt(const printer_driver_t *d)
     return d && d->id && strncmp(d->id, "canon-lbp", 9) == 0;
 }
 
+// The most serious problem right now: an error before a warning. NULL = none.
+static const char *status_code(const airprint_status_t *st)
+{
+    if (st->pc_in_use)
+        return NULL;
+    const char *first = NULL;
+    for (int i = 0; i < st->nreasons; i++) {
+        const char *code = error_code_for_reason(st->reasons[i]);
+        if (code && (!first || (first[0] == 'W' && code[0] == 'E')))
+            first = code;
+    }
+    return first && first[0] == 'E' ? first : !st->connected ? st->code ? st->code : "E01" : first;
+}
+
+// Problems with no job involved (paper, an open cover, the cable) are recorded
+// when they begin. A printer that is still off after a start is not one.
+static void record_status(const airprint_status_t *st)
+{
+    static atomic_bool seen;
+    const char *codes[sizeof(st->reasons) / sizeof(st->reasons[0]) + 1];
+    int n = 0;
+    if (st->connected)
+        atomic_store(&seen, true);
+    for (int i = 0; i < st->nreasons; i++)
+        codes[n++] = error_code_for_reason(st->reasons[i]);
+    if (!st->connected && !st->pc_in_use && !st->nreasons && (st->code || atomic_load(&seen)))
+        codes[n++] = st->code ? st->code : "E01";
+    error_log_current(codes, n);
+}
+
 static void get_status(airprint_status_t *st)
 {
     memset(st, 0, sizeof(*st));
@@ -916,6 +956,7 @@ static void get_status(airprint_status_t *st)
             st->reasons[st->nreasons++] = "other-error";
         snprintf(st->message, sizeof(st->message), "Máy in bị treo. Hãy tắt rồi bật lại máy Canon để tiếp tục.");
     }
+    record_status(st);
 }
 
 // printer-state from the job table and the printer
@@ -1458,7 +1499,8 @@ typedef struct {
     int resize_width, input_dpi, input_bpp;
     uint8_t *downsample_row;
     int err;                    // first failure, an IPP status
-    const char *fault;          // why, from the driver
+    const char *fault;          // why, from the driver: a code of error_codes.h
+    char fault_detail[ERROR_DETAIL_MAX];
 } pipe_t;
 
 static void pipe_paper_out(void *ctx, bool waiting)
@@ -1476,9 +1518,11 @@ static bool pipe_canceled(void *ctx)
     return p->job->cancel;
 }
 
-static void pipe_fault(void *ctx, const char *reason)
+static void pipe_fault(void *ctx, const char *code, const char *detail)
 {
-    ((pipe_t *)ctx)->fault = reason;
+    pipe_t *p = ctx;
+    p->fault = code;
+    snprintf(p->fault_detail, sizeof(p->fault_detail), "%s", detail ? detail : "");
 }
 
 static void pipe_restart_required(void *ctx, bool required)
@@ -1582,6 +1626,10 @@ static int pipe_page_begin(void *user, const raster_page_t *pg)
         p->err = IPP_DOCUMENT_FORMAT_ERROR;
         return 2;
     }
+    pthread_mutex_lock(&s_lock);
+    p->job->page = pg->page;
+    p->job->source = p->io.tray;
+    pthread_mutex_unlock(&s_lock);
     p->job->line = 0;
     p->job->height = pg->height;
     int width = pg->width, height = pg->height;
@@ -1753,6 +1801,13 @@ static void close_printer(job_t *j, bool link_ok)
         s_cfg->job_state(s_cfg->ctx, false);
 }
 
+// s_lock held. The job failed, and why.
+static void job_failed(job_t *j, const char *code, const char *detail)
+{
+    j->code = code;
+    airprint_set_fault(code, detail);
+}
+
 // Prints the document for a claimed job. Returns an IPP status.
 static int print_document(conn_t *c, job_t *j)
 {
@@ -1802,12 +1857,14 @@ static int print_document(conn_t *c, job_t *j)
 #endif
         pthread_mutex_lock(&s_lock);
         bool canceled = j->cancel;
+        if (!canceled)
+            job_failed(j, "E33", "job state");
         job_finish(j, canceled ? JOB_CANCELED : JOB_ABORTED);
         pthread_mutex_unlock(&s_lock);
         return canceled ? IPP_OK : IPP_INTERNAL_ERROR;
     }
     p->job = j;
-    airprint_set_fault(NULL);
+    airprint_set_fault(NULL, NULL);
     // job_open may wait for USB recovery. Capture the connection it actually
     // acquired, rather than the disconnected generation before that wait.
     pthread_mutex_lock(&s_link_lock);
@@ -1890,6 +1947,9 @@ static int print_document(conn_t *c, job_t *j)
         LOGI("job %d: printer finalization %.3f s", j->id, (now_us() - t_end) / 1e6);
     }
     pipe_paper_out(p, false);
+    const char *fault = p->fault ? p->fault : "E06";
+    if (s_cfg->job_fault && !j->cancel && (p->err == IPP_DEVICE_ERROR || !link_ok))
+        fault = s_cfg->job_fault(s_cfg->ctx, p->fault, p->fault_detail, sizeof(p->fault_detail));
     close_printer(j, link_ok);
 
     // A counted URF stream can finish decoding before the HTTP body ends.
@@ -1929,15 +1989,20 @@ static int print_document(conn_t *c, job_t *j)
         if (p->err == IPP_INTERNAL_ERROR || r == RASTER_ERR_NOMEM) {
             j->reason = "aborted-by-system";
             status = IPP_INTERNAL_ERROR;
+            job_failed(j, "E33", raster_strerror(r));
         } else if (p->err == IPP_DEVICE_ERROR || (decoded && !link_ok)) {
             j->reason = "printer-stopped";
             status = IPP_DEVICE_ERROR;
-            airprint_set_fault(p->fault ? p->fault : "other-error");
+            job_failed(j, fault, p->fault_detail);
         } else {
             j->reason = p->err || r == RASTER_ERR_FORMAT || r == RASTER_ERR_UNSUPPORTED
                 ? "document-unprintable-error" : "document-format-error";
             status = !p->err && !p->drv_job && (r == RASTER_ERR_FORMAT || r == RASTER_ERR_UNSUPPORTED)
                 ? IPP_DOCUMENT_FORMAT_NOT_SUPPORTED : IPP_DOCUMENT_FORMAT_ERROR;
+            char detail[ERROR_DETAIL_MAX];
+            snprintf(detail, sizeof(detail), "%s, page=%d bytes=%lld", r < 0 ? raster_strerror(r) : "page not accepted",
+                     j->impressions + 1, (long long)j->bytes);
+            job_failed(j, !p->err && r == RASTER_ERR_IO ? "E32" : "E31", detail);
         }
         job_finish(j, JOB_ABORTED);
     }
@@ -2025,6 +2090,11 @@ static int spool_document(conn_t *c, job_t *j, const char **message)
         status = IPP_JOB_CANCELED;
         job_finish(j, JOB_CANCELED);
     } else if (status != IPP_OK) {
+        char detail[ERROR_DETAIL_MAX];
+        snprintf(detail, sizeof(detail), "queued upload, bytes=%u", (unsigned)received);
+        // the running job is not the one that failed: record it, show it with this job
+        j->code = status == IPP_DOCUMENT_FORMAT_ERROR ? "E32" : "E33";
+        error_log_add(j->code, detail);
         job_finish(j, JOB_ABORTED);
     } else {
         j->spool_size = received;
@@ -2452,6 +2522,7 @@ int airprint_get_activity(airprint_activity_t *a)
     pthread_mutex_lock(&s_lock);
     expire_pending();
     a->state = printer_state(&a->status);
+    a->code = status_code(&a->status);
     const job_t *j = s_active;
     if (!j && s_next_id > 1)
         j = job_find(s_next_id - 1);
@@ -2460,6 +2531,9 @@ int airprint_get_activity(airprint_activity_t *a)
         snprintf(a->job.name, sizeof(a->job.name), "%s", j->name[0] ? j->name : "Untitled");
         a->job.state = job_state_name(j->state);
         a->job.pages = j->impressions;
+        a->job.code = j->code;
+        a->job.page = j->page;
+        a->job.tray = tray_count() ? j->source : 0;
         int line = j->line, height = j->height;
         a->job.percent = j->state == JOB_PROCESSING && height > 0 ? (int)(100LL * line / height) : -1;
         time_t now = time(NULL);
@@ -2500,9 +2574,15 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
     PUT(",\"connected\":%s,\"state\":\"%s\",\"message\":", st.connected ? "true" : "false",
         state == 5 ? "stopped" : state == 4 ? "processing" : "idle");
     STR(st.message[0] ? st.message : st.connected ? "Ready" : "Printer not connected");
-    const char *fault = atomic_load(&s_fault);
-    if (fault)
-        PUT(",\"fault\":\"%s\"", fault);
+    const char *code = status_code(&st);
+    if (code)
+        PUT(",\"code\":\"%s\"", code);
+    pthread_mutex_lock(&s_fault_lock);
+    if (s_fault) {
+        PUT(",\"fault\":\"%s\",\"faultDetail\":", s_fault);
+        STR(s_fault_detail);
+    }
+    pthread_mutex_unlock(&s_fault_lock);
     if (st.pc_in_use)
         PUT(",\"pcInUse\":true");
     PUT(",\"reasons\":[");
@@ -2529,6 +2609,13 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
         PUT(",\"user\":");
         STR(j->user);
         PUT(",\"queuePosition\":%d,\"receiving\":%s", queue_position(j), j->receiving ? "true" : "false");
+        if (j->code)
+            PUT(",\"code\":\"%s\"", j->code);
+        if (j->page) {
+            PUT(",\"page\":%d", j->page);
+            if (tray_count())
+                PUT(",\"tray\":%d", j->source);
+        }
         // a time, not an age: the snapshot only changes when something happens
         PUT(",\"state\":\"%s\",\"reason\":\"%s\",\"pages\":%d,\"bytes\":%lld,\"time\":%lld}",
             job_state_name(j->state), job_reason(j), j->impressions, (long long)j->bytes,
@@ -2541,6 +2628,32 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
     return p < n ? (int)p : -1;
 }
 
+// GET /api/errors: what went wrong since the board started, newest first
+static void send_errors(conn_t *c)
+{
+    const size_t n = 4096;
+    char *buf = AP_MALLOC_BULK(n);
+    error_entry_t *list = AP_MALLOC_BULK(ERROR_LOG_MAX * sizeof(*list));
+    if (!buf || !list) {
+        free(buf);
+        free(list);
+        send_http(c, "500 Internal Server Error", "text/plain", "", 0);
+        return;
+    }
+    int count = error_log_get(list, ERROR_LOG_MAX);
+    size_t p = (size_t)snprintf(buf, n, "{\"errors\":[");
+    for (int i = 0; i < count && p < n - 300; i++) {
+        p += (size_t)snprintf(buf + p, n - p, "%s{\"code\":\"%s\",\"count\":%d,\"ago\":%ld,\"detail\":", i ? "," : "",
+                              list[i].code, list[i].count, list[i].ago);
+        p = events_json_str(buf, p, n, list[i].detail);
+        p += (size_t)snprintf(buf + p, n - p, "}");
+    }
+    p += (size_t)snprintf(buf + p, n - p, "]}");
+    send_http(c, "200 OK", "application/json", buf, (int)p);
+    free(list);
+    free(buf);
+}
+
 // ===========================================================================
 // web page
 
@@ -2548,6 +2661,10 @@ static void handle_get(conn_t *c)
 {
     if (!strcmp(c->path, "/icon.png")) {
         send_http(c, "200 OK", "image/png", ICON_PNG, sizeof(ICON_PNG));
+        return;
+    }
+    if (!strcmp(c->path, "/api/errors")) {
+        send_errors(c);
         return;
     }
     if (strcmp(c->path, "/") != 0) {

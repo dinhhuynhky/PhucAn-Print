@@ -195,10 +195,12 @@ static void run_page_end(job_t *j)
         if (!j->state.oop_retry_pending)
             capt_fail("CAPT page did not complete");
         j->state.oop_retry_pending = false;
+        capt_fault("E02");
         if (!j->cache_usable || j->cached_count == 0 || retry >= 3)
             capt_fail("CAPT paper-out replay unavailable or limit reached");
         capt_log("INFO: CAPT: replaying interrupted page %u after paper refill (attempt %d, bands=%u)\n",
                  j->state.ipage, retry + 1, j->cached_count);
+        capt_fault(NULL);
         j->state.iband = j->state.isend = 0;
         if (!j->state.ops->page_prologue(&j->state, &j->dims))
             capt_fail("CAPT cannot restart page after paper refill");

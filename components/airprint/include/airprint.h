@@ -33,6 +33,7 @@ typedef struct {
         int level;              // 0..100, -2 unknown, -3 some remaining
     } supply[AIRPRINT_MAX_SUPPLIES];
     int nsupplies;
+    const char *code;           // not connected, but more is known than E01 (error_codes.h); NULL = no
 } airprint_status_t;
 
 typedef struct {
@@ -54,6 +55,10 @@ typedef struct {
     int (*job_read)(void *ctx, uint8_t *data, size_t len, unsigned timeout_ms);
     int (*job_flush)(void *ctx);
     int (*job_sync)(void *ctx, const char *what);   // a driver's handshake point (e.g. "StartJob"): flush + wait
+    // Why the running job failed, before job_close: the code to show, given the
+    // driver's (NULL = it could not tell). detail may be added to. NULL = no
+    // error, somebody stopped it. Without this hook: the driver's, else E06.
+    const char *(*job_fault)(void *ctx, const char *code, char *detail, size_t n);
     void (*job_close)(void *ctx, bool ok);
     void (*job_pages)(void *ctx, int pages);    // pages of a finished job, before job_close
     void (*job_cancel)(void *ctx);              // asynchronous cancel of the running job
@@ -102,9 +107,9 @@ int airprint_http_detach(airprint_http_t *h);
 // events.h source: the printer, its status and the recent jobs as JSON.
 int airprint_status_json(void *ctx, char *buf, size_t n);
 
-// Why the last print failed, an IPP reason ("other-error"; a constant string),
-// shown with its code until the next one starts. NULL = it did not fail.
-void airprint_set_fault(const char *reason);
+// Why the last print failed, a code of error_codes.h (a constant string), shown
+// until the next one starts and recorded. NULL = it did not fail.
+void airprint_set_fault(const char *code, const char *detail);
 // A print outside the job queue (the button) waits for paper.
 void airprint_set_paper_out(bool waiting);
 
@@ -126,9 +131,13 @@ typedef struct {
         char name[64];
         const char *state;      // "pending", "processing", "completed", "canceled", "aborted"
         int pages;              // pages printed
+        int page;               // the page being printed, 0 = none started
+        int tray;               // the cassette it comes from, 0 = the manual slot or no choice
         int percent;            // of the page being printed, -1 when not printing
         long ended_ago;         // seconds since the job ended, -1 while it runs
+        const char *code;       // why it failed, NULL = it did not
     } job;
+    const char *code;           // what is wrong right now, NULL = nothing (error_codes.h)
 } airprint_activity_t;
 // -1 before airprint_start.
 int airprint_get_activity(airprint_activity_t *a);

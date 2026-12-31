@@ -4,7 +4,7 @@
 import { setTheme } from '../src/lib/theme';
 import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
 
-type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'lost';
+type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'failed' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'lost';
 let scene: Scene = 'ready';
 
 // What each firmware edition reports, copied from GET /api/state of the real server code
@@ -26,6 +26,12 @@ const TROUBLE: Partial<Record<Scene, [string, string]>> = {
   jam: ['Paper jam', 'media-jam-error'],
   error: ['Máy in bị treo. Hãy tắt rồi bật lại máy Canon để tiếp tục.', 'other-error'],
 };
+// a job that failed, and what GET /api/errors keeps
+const PAST = [
+  { code: 'E15', detail: 'page did not complete cmd=a0a8 rx=46 Bas=1201 Cnt=40 Pap=80 Eng=0000, USB ok, port=18', count: 2, ago: 95 },
+  { code: 'E02', detail: '', count: 1, ago: 610 },
+  { code: 'E43', detail: 'reason=200', count: 1, ago: 5400 },
+];
 let kind: keyof typeof MODELS = 'lbp2900';
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -45,10 +51,11 @@ const past: Job[] = [
 function printer(): PrinterState {
   const running = mine.find((j) => j.state === 'processing');
   const demo: Job | null =
-    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 2, bytes: 640000, time: now() } : null;
+    scene === 'printing' ? { id: 90, name: 'Bao cao thang 12.pdf', user: 'iPhone', state: 'processing', reason: '', pages: 1, page: 2, ...(kind === 'lbp3300' ? { tray } : {}), bytes: 640000, time: now() } : null;
   const active = demo ?? running ?? null;
   const connected = scene !== 'usb' && scene !== 'pc';
   const m = MODELS[kind];
+  const failed: Job[] = scene === 'failed' ? [{ id: 89, name: 'Bao gia 3112.pdf', user: 'iPhone', state: 'aborted', reason: 'printer-stopped', code: PAST[0].code, pages: 0, bytes: 402000, time: now() - PAST[0].ago }] : [];
   // only the PIXMA driver reads a jam; only Canon LBP reports hanging
   const trouble = (scene === 'jam' && kind !== 'mg2500') || (scene === 'error' && kind !== 'lbp2900') ? undefined : TROUBLE[scene];
   return {
@@ -59,6 +66,7 @@ function printer(): PrinterState {
     ...(scene === 'pc' ? { pcInUse: true } : {}),
     message: scene === 'pc' ? 'Máy tính đang dùng máy in qua cáp USB.' : trouble ? trouble[0] : connected ? 'Ready' : 'Printer not connected',
     reasons: trouble ? [trouble[1]] : [],
+    ...(scene === 'failed' ? { fault: PAST[0].code, faultDetail: PAST[0].detail } : {}),
     papers: m.papers,
     resolutions: m.resolutions,
     ...(kind === 'lbp3300' ? { trays: 2, tray } : {}),
@@ -69,7 +77,7 @@ function printer(): PrinterState {
     active: active?.id ?? 0,
     jobCount: active ? 1 : 0,
     jobLimit: m.jobLimit,
-    jobs: [...(demo ? [demo] : []), ...mine, ...past],
+    jobs: [...(demo ? [demo] : []), ...mine, ...failed, ...past],
   };
 }
 function scan(): ScanState {
@@ -202,7 +210,7 @@ window.fetch = async (input, init) => {
       }
       return reply({ mode, ip: '192.168.1.45', mask: '255.255.255.0', gateway: '192.168.1.1', dns: '192.168.1.1', current: '192.168.1.45' });
     case '/api/printer-info':
-      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC6', ip: '192.168.1.45' });
+      return reply({ serial: '0000A1B2C3D4', pages: 1284, firmware: '3.0.0-RC8', ip: '192.168.1.45' });
     case '/api/printer-name':
       if (post) {
         named = body.name;
@@ -220,6 +228,8 @@ window.fetch = async (input, init) => {
         return reply({ message: body.action === 'auto' ? (auto ? 'Đã bật tự cập nhật.' : 'Đã tắt tự cập nhật.') : 'Đang kiểm tra…' });
       }
       return reply(update());
+    case '/api/errors':
+      return reply({ errors: scene === 'failed' ? PAST : [] });
     case '/api/reboot':
       return reply({ ok: true });
     case '/hp-firmware':

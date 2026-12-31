@@ -55,6 +55,10 @@ static int job_open(void *ctx)
     memset(&s_capt, 0, sizeof(s_capt));
     if (s_job == 0 && getenv("PRINTER_JAM"))     // the first job jams
         s_capt.jam = s_capt.paper_out_page = 1, s_capt.pap_out = 0xe0;
+    if (s_job == 0 && getenv("PRINTER_ENG"))     // or raises these engine flags
+        s_capt.eng = strtoul(getenv("PRINTER_ENG"), NULL, 16), s_capt.paper_out_page = 1, s_capt.pap_out = 0xe0;
+    if (s_job == 0 && getenv("PRINTER_GONE"))    // or goes away after so many commands
+        s_capt.gone = atoi(getenv("PRINTER_GONE"));
     char path[64];
     snprintf(path, sizeof(path), "out/job-%d.prn", ++s_job);
     s_out = fopen(path, "wb");

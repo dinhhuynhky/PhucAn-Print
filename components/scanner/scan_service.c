@@ -12,6 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "error_codes.h"
 #include "events.h"
 #include "jpeg_enc.h"
 #include "shared_buf.h"
@@ -210,6 +211,8 @@ static void *scan_thread(void *arg)
     S.state = ok ? ST_DONE : S.cancel ? ST_CANCELED : ST_FAILED;
     snprintf(S.error, sizeof(S.error), "%s",
              ok ? "" : S.overflow ? "the image does not fit in memory" : pixma_strerror(err));
+    if (S.state == ST_FAILED)
+        error_log_add("E61", S.error);
     pthread_cond_broadcast(&s_cond);
     while (S.consumer || S.readers)     // clients still read from the buffer
         pthread_cond_wait(&s_cond, &s_lock);

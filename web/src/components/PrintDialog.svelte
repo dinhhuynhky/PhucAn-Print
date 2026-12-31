@@ -10,7 +10,7 @@
   import Modal from './Modal.svelte';
   import { caps } from '../lib/caps.svelte';
   import { device, refresh } from '../lib/device.svelte';
-  import { ERROR_CODES } from '../lib/printer-status';
+  import { codeName } from '../lib/printer-status';
   import { fileSource, type StoredFile } from '../lib/files.svelte';
   import {
     defaultPaper,
@@ -286,8 +286,8 @@
         toast('Đã hủy lệnh in');
       } else {
         await refresh(); // the board says why, with the code the shop asks for
-        const code = ERROR_CODES[device.printer?.fault ?? ''];
-        toast(`In thất bại${code ? ` (mã ${code})` : ''}: ${(e as Error).message}`, 'error', [], 9000);
+        const code = device.printer?.fault;
+        toast(`In thất bại${code ? ` (mã ${code})` : ''}: ${(code && codeName(code)) || (e as Error).message}`, 'error', [], 9000);
       }
       phase = 'setup';
     } finally {

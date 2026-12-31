@@ -6,6 +6,12 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC8 — 31/12/2026
+
+- Lần in hỏng có mã lỗi. Trang Báo lỗi có bảng mã đầy đủ và danh sách lỗi gần đây.
+- Dòng trạng thái ghi khay giấy đang dùng và đúng số trang.
+- Mới thử giả lập, chưa in trên máy thật.
+
 ## 3.0.0-RC7 — 31/12/2026
 
 - Chỉ có ở bản Canon LBP. LBP2900, LBP3300: lúc máy rảnh, mạch thử hỏi số trang máy in tự lưu, ghi vào /diagnostics.txt để kỹ thuật xem.
