@@ -6,6 +6,14 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC7 — 31/12/2026
+
+- Mạch lấy bản cập nhật từ server Phúc An, chỉ cài bản có chữ ký của Phúc An.
+- Mới: Nhận diện riêng. Mạch có mã kích hoạt đổi được logo, tên, địa chỉ, số điện thoại trên trang in thử.
+- Mới: Gửi số liệu (phiên bản, số trang) cho Phúc An. Chỉ gửi khi bạn cho phép, tắt lại được.
+- Thêm trang giấy phép và tác giả.
+- Mới thử giả lập, chưa thử trên máy in thật.
+
 ## 3.0.0-RC5 — 31/12/2026
 
 - Sửa logo Phúc An bị bể trên trang in thử.
