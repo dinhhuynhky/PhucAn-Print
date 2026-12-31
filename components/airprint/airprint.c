@@ -124,6 +124,7 @@ typedef struct {
     uint64_t order;             // document admission order, zero until submitted
     uint8_t *spool;
     size_t spool_size, spool_capacity;
+    int tray;                   // media-source: 0 = the device's default, 1.. = that cassette
     bool web_print;             // document submitted through the web print dialog
     bool receiving;
     bool replying;              // retain the job until its IPP response is serialized
@@ -141,8 +142,31 @@ static time_t s_start;
 static int s_connections;
 static atomic_bool s_waiting_for_paper;
 static atomic_bool s_capt_restart_required;
+static _Atomic(const char *) s_fault;
+static atomic_int s_default_tray = -1;     // -1 = never set
 static pthread_mutex_t s_link_lock = PTHREAD_MUTEX_INITIALIZER;
 static unsigned s_link_generation;
+
+void airprint_set_fault(const char *reason)
+{
+    atomic_store(&s_fault, reason);
+}
+
+void airprint_set_paper_out(bool waiting)
+{
+    atomic_store(&s_waiting_for_paper, waiting);
+}
+
+void airprint_set_default_tray(int tray)
+{
+    atomic_store(&s_default_tray, tray);
+}
+
+int airprint_default_tray(const printer_driver_t *d)
+{
+    int tray = atomic_load(&s_default_tray);
+    return tray < 0 && d->ntrays ? 1 : tray > 0 && tray <= d->ntrays ? tray : 0;
+}
 
 bool airprint_printer_restart_required(void)
 {
@@ -159,6 +183,7 @@ void airprint_printer_reconnected(void)
     pthread_mutex_lock(&s_link_lock);
     ++s_link_generation;
     atomic_store(&s_capt_restart_required, false);
+    atomic_store(&s_fault, NULL);
     atomic_store(&s_waiting_for_paper, false);
     pthread_mutex_unlock(&s_link_lock);
 }
@@ -784,7 +809,7 @@ static void media_size(ipp_out_t *o, const char *member, int x, int y)
 }
 
 // one media-col value: name == NULL adds another value to the attribute
-static void media_col(ipp_out_t *o, const char *name, const char *key, int x, int y)
+static void media_col(ipp_out_t *o, const char *name, const char *key, int x, int y, const char *source)
 {
     ipp_out_coll_begin(o, name);
     ipp_out_member(o, "media-key");
@@ -801,18 +826,52 @@ static void media_col(ipp_out_t *o, const char *name, const char *key, int x, in
     ipp_out_member(o, "media-bottom-margin");
     ipp_out_int(o, IPP_TAG_INTEGER, NULL, s_cfg->driver->margin_bottom);
     ipp_out_member(o, "media-source");
-    ipp_out_str(o, IPP_TAG_KEYWORD, NULL, "auto");
+    ipp_out_str(o, IPP_TAG_KEYWORD, NULL, source);
     ipp_out_member(o, "media-type");
     ipp_out_str(o, IPP_TAG_KEYWORD, NULL, "stationery");
     ipp_out_coll_end(o);
 }
 
-// media-col-database / -ready: one value per paper of the driver
+// IPP media-source keywords (PWG 5100.7), by tray number
+static const char *const TRAYS[] = {"auto", "tray-1", "tray-2"};
+#define MAX_TRAYS ((int)(sizeof(TRAYS) / sizeof(TRAYS[0])) - 1)
+
+static int tray_count(void)
+{
+    int n = s_cfg->driver->ntrays;
+    return n < MAX_TRAYS ? n : MAX_TRAYS;
+}
+
+// The media-source of the job's media-col, 0 = none, "auto" or not ours
+static int requested_tray(const ipp_request_t *req)
+{
+    int i = ipp_find_index(req, IPP_TAG_JOB, "media-col");
+    if (i < 0 || req->attrs[i].tag != IPP_TAG_BEGIN_COLLECTION)
+        return 0;
+    for (int depth = 1; depth > 0 && ++i < req->nattrs;) {
+        const ipp_attr_t *a = &req->attrs[i];
+        if (a->tag == IPP_TAG_BEGIN_COLLECTION)
+            depth++;
+        else if (a->tag == IPP_TAG_END_COLLECTION)
+            depth--;
+        else if (depth == 1 && a->tag == IPP_TAG_MEMBERNAME && ipp_attr_is(a, "media-source") && i + 1 < req->nattrs)
+            for (int t = 1; t <= tray_count(); t++)
+                if (ipp_attr_is(&req->attrs[i + 1], TRAYS[t]))
+                    return t;
+    }
+    return 0;
+}
+
+// media-col-database / -ready: one value per paper of the driver, then one
+// per paper of each cassette
 static void media_cols(ipp_out_t *o, const char *name)
 {
     const printer_driver_t *d = s_cfg->driver;
     for (int i = 0; i < d->npapers; i++)
-        media_col(o, i ? NULL : name, d->papers[i].pwg, d->papers[i].width, d->papers[i].height);
+        media_col(o, i ? NULL : name, d->papers[i].pwg, d->papers[i].width, d->papers[i].height, TRAYS[0]);
+    for (int t = 1; t <= tray_count(); t++)
+        for (int i = 0; i < d->ncassette_papers; i++)
+            media_col(o, NULL, d->papers[i].pwg, d->papers[i].width, d->papers[i].height, TRAYS[t]);
 }
 
 // the papers' names, NULL-terminated
@@ -848,7 +907,9 @@ static void get_status(airprint_status_t *st)
     if (st->connected && atomic_load(&s_waiting_for_paper)) {
         if (st->nreasons < (int)(sizeof(st->reasons) / sizeof(st->reasons[0])))
             st->reasons[st->nreasons++] = "media-empty-error";
-        snprintf(st->message, sizeof(st->message), "Hết giấy. Nạp thêm giấy rồi bấm nút giấy trên Canon.");
+        snprintf(st->message, sizeof(st->message), "%s",
+                 s_cfg->driver->ntrays ? "Khay đang chọn hết giấy. Nạp giấy rồi đẩy khay vào sát, máy sẽ in tiếp."
+                                       : "Hết giấy. Nạp thêm giấy rồi bấm nút giấy trên Canon.");
     } else if (st->connected && is_canon_capt(s_cfg->driver) &&
                atomic_load(&s_capt_restart_required)) {
         if (st->nreasons < (int)(sizeof(st->reasons) / sizeof(st->reasons[0])))
@@ -964,7 +1025,8 @@ static void add_printer_attrs(ipp_out_t *o, const conn_t *c, const filter_t *f)
     if (W("media-col-database"))
         media_cols(o, "media-col-database");
     if (W("media-col-default"))
-        media_col(o, "media-col-default", drv->papers[0].pwg, drv->papers[0].width, drv->papers[0].height);
+        media_col(o, "media-col-default", drv->papers[0].pwg, drv->papers[0].width, drv->papers[0].height,
+                  TRAYS[0]);
     if (W("media-col-ready"))
         media_cols(o, "media-col-ready");
     if (W("media-col-supported"))
@@ -986,7 +1048,8 @@ static void add_printer_attrs(ipp_out_t *o, const conn_t *c, const filter_t *f)
         }
     }
     if (W("media-source-supported"))
-        ipp_out_str(o, IPP_TAG_KEYWORD, "media-source-supported", "auto");
+        for (int t = 0; t <= tray_count(); t++)
+            ipp_out_str(o, IPP_TAG_KEYWORD, t ? NULL : "media-source-supported", TRAYS[t]);
     if (W("media-supported"))
         ipp_out_strs(o, IPP_TAG_KEYWORD, "media-supported", media_names(papers));
     if (W("media-type-supported"))
@@ -1369,6 +1432,7 @@ static job_t *job_create(const ipp_request_t *req)
     j->created = time(NULL);
     ipp_attr_str(ipp_find(req, IPP_TAG_OPERATION, "job-name"), j->name, sizeof(j->name));
     ipp_attr_str(ipp_find(req, IPP_TAG_OPERATION, "requesting-user-name"), j->user, sizeof(j->user));
+    j->tray = requested_tray(req);
     return j;
 }
 
@@ -1394,6 +1458,7 @@ typedef struct {
     int resize_width, input_dpi, input_bpp;
     uint8_t *downsample_row;
     int err;                    // first failure, an IPP status
+    const char *fault;          // why, from the driver
 } pipe_t;
 
 static void pipe_paper_out(void *ctx, bool waiting)
@@ -1409,6 +1474,11 @@ static bool pipe_canceled(void *ctx)
 {
     pipe_t *p = ctx;
     return p->job->cancel;
+}
+
+static void pipe_fault(void *ctx, const char *reason)
+{
+    ((pipe_t *)ctx)->fault = reason;
 }
 
 static void pipe_restart_required(void *ctx, bool required)
@@ -1497,9 +1567,11 @@ static int pipe_page_begin(void *user, const raster_page_t *pg)
         int paper = printer_driver_paper_for_size(d, pg->width, pg->height, pg->dpi);
         p->io = (printer_io_t){.write = pipe_write, .read = pipe_read, .flush = pipe_flush, .sync = pipe_sync,
                                .paper_out = pipe_paper_out, .canceled = pipe_canceled,
-                               .restart_required = pipe_restart_required, .ctx = p};
+                               .restart_required = pipe_restart_required, .fault = pipe_fault, .ctx = p,
+                               .tray = printer_driver_tray(d, p->job->tray ? p->job->tray : airprint_default_tray(d), paper)};
         p->dpi = pg->dpi;
-        LOGI("job %d: %s %d dpi, %s", p->job->id, d->papers[paper].name, pg->dpi, pg->bytes_pp == 3 ? "color" : "gray");
+        LOGI("job %d: %s %d dpi, %s, tray %d", p->job->id, d->papers[paper].name, pg->dpi,
+             pg->bytes_pp == 3 ? "color" : "gray", p->io.tray);
         p->drv_job = d->job_begin(d, &p->io, dpi, paper);
         if (!p->drv_job) {
             p->err = IPP_INTERNAL_ERROR;
@@ -1735,6 +1807,7 @@ static int print_document(conn_t *c, job_t *j)
         return canceled ? IPP_OK : IPP_INTERNAL_ERROR;
     }
     p->job = j;
+    airprint_set_fault(NULL);
     // job_open may wait for USB recovery. Capture the connection it actually
     // acquired, rather than the disconnected generation before that wait.
     pthread_mutex_lock(&s_link_lock);
@@ -1859,6 +1932,7 @@ static int print_document(conn_t *c, job_t *j)
         } else if (p->err == IPP_DEVICE_ERROR || (decoded && !link_ok)) {
             j->reason = "printer-stopped";
             status = IPP_DEVICE_ERROR;
+            airprint_set_fault(p->fault ? p->fault : "other-error");
         } else {
             j->reason = p->err || r == RASTER_ERR_FORMAT || r == RASTER_ERR_UNSUPPORTED
                 ? "document-unprintable-error" : "document-format-error";
@@ -2418,12 +2492,17 @@ int airprint_status_json(void *ctx, char *buf, size_t n)
         PUT("%d", driver->resolutions[i]);
     }
     PUT("]");
+    if (tray_count())
+        PUT(",\"trays\":%d,\"tray\":%d", tray_count(), airprint_default_tray(driver));
     pthread_mutex_lock(&s_lock);
     expire_pending();
     int state = printer_state(&st);
     PUT(",\"connected\":%s,\"state\":\"%s\",\"message\":", st.connected ? "true" : "false",
         state == 5 ? "stopped" : state == 4 ? "processing" : "idle");
     STR(st.message[0] ? st.message : st.connected ? "Ready" : "Printer not connected");
+    const char *fault = atomic_load(&s_fault);
+    if (fault)
+        PUT(",\"fault\":\"%s\"", fault);
     if (st.pc_in_use)
         PUT(",\"pcInUse\":true");
     PUT(",\"reasons\":[");

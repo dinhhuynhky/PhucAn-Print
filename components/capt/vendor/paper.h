@@ -27,6 +27,7 @@ struct page_dims_s {
 	/* set by CUPS */
 	unsigned media_type;
 	unsigned media_adapt;
+	unsigned media_source;     /* PaperSrc: 0 auto or manual slot, 1 cassette 1, 2 cassette 2 */
 	char media_size[0x40];
 	unsigned paper_width;
 	unsigned paper_height;

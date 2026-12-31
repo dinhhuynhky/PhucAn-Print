@@ -6,6 +6,13 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC6 — 31/12/2026
+
+- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.
+- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.
+- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.
+- Mới thử giả lập, chưa in trên LBP3300 thật.
+
 ## 3.0.0-RC5 — 31/12/2026
 
 - Sửa logo Phúc An bị bể trên trang in thử.

@@ -102,6 +102,20 @@ int airprint_http_detach(airprint_http_t *h);
 // events.h source: the printer, its status and the recent jobs as JSON.
 int airprint_status_json(void *ctx, char *buf, size_t n);
 
+// Why the last print failed, an IPP reason ("other-error"; a constant string),
+// shown with its code until the next one starts. NULL = it did not fail.
+void airprint_set_fault(const char *reason);
+// A print outside the job queue (the button) waits for paper.
+void airprint_set_paper_out(bool waiting);
+
+// The cassette of jobs that do not name one (media-source absent or "auto"):
+// 0 = the printer chooses. Until it is set, the main cassette on printers with
+// a choice (an LBP3300 left to choose did not feed from its cassette). Kept by
+// the caller.
+struct printer_driver;
+void airprint_set_default_tray(int tray);
+int airprint_default_tray(const struct printer_driver *d);
+
 // The same for the device's own display: the printer status (refreshed at
 // most every 2 s, as for the JSON) and the running job, else the last one.
 typedef struct {

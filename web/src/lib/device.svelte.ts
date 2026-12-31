@@ -23,6 +23,10 @@ export interface Job {
 export interface PrinterState {
   papers?: string[];
   resolutions?: number[];
+  /** cassettes to choose from (LBP3300); absent on printers without a choice */
+  trays?: number;
+  /** the cassette of jobs that name none, 0 = the printer chooses */
+  tray?: number;
   name: string;
   model: string;
   connected: boolean;
@@ -31,6 +35,8 @@ export interface PrinterState {
   /** a computer on the printer's own USB port has it: Wi-Fi jobs wait */
   pcInUse?: boolean;
   reasons: string[];
+  /** why the last print failed, until the next one starts */
+  fault?: string;
   supplies: Supply[];
   active: number;
   jobCount?: number;

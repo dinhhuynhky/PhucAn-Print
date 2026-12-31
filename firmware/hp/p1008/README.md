@@ -1,10 +1,11 @@
-# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC5
+# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC6
 
 **Ngày phát hành** 31/12/2026 · **Profile** `hp_p1008` · **Model** `p1008`
 
-- Sửa logo Phúc An bị bể trên trang in thử.
-- Canon LBP (CAPT): bản in thường không còn mất màu xám nhạt, các mức xám 50 đến 70% tách nhau rõ.
-- Trang in thử của RC4 đã in đủ trang trên LBP2900 thật. Hai phần sửa ở bản này mới thử giả lập.
+- Canon LBP3300: kéo giấy từ khay dưới. Mặc định dùng Khay 1, đổi ở Cài đặt, Máy in, hoặc chọn khi in.
+- LBP3300: khay đã chọn hết giấy thì web báo và chờ, nạp giấy xong in tiếp.
+- Canon LBP (CAPT): in hỏng thì web hiện mã lỗi E03, E04, E05, E06.
+- Mới thử giả lập, chưa in trên LBP3300 thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.
 

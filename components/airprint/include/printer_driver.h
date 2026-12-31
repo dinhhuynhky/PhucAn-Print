@@ -37,7 +37,11 @@ typedef struct {
     void (*paper_out)(void *ctx, bool waiting);
     bool (*canceled)(void *ctx);
     void (*restart_required)(void *ctx, bool required);
+    // optional: why the job is about to fail, an IPP reason ("media-jam-error");
+    // a constant string
+    void (*fault)(void *ctx, const char *reason);
     void *ctx;
+    int tray;                   // paper source: 0 = the printer chooses, 1.. = that cassette
 } printer_io_t;
 
 typedef struct {
@@ -66,6 +70,8 @@ typedef struct printer_driver {
     const printer_paper_t *papers;              // the first is the default
     int npapers;
     int margin_left, margin_right, margin_top, margin_bottom;   // unprintable borders, 1/100 mm
+    int ntrays;                 // cassettes a job can choose between, 0 = no choice
+    int ncassette_papers;       // the first this many papers fit the cassettes
     const void *model;          // the driver's own data (e.g. the Canon stream variant)
 
     // --- a job: pages of raster lines at one dpi on one paper.
@@ -114,6 +120,9 @@ int printer_driver_paper_for_size(const printer_driver_t *d, int width_px, int h
 // The URF capability string (DNS-SD TXT and IPP), e.g.
 // "V1.4,CP1,W8,SRGB24,RS300-600,MT1,PQ3-4-5".
 void printer_driver_urf(const printer_driver_t *d, char *buf, size_t n);
+// The tray a page can really come from: `tray`, or 0 when the printer has no
+// such cassette or the paper (an envelope) does not fit one.
+int printer_driver_tray(const printer_driver_t *d, int tray, int paper);
 bool printer_driver_has_dpi(const printer_driver_t *d, int dpi);
 
 #ifdef __cplusplus

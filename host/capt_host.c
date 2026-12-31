@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern const printer_driver_t canon_lbp2900_driver;
+extern const printer_driver_t canon_lbp2900_driver, canon_lbp3300_driver;
 #include "capt_sim.h"
 static void lifecycle(int paper, int rgb, int dpi)
 {
@@ -31,7 +31,7 @@ static void lifecycle(int paper, int rgb, int dpi)
     assert(!d->job_end(j));
     assert(f.paper_width==(unsigned)(d->papers[paper].width*600/2540));
     assert(f.paper_height==(unsigned)(d->papers[paper].height*600/2540));
-    assert(f.paper_code==(paper==1?13:paper==2?3:2));
+    static const unsigned code[]={0x02,0x0D,0x0C,0x07}; assert(f.paper_code==code[paper]);   // A4, Letter, Legal, B5
     assert(f.pages==2 && f.black_end==2 && f.start_print==2 && f.video==2*(((d->papers[paper].height-d->margin_top-d->margin_bottom)*600/2540+69)/70) && f.bytes>1000);
 }
 static void failures(void)
@@ -39,7 +39,7 @@ static void failures(void)
     const printer_driver_t *d=&canon_lbp2900_driver;
     fake_t f={.fail_read=1}; printer_io_t link=io(&f);
     assert(!d->job_begin(d,&link,150,0));
-    assert(!d->job_begin(d,&link,600,9));
+    assert(!d->job_begin(d,&link,600,d->npapers));
     void *j=d->job_begin(d,&link,600,0); assert(j);
     assert(d->page_begin(j,4960,7015,1)<0); assert(d->job_end(j)<0);
     memset(&f,0,sizeof(f)); f.bad_cmd=1;
@@ -158,8 +158,60 @@ static void stalled_drain_recovery(void)
     puts("CAPT stalled drain: recovered the reservation and printed the next job on the same connection");
 }
 
+// PaperSrc of a page sent with this tray on this paper
+static unsigned paper_source(const printer_driver_t *d, int tray, int paper)
+{
+    fake_t f = {.strict_session = 1};
+    printer_io_t link = io(&f);
+    link.tray = tray;
+    f.crop_width = (d->papers[paper].width - d->margin_left - d->margin_right) * 600 / 2540;
+    int w = d->papers[paper].width * 300 / 2540, h = d->papers[paper].height * 300 / 2540;
+    void *j = d->job_begin(d, &link, 300, paper);
+    assert(j && !d->page_begin(j, w, h, 1));
+    for (int y = 0; y < h; y++) assert(!d->page_line(j, y, NULL));
+    assert(!d->page_end(j) && !d->job_end(j) && f.begin_pages == 1);
+    return f.paper_source;
+}
+
+static void trays(void)
+{
+    const printer_driver_t *d = &canon_lbp3300_driver;
+    for (int tray = 0; tray <= 2; tray++) assert(paper_source(d, tray, 0) == (unsigned)tray);
+    assert(paper_source(d, 3, 0) == 0);                         // no such cassette
+    assert(!strcmp(d->papers[8].name, "EnvDL") && paper_source(d, 2, 8) == 0);  // envelopes: manual slot
+    assert(paper_source(&canon_lbp2900_driver, 2, 0) == 0);     // LBP2900: unchanged
+    puts("CAPT trays: LBP3300 auto/cassette 1/cassette 2, envelopes by the manual slot, LBP2900 unchanged");
+}
+
+// The chosen source is empty while another one has paper, or the page jams
+static void tray_empty(int tray, unsigned pap_out, bool jam)
+{
+    const printer_driver_t *d = &canon_lbp3300_driver;
+    fake_t f = {.strict_session = 1, .paper_out_page = 1, .pap_out = pap_out, .jam = jam};
+    printer_io_t link = io(&f);
+    link.tray = tray;
+    void *j = d->job_begin(d, &link, 300, 0);
+    assert(j && !d->page_begin(j, 2480, 3508, 1));
+    for (int y = 0; y < 3508; y++) assert(!d->page_line(j, y, NULL));
+    int r = d->page_end(j);
+    if (jam) {
+        assert(r < 0 && !strcmp(f.reason, "media-jam-error") && !f.paper_pauses);
+        d->job_abort(j);
+        return;
+    }
+    assert(!r && !d->job_end(j));
+    assert(f.paper_pauses == 1 && f.paper_resumes == 1 && f.begin_pages == 2 && f.paper_source == (unsigned)tray);
+}
+
 int main(void)
 {
+    tray_empty(0, 0x40, false);     // the manual slot is empty, the cassette is not
+    tray_empty(1, 0x80, false);     // the other way round
+    tray_empty(2, 0xc0, false);
+    tray_empty(1, 0x40, false);     // rejected though the bit says paper: after 5 s
+    tray_empty(1, 0x40, true);
+    puts("CAPT trays: an empty source waits for paper and resumes, a jam says so");
+    trays();
     assert(printer_driver_match(0x04a9,0x2676,"")==&canon_lbp2900_driver);
     for (int dpi=300; dpi<=600; dpi+=300) for(int paper=0;paper<4;paper++) for(int rgb=0;rgb<2;rgb++) lifecycle(paper,rgb,dpi);
     failures();
@@ -169,5 +221,5 @@ int main(void)
     paper_refill(0);
     paper_refill(8);
     puts("CAPT sessions: 3 consecutive jobs on one device, incrementing IDs 41-43, delayed delivery and rejected ReleaseUnit passed");
-    puts("CAPT: PASS: A4/Letter/A5/A6, grayscale/RGB, two pages, full-buffer streaming, fragmented replies, disconnect, malformed reply, incomplete/canceled job");
+    puts("CAPT: PASS: A4/Letter/Legal/B5, grayscale/RGB, two pages, full-buffer streaming, fragmented replies, disconnect, malformed reply, incomplete/canceled job");
 }

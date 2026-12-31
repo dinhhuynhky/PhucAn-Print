@@ -102,6 +102,13 @@ const DICT = {
 
     // Papers & Jobs
     papersTitle: 'Khổ giấy in được',
+    trayLbl: 'Khay giấy',
+    trayAuto: 'Máy in tự chọn',
+    tray1: 'Khay 1 (khay chính)',
+    tray2: 'Khay 2 (khay lắp thêm ở dưới)',
+    trayDefault: 'Theo cài đặt: {name}',
+    traySaved: 'Đã lưu khay giấy.',
+    trayHelp: 'Dùng cho lệnh in không chọn khay. Lấy hết giấy ở khe nạp tay thì máy mới kéo giấy từ khay. Chỉ chọn Khay 2 khi máy có lắp khay này.',
     jobsTitle: 'Lệnh in',
     filterAll: 'Tất cả',
     jobsEmpty: 'Chưa có lệnh in nào từ khi mạch khởi động.',
@@ -434,6 +441,13 @@ const DICT = {
 
     // Papers & Jobs
     papersTitle: 'Paper sizes',
+    trayLbl: 'Paper tray',
+    trayAuto: 'Printer chooses',
+    tray1: 'Tray 1 (main cassette)',
+    tray2: 'Tray 2 (optional lower cassette)',
+    trayDefault: 'As in settings: {name}',
+    traySaved: 'Paper tray saved.',
+    trayHelp: 'For jobs that do not choose a tray. The printer feeds from a tray only when the manual slot is empty. Choose Tray 2 only if it is installed.',
     jobsTitle: 'Print jobs',
     filterAll: 'All',
     jobsEmpty: 'No print jobs since the board started.',
@@ -715,4 +729,9 @@ export function t(key: I18nKey, vars?: Record<string, string | number>): string 
 /** For text used in one place: both languages side by side at the call. */
 export function L(vi: string, en: string): string {
   return i18n.lang === 'en' ? en : vi;
+}
+
+/** 0 = the printer chooses */
+export function trayName(n: number): string {
+  return t(n === 1 ? 'tray1' : n === 2 ? 'tray2' : 'trayAuto');
 }

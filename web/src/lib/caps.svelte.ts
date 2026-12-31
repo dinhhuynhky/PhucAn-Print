@@ -48,6 +48,10 @@ export const caps = {
     if (this.capt) return [300, 600];
     return r.includes(300) ? (r.includes(600) ? [300, 600] : [300]) : [600];
   },
+  /** Cassettes a job can choose between, 0 = no choice to show. */
+  get trays() {
+    return device.printer?.trays ?? 0;
+  },
   /** Ink levels: only drivers that read them send any, and -2 means unknown. */
   get ink() {
     return device.printer?.connected ? device.printer.supplies.filter((s) => s.level >= 0) : [];
