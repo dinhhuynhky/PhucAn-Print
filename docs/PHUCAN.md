@@ -26,7 +26,17 @@ Thêm mã máy in: sửa `flasher/models.js`.
 
 Tìm mạch đã có Wi-Fi: `flasher/lan.js` tìm trong mạng ngay trên trang (Chrome, Edge bản mới, sau khi người dùng
 cho phép truy cập mạng cục bộ), nhận ra mạch bằng `/icon.png` 128x128. `flasher/improv.js` hỏi địa chỉ qua cổng
-UART, trang cũng tự hỏi sau khi nạp xong. Đổi biểu tượng hoặc `HOSTNAME` trong firmware thì sửa cả `flasher/`.
+UART, trang cũng tự hỏi sau khi nạp xong. Đổi biểu tượng trong firmware thì sửa cả `flasher/`.
+
+## Tên của mạch
+
+Hai mạch chung một mạng phải khác tên, nên tên mặc định có thêm bốn ký tự cuối của mã mạch (`src/board_name.h`),
+giống sóng thiết lập `PhucAn-Print-3FA2`: địa chỉ `phucan-print-3fa2.local`, máy in `Phuc An Printer 3FA2`.
+
+- Máy in đã đặt tên thì giữ nguyên. Mạch đã vào Wi-Fi từ bản cũ mà chưa đặt tên cũng giữ tên mặc định cũ, vì
+  điện thoại và máy tính nhớ máy in theo tên. Muốn lấy tên mới: Cài đặt, Máy in, Về mặc định.
+- Mạch đã vào Wi-Fi từ bản cũ (tới 3.0.0-RC8) vẫn trả lời thêm ở `phucan-print.local`. Có nhiều mạch như vậy thì chỉ
+  một mạch trả lời tên này, các mạch còn lại mở bằng tên riêng.
 
 ## Giao diện
 

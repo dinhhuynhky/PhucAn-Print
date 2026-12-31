@@ -4,8 +4,8 @@
 import { EDITIONS } from './models.js';
 
 export const canScan = () => isSecureContext && 'targetAddressSpace' in Request.prototype;
-// Tên mạng (HOSTNAME trong .env.example). Mạch thứ hai trong cùng mạng tự thêm -2, -3…
-// Các tên sau là của bản cũ, tới 29/12/2026.
+// Tên mạng của bản cũ. Từ sau 3.0.0-RC8 tên có thêm bốn ký tự của từng mạch (phucan-print-3fa2.local) nên không
+// đoán trước được; các tên này chỉ thử khi quét địa chỉ không ra.
 const names = ['phucan-print', 'phucan-print-2', 'phucan-print-3', 'print-server-esp32', ...Object.values(EDITIONS).map((e) => e.host)].map((n) => n + '.local');
 // Dải mạng hay gặp ở router Việt Nam, dò cổng .1 và .254 để biết mình đang ở dải nào
 const NETS = ['192.168.1', '192.168.0', '192.168.100', '192.168.10', '192.168.2', '192.168.3', '192.168.18', '192.168.31', '192.168.50',
@@ -58,8 +58,7 @@ export async function scanLan({ net = '', say, found }) {
     await Promise.race([probe([...gates, ...names], wait, () => {}), allowed]);
     clearInterval(watch);
     if ((await permission()) === 'denied') return { denied: true, count, nets: [] };
-    const [hits] = await Promise.all([probe(gates, 3000, () => {}), probe(names, 4000, seen)]);
-    if (count) return { count, nets: [] };
+    const hits = await probe(gates, 3000, () => {});
     if (!hits.length && (await permission()) !== 'granted') return { asked: true, count, nets: [] };
     nets = [...new Set(hits.map((h) => h.replace(/\.\d+$/, '')))];
   }
@@ -69,6 +68,7 @@ export async function scanLan({ net = '', say, found }) {
     await probe(all, 3000, seen);
     if (count) break;
   }
+  if (!net && !count) await probe(names, 4000, seen);
   if ((await permission()) === 'denied') return { denied: true, count, nets: [] };
   return { count, nets };
 }
