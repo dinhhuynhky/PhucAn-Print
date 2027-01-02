@@ -24,6 +24,7 @@
   import { askConfirm, ui } from './lib/ui.svelte';
   import { AP_PREFIX, SHOP_TEL } from './lib/brand';
   import { i18n, L, setLang } from './lib/i18n.svelte';
+  import { staticProblem, type StaticField } from './lib/ipv4';
 
   type Step = 'welcome' | 'network' | 'name' | 'connect' | 'done';
   const STEPS = $derived([L('Bắt đầu', 'Start'), 'Wi-Fi', L('Thiết bị', 'Printer'), L('Hoàn tất', 'Finish')]);
@@ -47,6 +48,29 @@
   const ssidOk = $derived(ssid.length > 0 && enc.encode(ssid).length <= 32);
   const passBytes = $derived(enc.encode(password).length);
   const passOk = $derived(passBytes === 0 || (passBytes >= 8 && passBytes <= 63));
+
+  // For technicians: a fixed address, where the router gives none
+  let advanced = $state(false);
+  let fixed = $state(false);
+  const net = $state<Record<StaticField, string>>({ ip: '', mask: '255.255.255.0', gateway: '', dns: '' });
+  const FIELDS = $derived<[StaticField, string, string][]>([
+    ['ip', L('Địa chỉ IP', 'IP address'), '192.168.1.50'],
+    ['mask', L('Mặt nạ mạng', 'Subnet mask'), '255.255.255.0'],
+    ['gateway', L('Gateway (IP của router)', 'Gateway (the router’s IP)'), '192.168.1.1'],
+    ['dns', L('DNS, để trống thì dùng gateway', 'DNS, empty for the gateway'), net.gateway || '192.168.1.1'],
+  ]);
+  const netBad = $derived(fixed ? staticProblem(net) : null);
+  const netHint = $derived(
+    netBad && net[netBad].trim()
+      ? {
+          ip: L('Địa chỉ IP chưa đúng.', 'This IP address is not valid.'),
+          mask: L('Mặt nạ mạng chưa đúng. Thường là 255.255.255.0.', 'This subnet mask is not valid. Usually 255.255.255.0.'),
+          gateway: L('Gateway phải cùng lớp mạng với địa chỉ IP và khác địa chỉ IP.', 'The gateway must be in the same network as the IP address, and not the same address.'),
+          dns: L('DNS chưa đúng.', 'This DNS is not valid.'),
+        }[netBad]
+      : '',
+  );
+
   const nameOk = $derived(name.trim().length > 0 && enc.encode(name.trim()).length <= 48);
   const host = $derived(status?.hostname ? `${status.hostname}.local` : '');
   const apName = $derived(status?.ap_name || `${AP_PREFIX}-XXXX`);
@@ -130,7 +154,10 @@
         await post('/api/printer-name', { name: name.trim() });
         savedName = name.trim();
       }
-      await post('/api/setup', { ssid, password, mode: 'dhcp', agreed: true });
+      const address = fixed
+        ? { mode: 'static', ip: net.ip.trim(), mask: net.mask.trim(), gateway: net.gateway.trim(), dns: net.dns.trim() || net.gateway.trim() }
+        : { mode: 'dhcp' };
+      await post('/api/setup', { ssid, password, ...address, agreed: true });
     } catch (e) {
       error =
         e instanceof TypeError
@@ -148,9 +175,12 @@
         phase = 'joining';
         if (!s.pending) {
           if (s.error) {
+            if (s.error === 4) advanced = true;
             error =
               s.error === 5
                 ? L('Đã vào được Wi-Fi nhưng mạch không lưu được. Thử lại một lần nữa.', 'Joined, but the board could not save it. Try once more.')
+                : s.error === 4
+                ? L(`Đã vào được ${ssid}, mật khẩu đúng, nhưng router không cấp địa chỉ IP. Đặt IP tĩnh ở mục Nâng cao bên dưới, hoặc nhờ người quản lý mạng giữ chỗ IP (DHCP reservation) cho MAC của mạch.`, `Joined ${ssid}, the password is right, but the router gave no IP address. Set a static IP under Advanced below, or have the network’s manager reserve one (DHCP reservation) for the board’s MAC.`)
                 : L(`Không vào được ${ssid}. Thường là sai mật khẩu hoặc mạch ở quá xa bộ phát.`, `Could not join ${ssid}. Usually a wrong password, or the board is too far from the router.`);
             return go('network');
           }
@@ -246,7 +276,7 @@
         id="wifi"
         onsubmit={(e) => {
           e.preventDefault();
-          if (ssidOk && passOk) go('name');
+          if (ssidOk && passOk && !netBad) go('name');
         }}
       >
         {#if typing}
@@ -274,6 +304,25 @@
               {passOk ? L('Để trống nếu Wi-Fi không có mật khẩu.', 'Leave empty if the Wi-Fi has no password.') : L('Mật khẩu Wi-Fi có từ 8 đến 63 ký tự.', 'A Wi-Fi password has 8 to 63 characters.')}
             </span>
           </div>
+          <details bind:open={advanced}>
+            <summary>{L('Nâng cao: đặt IP tĩnh', 'Advanced: static IP')}</summary>
+            <div class="adv">
+              {#if status?.mac}<p class="small muted">{L('MAC Wi-Fi của mạch', 'The board’s Wi-Fi MAC')}: <b>{status.mac}</b></p>{/if}
+              <label class="tick"><input type="checkbox" bind:checked={fixed} /> {L('Dùng IP tĩnh', 'Use a static IP')}</label>
+              {#if fixed}
+                <p class="small muted">{L('Hỏi người quản lý mạng một IP còn trống, cùng mạng với điện thoại và máy tính sẽ in.', 'Ask the network’s manager for a free IP, in the same network as the phones and computers that will print.')}</p>
+                {#each FIELDS as [key, label, hint] (key)}
+                  <label class="field">
+                    <span class="label">{label}</span>
+                    <!-- a Vietnamese number pad has a comma in place of the dot -->
+                    <input class="input" enterkeyhint="next" inputmode="decimal" placeholder={hint} maxlength="15" autocomplete="off" aria-invalid={netBad === key && !!netHint}
+                      bind:value={() => net[key], (v) => (net[key] = v.replaceAll(',', '.'))} />
+                    {#if netBad === key && netHint}<span class="small err">{netHint}</span>{/if}
+                  </label>
+                {/each}
+              {/if}
+            </div>
+          </details>
         {/if}
       </form>
       <div class="foot">
@@ -304,7 +353,7 @@
           <li>{L('Vào phần Wi-Fi của điện thoại.', 'Open the phone’s Wi-Fi settings.')}</li>
           <li>{L('Còn thấy', 'If you still see')} <b>{apName}</b> {L('thì chọn lại rồi quay về trang này để xem kết quả.', 'join it again and come back here for the result.')}</li>
           <li>
-            {L('Không thấy nữa là mạch đã vào Wi-Fi. Chuyển điện thoại sang', 'If it is gone, the board has joined. Switch the phone to')} <b>{ssid}</b>{#if host}{L(' rồi mở', ' and open')} <a href={`http://${host}/`}>http://{host}/</a>{:else}{L(', bấm In trong ảnh hoặc tệp và chọn', ', tap Print on a photo or file and choose')} <b>{name.trim()}</b>{/if}.
+            {L('Không thấy nữa là mạch đã vào Wi-Fi. Chuyển điện thoại sang', 'If it is gone, the board has joined. Switch the phone to')} <b>{ssid}</b>{#if fixed || host}{@const at = fixed ? net.ip.trim() : host}{L(' rồi mở', ' and open')} <a href={`http://${at}/`}>http://{at}/</a>{:else}{L(', bấm In trong ảnh hoặc tệp và chọn', ', tap Print on a photo or file and choose')} <b>{name.trim()}</b>{/if}.
           </li>
         </ol>
         <p class="wait small muted"><LoaderCircle class="spin" size={18} /> {L('Vẫn đang thử liên lạc lại…', 'Still trying to reach it…')}</p>
@@ -350,7 +399,7 @@
       {#if step === 'welcome'}
         <button class="btn primary big" onclick={() => go('network')}>{L('Đồng ý và bắt đầu', 'Agree and start')} <ArrowRight size={20} /></button>
       {:else if step === 'network'}
-        <button class="btn primary big" form="wifi" disabled={!ssidOk || !passOk}>{L('Tiếp tục', 'Continue')} <ArrowRight size={20} /></button>
+        <button class="btn primary big" form="wifi" disabled={!ssidOk || !passOk || !!netBad}>{L('Tiếp tục', 'Continue')} <ArrowRight size={20} /></button>
       {:else}
         <button class="btn primary big" form="named" disabled={!nameOk}>{L('Lưu và kết nối', 'Save and connect')}</button>
       {/if}
@@ -365,6 +414,23 @@
     align-content: center;
     color: var(--muted);
     cursor: pointer;
+  }
+  .adv {
+    display: grid;
+    gap: 16px;
+    padding-top: 4px;
+  }
+  .tick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  .tick input {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent);
   }
   .terms {
     padding: 12px 16px 4px;

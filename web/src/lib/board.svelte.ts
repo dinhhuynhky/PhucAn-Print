@@ -6,9 +6,10 @@ export interface SetupStatus {
   pending: boolean;
   ap: boolean;
   busy: boolean;
-  error: number; // 0, 3 = could not join, 5 = could not save
+  error: number; // 0, 3 = could not join, 4 = joined but no address from DHCP, 5 = could not save
   ip: string;
   ap_name: string;
+  mac?: string; // the Wi-Fi address the router sees
   firmware: string;
   reports?: boolean; // built to report to the shop's server
   hostname?: string; // firmware that does not send it: the row is hidden

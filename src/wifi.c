@@ -35,6 +35,8 @@ static portMUX_TYPE s_setup_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool s_configuration_pending;
 static bool s_scanning;
 static volatile int s_setup_error;
+// On the access point (password accepted), with or without an address.
+static volatile bool s_linked;
 static volatile bool s_initial_credentials;
 static TickType_t s_offline_at, s_ap_close_at, s_handover_at;
 static volatile TickType_t s_force_until;
@@ -101,9 +103,12 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data) {
   if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
     if (s_has_credentials)
       esp_wifi_connect();
+  } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_CONNECTED) {
+    s_linked = true;
   } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
     const wifi_event_sta_disconnected_t *d = data;
     s_connected = false;
+    s_linked = false;
     taskENTER_CRITICAL(&s_setup_lock);
     bool scanning = s_scanning;
     taskEXIT_CRITICAL(&s_setup_lock);
@@ -171,6 +176,7 @@ static void result_url(uint8_t command) {
 static esp_err_t apply_credentials(const char *ssid, const char *password) {
   s_has_credentials = false;
   s_connected = false;
+  s_linked = false;
   esp_wifi_disconnect();
   wifi_config_t cfg = {0};
   memcpy(cfg.sta.ssid, ssid, strlen(ssid));
@@ -392,9 +398,13 @@ static void serial_task(void *arg) {
     } else if (s_pending &&
                xTaskGetTickCount() - s_started > pdMS_TO_TICKS(30000)) {
       s_pending = false;
+      // Joined, but the router gave no address: not a wrong password.
+      bool no_address = s_linked && !s_request.network.enabled;
       s_has_credentials = false;
       esp_wifi_disconnect();
-      s_setup_error = 3;
+      s_setup_error = no_address ? 4 : 3;
+      if (no_address)
+        ESP_LOGW(TAG, "joined %s but got no address from DHCP", s_ssid);
       memset(s_password, 0, sizeof(s_password));
       if (s_request.serial) {
         improv_serial_error(&s_improv, 3);

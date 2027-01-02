@@ -80,6 +80,14 @@ bool wifi_setup_http(airprint_http_t *h, const char *method, const char *path) {
     cJSON_AddNumberToObject(j, "error", wifi_setup_error());
     cJSON_AddStringToObject(j, "ip", ip);
     cJSON_AddStringToObject(j, "ap_name", wifi_setup_name());
+    /* the address the router sees, for a DHCP reservation */
+    uint8_t mac[6];
+    if (esp_wifi_get_mac(WIFI_IF_STA, mac) == ESP_OK) {
+      char text[18];
+      snprintf(text, sizeof(text), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0],
+               mac[1], mac[2], mac[3], mac[4], mac[5]);
+      cJSON_AddStringToObject(j, "mac", text);
+    }
     /* what the network calls this board now: mDNS renames it when another
      * board already holds the name */
     char host[MDNS_NAME_BUF_LEN];
