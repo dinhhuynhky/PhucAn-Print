@@ -2,10 +2,10 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "3.0.0-RC10",
-  "released": "31/12/2026",
+  "version": "3.0.0-RC12",
+  "released": "02/01/2027",
   "file": "firmware.bin",
-  "size": 2397248,
-  "sha256": "d6c5fa5ffb6dee62c4c94fd41611ca18642d6b444e4b63e31e7ed287178028a7",
-  "notes": "- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.\n- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.\n- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2399120,
+  "sha256": "968434e42bcd7389607afc877c035bff97bfa717c4cbb3a5895f239fe3f5fa16",
+  "notes": "- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.\n- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.\n- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

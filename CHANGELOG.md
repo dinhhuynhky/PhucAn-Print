@@ -6,6 +6,13 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC12 — 02/01/2027
+
+- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.
+- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.
+- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.
+- Mới thử giả lập, chưa thử trên máy thật.
+
 ## 3.0.0-RC10 — 31/12/2026
 
 - Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.

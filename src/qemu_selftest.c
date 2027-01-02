@@ -33,6 +33,7 @@
 #include "scan_service.h"
 #include "shared_buf.h"
 #include "webui.h"
+#include "wifi.h"
 
 // No PSRAM in QEMU: a small buffer in internal RAM (a bigger one starves the
 // network during the 600 dpi print test). Streams wrap it many times; a kept
@@ -120,7 +121,7 @@ static void scan_close(void *ctx)
 
 static bool http_handler(void *ctx, airprint_http_t *h, const char *method, const char *path)
 {
-    return shop_brand_http(h, method, path) || device_report_http(h, method, path) || cloud_update_http(h, method, path) ||
+    return wifi_setup_http(h, method, path) || shop_brand_http(h, method, path) || device_report_http(h, method, path) || cloud_update_http(h, method, path) ||
            scan_service_http(h, method, path) || events_http(h, method, path) || webui_http(h, method, path);
 }
 

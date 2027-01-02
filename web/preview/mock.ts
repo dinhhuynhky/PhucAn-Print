@@ -4,7 +4,7 @@
 import { setTheme } from '../src/lib/theme';
 import type { Job, PrinterState, ScanState } from '../src/lib/device.svelte';
 
-type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'failed' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'lost';
+type Scene = 'ready' | 'printing' | 'paper' | 'jam' | 'error' | 'failed' | 'usb' | 'pc' | 'offline' | 'wrong-password' | 'no-ip' | 'lost';
 let scene: Scene = 'ready';
 
 // What each firmware edition reports, copied from GET /api/state of the real server code
@@ -115,10 +115,12 @@ let joined = !location.pathname.endsWith('setup.html');
 let wifi = 'PhucAn Shop';
 let failed = 0;
 let wanted = '';
+let fixedIp = '';
 function setupStatus() {
   if (joining && Date.now() - joining > 5000) {
     joining = 0;
     if (scene === 'wrong-password') failed = 3;
+    else if (scene === 'no-ip' && !fixedIp) failed = 4;
     else {
       joined = true;
       wifi = wanted;
@@ -126,7 +128,7 @@ function setupStatus() {
   }
   return {
     connected: joined && !joining, pending: !!joining, ap: !joined, busy: false, error: failed,
-    ip: joined && !joining ? '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', firmware: '25/12/2026.2',
+    ip: joined && !joining ? fixedIp || '192.168.1.45' : '', ap_name: 'PhucAn-Print-3FA2', mac: '3C:84:27:AB:3F:A1', firmware: '25/12/2026.2',
   };
 }
 
@@ -201,6 +203,7 @@ window.fetch = async (input, init) => {
       });
     case '/api/setup':
       wanted = body.ssid;
+      fixedIp = body.mode === 'static' ? body.ip : '';
       failed = 0;
       joining = Date.now();
       return reply({ message: 'Đang kết nối, vui lòng chờ tối đa 30 giây…' }, 202);

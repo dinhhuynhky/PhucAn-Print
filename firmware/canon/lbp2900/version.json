@@ -2,10 +2,10 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "3.0.0-RC10",
-  "released": "31/12/2026",
+  "version": "3.0.0-RC12",
+  "released": "02/01/2027",
   "file": "firmware.bin",
-  "size": 2403776,
-  "sha256": "6f6e7f98a0a236349b55f74d65492ebf3cf778765b9a3f779439e11e21a9dc3a",
-  "notes": "- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.\n- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.\n- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2405616,
+  "sha256": "5f93f3376de5c2e358fb677f33b8004844afce5cdf6603b1401a56ffa9f0d5f2",
+  "notes": "- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.\n- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.\n- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.\n- Mới thử giả lập, chưa thử trên máy thật."
 }
