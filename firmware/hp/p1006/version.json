@@ -2,10 +2,10 @@
   "profile": "hp",
   "model": "p1006",
   "name": "HP LaserJet P1102 / P1006 ESP 32",
-  "version": "3.0.0-RC12",
+  "version": "3.0.0-RC13",
   "released": "02/01/2027",
   "file": "firmware.bin",
-  "size": 2416304,
-  "sha256": "50aad5b0c5b0be123c6624131aad91b10e3121991e19b39b152291eddec1eb61",
-  "notes": "- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.\n- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.\n- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2416240,
+  "sha256": "edca47d5cfa9e9791ff46ed6da99ddcb9a8c02d282e33c6e0c05ca9d96fbe61d",
+  "notes": "- Mạch gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi 10 phút, trước đây mỗi giờ. Vẫn không gửi tài liệu, tắt ở Cài đặt, Gửi số liệu.\n- Có sẵn phần đặt IP tĩnh và hiện MAC lúc cài Wi-Fi của bản RC12.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

@@ -42,7 +42,7 @@ rồi 6 giờ một lần. Repo riêng tư nên không còn lấy từ GitHub.
 
 - Mỗi mạch ở kênh **chính thức** hoặc **dev**, đổi ở mục Mạch trên trang quản lý, không cần nạp USB. Ở đó cũng đổi được loại
   firmware (Canon LBP sang PCL, PS...). Chỉ làm được với mạch đang gửi số liệu và bật tự cập nhật.
-- Mạch nhận lệnh khi báo về: mỗi giờ, mạch dev mỗi 10 phút, hoặc ngay khi bấm **Kiểm tra bản mới** trên trang của mạch.
+- Mạch nhận lệnh khi báo về: mỗi 10 phút (bản trước 3.0.0-RC13: mỗi giờ, mạch dev 10 phút), hoặc ngay khi bấm **Kiểm tra bản mới** trên trang của mạch.
 - Đổi kênh thì mạch lấy đúng bản của kênh đó, kể cả số thấp hơn. Bản không chạy được thì mạch tự quay về bản trước và không thử lại bản đó.
 - Tắt Gửi số liệu thì mạch tự về kênh chính thức.
 - Mỗi loại máy in có một bản dev riêng. Loại nào chưa có bản dev thì mạch dev nhận bản chính thức.
@@ -71,7 +71,7 @@ Trang `/giay-phep` trên server và `/giay-phep.txt` trên mạch ghi giấy ph�
 qua trang đó thì web của mạch báo việc này một lần kèm nút Tắt, và tắt được bất cứ lúc nào ở Cài đặt, Gửi số liệu.
 Mạch đã tắt thì giữ tắt, kể cả sau khi cập nhật. (RC9 chỉ gửi khi có người bấm Cho phép.)
 
-Mỗi giờ một lần, khi máy in rảnh: mã máy, phiên bản, bản nạp, số trang mạch đã đếm, và một chuỗi ngẫu nhiên
+Cứ 10 phút một lần (trước 3.0.0-RC13 là mỗi giờ), khi máy in rảnh: mã máy, phiên bản, bản nạp, số trang mạch đã đếm, và một chuỗi ngẫu nhiên
 để server nhận ra mạch vừa bị xóa trắng rồi cài lại. Không gửi tên tệp, nội dung in, tên Wi-Fi hay địa chỉ mạng.
 Server không lưu địa chỉ IP. Server không trả lời thì mạch vẫn in bình thường.
 

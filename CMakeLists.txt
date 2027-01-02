@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16.0)
 # Keep the release version stable when rebuilding a published profile.
 # X.Y.Z, or X.Y.Z-RCn until it has printed on a real printer.
-set(PROJECT_VER "3.0.0-RC12")
+set(PROJECT_VER "3.0.0-RC13")
 # cmake -DPRINTSERVER_DEV=L3250.1: a test build, only for the dev channel (docs/MANAGE.md)
 if(PRINTSERVER_DEV)
   set(PROJECT_VER "${PROJECT_VER}-${PRINTSERVER_DEV}")

@@ -47,7 +47,7 @@
       </label></li>
     </ul>
     <section>
-      <h2>{L('Mỗi giờ mạch gửi đúng những mục này', 'Exactly this is sent every hour')}</h2>
+      <h2>{L('Cứ 10 phút mạch gửi đúng những mục này', 'Exactly this is sent every 10 minutes')}</h2>
       <ul class="rows">
         <li class="line"><span class="grow muted">{L('Mã máy', 'Board number')}</span><b class="mono">{r.sends?.id}</b></li>
         <li class="line"><span class="grow muted">{L('Phiên bản', 'Version')}</span><b class="mono">{r.sends?.version} ({r.sends?.profile})</b></li>

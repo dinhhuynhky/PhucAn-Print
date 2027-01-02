@@ -2,10 +2,10 @@
   "profile": "canon",
   "model": "lbp2900",
   "name": "Canon LBP CAPT ESP 32",
-  "version": "3.0.0-RC12",
+  "version": "3.0.0-RC13",
   "released": "02/01/2027",
   "file": "firmware.bin",
-  "size": 2405616,
-  "sha256": "5f93f3376de5c2e358fb677f33b8004844afce5cdf6603b1401a56ffa9f0d5f2",
-  "notes": "- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.\n- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.\n- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2405568,
+  "sha256": "089c70f8d4501a2e2bdfeaefebd94d4aa34bc22c692e6a7bf4caa31de66ea09f",
+  "notes": "- Mạch gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi 10 phút, trước đây mỗi giờ. Vẫn không gửi tài liệu, tắt ở Cài đặt, Gửi số liệu.\n- Có sẵn phần đặt IP tĩnh và hiện MAC lúc cài Wi-Fi của bản RC12.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

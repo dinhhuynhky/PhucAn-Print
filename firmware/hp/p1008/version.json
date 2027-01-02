@@ -2,10 +2,10 @@
   "profile": "hp_p1008",
   "model": "p1008",
   "name": "HP LaserJet P1008 TEST ESP 32",
-  "version": "3.0.0-RC12",
+  "version": "3.0.0-RC13",
   "released": "02/01/2027",
   "file": "firmware.bin",
-  "size": 2399120,
-  "sha256": "968434e42bcd7389607afc877c035bff97bfa717c4cbb3a5895f239fe3f5fa16",
-  "notes": "- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.\n- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.\n- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2399056,
+  "sha256": "f4ad59577231d63dc1fe60baed40a8cf7a899e23f0c448c94f6e604a6f2e1572",
+  "notes": "- Mạch gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi 10 phút, trước đây mỗi giờ. Vẫn không gửi tài liệu, tắt ở Cài đặt, Gửi số liệu.\n- Có sẵn phần đặt IP tĩnh và hiện MAC lúc cài Wi-Fi của bản RC12.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

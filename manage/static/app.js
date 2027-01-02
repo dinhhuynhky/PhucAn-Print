@@ -2,7 +2,8 @@ import { checkCode, cleanId, createKey, firmwareId, makeCode, openKey, showId } 
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });
-const LOST = 135 * 60; // boards report every hour
+// boards report every 10 minutes, those before 3.0.0-RC13 every hour
+const lost = (d) => (/^3\.0\.0-RC([1-9]|1[0-2])(-|$)/.test(d.version ?? '') ? 135 : 35) * 60;
 const PROFILES = { canon: 'Canon LBP', pixma: 'Canon PIXMA', hp: 'HP P1006', hp_p1008: 'HP P1008', standard: 'PCL, PS', thermal: 'Máy in nhiệt' };
 
 let devices = [];
@@ -49,7 +50,7 @@ function ago(t) {
   return `${Math.floor(m / 1440)} ngày trước`;
 }
 const day = (t) => new Date(t * 1000).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
-const online = (d) => d.last_seen && now - d.last_seen < LOST;
+const online = (d) => d.last_seen && now - d.last_seen < lost(d);
 const num = (n) => n.toLocaleString('vi-VN');
 
 // --- sign in
@@ -244,7 +245,7 @@ function editions(d) {
   $('dUpdateHint').textContent =
     d.want || (d.channel && target && target !== d.version)
       ? `Đang chờ mạch chuyển sang ${target ?? 'bản mới'}. Muốn nhanh, bấm Kiểm tra bản mới trên trang của mạch.`
-      : 'Mạch nhận lệnh ở lần báo tới: tối đa 1 giờ, mạch dev 10 phút. Mạch phải bật tự cập nhật. Muốn nhanh, bấm Kiểm tra bản mới trên trang của mạch.';
+      : 'Mạch nhận lệnh ở lần báo tới: tối đa 10 phút, bản trước 3.0.0-RC13 tối đa 1 giờ. Mạch phải bật tự cập nhật. Muốn nhanh, bấm Kiểm tra bản mới trên trang của mạch.';
 }
 $('dChannel').onchange = () => editions({ ...open, want: '', channel: '' });
 $('dMove').onclick = async () => {
