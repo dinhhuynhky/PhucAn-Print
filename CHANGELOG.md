@@ -6,6 +6,12 @@ Hệ thống và cập nhật của mạch. Viết ngắn, cho người dùng đ
 
 RC là bản chờ thử trên máy in thật. Thử đạt thì phát hành lại cùng số, bỏ đuôi RC.
 
+## 3.0.0-RC13 — 02/01/2027
+
+- Mạch gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi 10 phút, trước đây mỗi giờ. Vẫn không gửi tài liệu, tắt ở Cài đặt, Gửi số liệu.
+- Có sẵn phần đặt IP tĩnh và hiện MAC lúc cài Wi-Fi của bản RC12.
+- Mới thử giả lập, chưa thử trên máy thật.
+
 ## 3.0.0-RC12 — 02/01/2027
 
 - Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.

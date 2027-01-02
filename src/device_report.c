@@ -21,9 +21,7 @@
 #include "usb_printer.h"
 
 #define FIRST_S 60          // after the start: the update check comes first
-#define EVERY_S 3600
-#define EVERY_DEV_S 600     // a board on the dev channel follows the page faster
-#define RETRY_S 900         // the server did not answer
+#define EVERY_S 600          // the shop's choice, 02/01/2027; the web UI and docs/MANAGE.md say so too
 
 // On from the start (the shop's choice, 31/12/2026). TOLD is only that the web UI has not been
 // answered yet, so it still shows the note that the board reports. OFF stays off.
@@ -152,7 +150,7 @@ static void report_task(void *arg)
         if (ok)
             s_sent_at = esp_timer_get_time();
         ESP_LOGI(TAG, "%s", ok ? "reported to the shop's server" : "the shop's server did not answer");
-        due = esp_timer_get_time() + (!ok ? RETRY_S : cloud_update_dev() ? EVERY_DEV_S : EVERY_S) * 1000000LL;
+        due = esp_timer_get_time() + EVERY_S * 1000000LL;
     }
 }
 

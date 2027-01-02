@@ -1,10 +1,9 @@
-# Thermal TSPL ESC-POS ESP 32 — 3.0.0-RC12
+# Thermal TSPL ESC-POS ESP 32 — 3.0.0-RC13
 
 **Ngày phát hành** 02/01/2027 · **Profile** `thermal` · **Model** `tspl-escpos`
 
-- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.
-- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.
-- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.
+- Mạch gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi 10 phút, trước đây mỗi giờ. Vẫn không gửi tài liệu, tắt ở Cài đặt, Gửi số liệu.
+- Có sẵn phần đặt IP tĩnh và hiện MAC lúc cài Wi-Fi của bản RC12.
 - Mới thử giả lập, chưa thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.

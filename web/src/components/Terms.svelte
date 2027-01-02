@@ -12,8 +12,8 @@
     <li>
       <b>{L('Số liệu gửi về Phúc An', 'What is sent to Phúc An')}</b>
       {L(
-        'Mỗi giờ mạch gửi: mã máy, phiên bản, loại máy in, số trang đã in và một chuỗi ngẫu nhiên để nhận ra mạch cài lại từ đầu. Dùng để hỗ trợ, bảo hành và chọn bản cập nhật. Không gửi tên tệp, nội dung in, tên Wi-Fi hay vị trí.',
-        'Every hour the board sends its number, version, printer type, pages printed and a random text that tells a fresh install. It is used for support, warranty and choosing updates. No file names, contents, Wi-Fi name or location.',
+        'Cứ 10 phút mạch gửi: mã máy, phiên bản, loại máy in, số trang đã in và một chuỗi ngẫu nhiên để nhận ra mạch cài lại từ đầu. Dùng để hỗ trợ, bảo hành và chọn bản cập nhật. Không gửi tên tệp, nội dung in, tên Wi-Fi hay vị trí.',
+        'Every 10 minutes the board sends its number, version, printer type, pages printed and a random text that tells a fresh install. It is used for support, warranty and choosing updates. No file names, contents, Wi-Fi name or location.',
       )}
     </li>
     <li>

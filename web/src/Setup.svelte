@@ -251,7 +251,7 @@
       {/if}
       <section class="terms">
         {#if status?.reports !== false}
-          <p>{L('Để Phúc An hỗ trợ và bảo hành, mỗi giờ mạch gửi mã máy, phiên bản và số trang đã in. Không gửi tài liệu. Tắt được trong Cài đặt.', 'For support and warranty the board sends its number, version and pages printed to Phúc An every hour. No documents. You can turn it off in Settings.')}</p>
+          <p>{L('Để Phúc An hỗ trợ và bảo hành, cứ 10 phút mạch gửi mã máy, phiên bản và số trang đã in. Không gửi tài liệu. Tắt được trong Cài đặt.', 'For support and warranty the board sends its number, version and pages printed to Phúc An every 10 minutes. No documents. You can turn it off in Settings.')}</p>
         {/if}
         <details>
           <summary>{L('Thỏa thuận sử dụng', 'Terms of use')}</summary>

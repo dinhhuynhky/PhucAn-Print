@@ -22,7 +22,7 @@
   <section class="ask">
     <div class="grow">
       <b>{L('Mạch gửi số liệu về Phúc An', 'This board reports to Phúc An')}</b>
-      <p class="muted small">{L('Mỗi giờ gửi mã máy, phiên bản và số trang đã in, để hỗ trợ và bảo hành. Không gửi tài liệu.', 'Every hour: board number, version and pages printed, for support and warranty. No documents.')} <a href="#/report">{L('Xem chi tiết', 'Details')}</a></p>
+      <p class="muted small">{L('Cứ 10 phút gửi mã máy, phiên bản và số trang đã in, để hỗ trợ và bảo hành. Không gửi tài liệu.', 'Every 10 minutes: board number, version and pages printed, for support and warranty. No documents.')} <a href="#/report">{L('Xem chi tiết', 'Details')}</a></p>
     </div>
     <div class="row">
       <button class="btn" disabled={busy} onclick={() => answer(false)}>{L('Tắt', 'Turn off')}</button>
