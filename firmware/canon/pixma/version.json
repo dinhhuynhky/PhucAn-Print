@@ -2,10 +2,10 @@
   "profile": "pixma",
   "model": "pixma",
   "name": "Canon PIXMA USB ESP 32",
-  "version": "3.0.0-RC10",
-  "released": "31/12/2026",
+  "version": "3.0.0-RC12",
+  "released": "02/01/2027",
   "file": "firmware.bin",
-  "size": 2088608,
-  "sha256": "8ad50c2043ee8caa22e8324b7f70e43892c114e4edc8b262ccbe6d1bd89c4db0",
-  "notes": "- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.\n- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.\n- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.\n- Mới thử giả lập, chưa thử trên máy thật."
+  "size": 2090448,
+  "sha256": "3a12403a8ef57032326cc81c7b4289410054ea6312fad297cb1643f912d5e0c2",
+  "notes": "- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.\n- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.\n- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.\n- Mới thử giả lập, chưa thử trên máy thật."
 }

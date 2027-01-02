@@ -1,10 +1,10 @@
-# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC10
+# HP LaserJet P1008 TEST ESP 32 — 3.0.0-RC12
 
-**Ngày phát hành** 31/12/2026 · **Profile** `hp_p1008` · **Model** `p1008`
+**Ngày phát hành** 02/01/2027 · **Profile** `hp_p1008` · **Model** `p1008`
 
-- Mạch tự gửi mã máy, phiên bản, số trang đã in về Phúc An mỗi giờ, không gửi tài liệu. Tắt ở Cài đặt, Gửi số liệu. Mạch đã tắt thì giữ tắt.
-- Trang thiết lập lần đầu có thỏa thuận sử dụng và nút Đồng ý.
-- Server chưa có bản cập nhật thì mạch nói đúng như vậy, không báo lỗi Internet.
+- Lúc cài Wi-Fi có mục Nâng cao để đặt IP tĩnh, dùng cho mạng không tự cấp IP.
+- Vào được Wi-Fi nhưng router không cấp IP thì báo đúng như vậy, không còn báo sai mật khẩu.
+- Trang cài Wi-Fi hiện MAC của mạch để giữ chỗ IP trên router.
 - Mới thử giả lập, chưa thử trên máy thật.
 
 Để cập nhật OTA, dùng [firmware.bin](firmware.bin) của đúng profile đang chạy. Khi nạp qua USB, dùng bốn tệp và địa chỉ trong [manifest.json](manifest.json). Đối chiếu [SHA256SUMS](SHA256SUMS) trước khi nạp.

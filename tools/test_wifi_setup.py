@@ -105,3 +105,59 @@ assert worker.index('esp_wifi_set_mode(WIFI_MODE_APSTA)') < worker.index('apply_
 assert 'apply_credentials(old_ssid, old_password)' in worker
 assert worker.index('if (s_pending && s_connected)') < worker.index('stored_credentials(true, s_ssid, s_password)')
 print('Worker: response grace, recovery hotspot, retain saved credentials until success and previous-network fallback present')
+
+# An attempt that got no answer in time: "no address" only when it was on the access point.
+event = source[source.index('static void on_event('):source.index('\nstatic esp_err_t stored_credentials(')]
+timeout = worker[worker.index('      // Joined, but the router gave no address'):worker.index('      if (no_address)')]
+link = r'''
+#include <assert.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+typedef const char *esp_event_base_t;
+typedef struct { int reason; } wifi_event_sta_disconnected_t;
+typedef struct { unsigned char ssid[33]; } wifi_ap_record_t;
+typedef struct { struct { int ip; } ip_info; } ip_event_got_ip_t;
+static const char WIFI_EVENT[]="w",IP_EVENT[]="i";
+enum { WIFI_EVENT_STA_START,WIFI_EVENT_STA_CONNECTED,WIFI_EVENT_STA_DISCONNECTED,IP_EVENT_STA_GOT_IP };
+#define ESP_OK 0
+#define IPSTR "%d"
+#define IP2STR(x) (*(x))
+#define taskENTER_CRITICAL(x) ((void)0)
+#define taskEXIT_CRITICAL(x) ((void)0)
+#define ESP_LOGW(...) ((void)0)
+#define ESP_LOGI(tag,...) printf(__VA_ARGS__)
+static bool s_connected,s_linked,s_has_credentials,s_scanning,s_pending;
+static int s_retries,s_setup_error;
+static const char *s_error;
+static char s_ssid[33]="LAN";
+static struct { struct { bool enabled; } network; } s_request;
+static void note_failure(int r){(void)r;}
+static int esp_wifi_connect(void){return 0;}
+static int esp_wifi_disconnect(void){return 0;}
+static int esp_wifi_sta_get_ap_info(wifi_ap_record_t *a){strcpy((char*)a->ssid,"LAN");return 0;}
+''' + event + r'''
+static int give_up(void){
+''' + timeout + r'''
+ return s_setup_error;
+}
+int main(void){
+ wifi_event_sta_disconnected_t lost={15};ip_event_got_ip_t ip={{1}};
+ s_pending=s_has_credentials=true;
+ assert(give_up()==3);                                   /* never joined */
+ on_event(0,WIFI_EVENT,WIFI_EVENT_STA_CONNECTED,0);
+ assert(give_up()==4);                                   /* joined, DHCP silent */
+ s_request.network.enabled=true;assert(give_up()==3);s_request.network.enabled=false;
+ on_event(0,WIFI_EVENT,WIFI_EVENT_STA_DISCONNECTED,&lost);
+ assert(give_up()==3);                                   /* dropped again */
+ on_event(0,WIFI_EVENT,WIFI_EVENT_STA_CONNECTED,0);
+ on_event(0,IP_EVENT,IP_EVENT_STA_GOT_IP,&ip);assert(s_connected);
+ puts("Setup timeout: no address from DHCP told apart from not joined");
+}
+'''
+with tempfile.TemporaryDirectory() as td:
+    path = Path(td)
+    (path/'link.c').write_text(link)
+    subprocess.run(['cc','-Wall','-Wextra','-Wno-unused-parameter','-fsanitize=address,undefined','-g',str(path/'link.c'),'-o',str(path/'link')],check=True)
+    subprocess.run([str(path/'link')],check=True)
